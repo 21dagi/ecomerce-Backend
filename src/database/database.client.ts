@@ -34,3 +34,6 @@ export function createDatabase(
 }
 
 export type Database = ReturnType<typeof createDatabase>;
+
+/** The handle passed to `db.transaction(async (tx) => …)`. */
+export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];

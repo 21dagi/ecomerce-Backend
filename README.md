@@ -16,6 +16,8 @@ The specs are in [`../docs/`](../docs/README.md). The build plan is in [`../docs
 cp .env.example .env          # dev defaults that match docker-compose.yml
 docker compose up -d          # Postgres, Redis, MinIO (+ one-shot bucket setup)
 pnpm install
+pnpm db:migrate               # create the 93 tables
+SEED_SUPER_ADMIN_EMAIL=you@example.com SEED_SUPER_ADMIN_PASSWORD='your own, 12+ chars' pnpm db:seed
 pnpm start:dev                # http://localhost:4000
 curl localhost:4000/health/ready
 ```
@@ -59,7 +61,26 @@ The official `minio/minio` image was withdrawn in 2025. `pgsty/minio` is a commu
 | `pnpm db:seed` | Seed roles, the first Super Admin, and reference data |
 | `pnpm db:studio` | Drizzle Studio |
 
-`db:seed` arrives with the schema. The tables are not defined yet.
+## Database
+
+The schema follows [`../docs/db/`](../docs/db/README.md): 93 tables and 32 enums in `src/database/schema/`, one file per docs chapter. Generated SQL lives in `drizzle/` and is committed.
+
+To change the schema, edit `src/database/schema/*.schema.ts`, run `pnpm db:generate`, read the new `drizzle/*/migration.sql`, then `pnpm db:migrate`. Never use `drizzle-kit push`.
+
+`pnpm db:seed` is safe to run again. It only adds what is missing:
+
+- permission codes and the four roles (`src/database/seed/permissions.data.ts`). Super Admin always gets every permission.
+- the eight categories with Amharic and Afaan Oromoo names, the six delivery zones, the store settings row, and this year's order-number sequence (first order `GIBE-{year}-1001`)
+- the first Super Admin, only when `SEED_SUPER_ADMIN_EMAIL` and `SEED_SUPER_ADMIN_PASSWORD` are set. An existing account with that email is never changed. Pass the password on the command line as above, or remove it from `.env` after the run.
+
+Constraints the API can rely on (the database refuses violations):
+
+- `orders.total_etb = subtotal + delivery fee − discount`, and `order_items.line_total_etb = unit price × quantity`
+- one `success` payment per order, one open refund per order, one current shipment per order
+- every cart, wishlist entry, compare list and recently-viewed row has exactly one owner (customer or guest)
+- customer and staff emails are stored lowercase; discount codes uppercase
+- `store_settings` has at most one row
+- webhook de-duplication counts only deliveries with a valid signature, so a forged request cannot block a real one
 
 ## Dependency policy
 

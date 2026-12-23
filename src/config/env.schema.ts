@@ -52,6 +52,14 @@ export const databaseEnvSchema = z.object({
   DB_ACQUIRE_TIMEOUT_MS: positiveInt.default(10_000),
 });
 
+/** Argon2id cost. Shared by the API and the seed script so both hash alike. */
+export const passwordHashEnvSchema = z.object({
+  // OWASP Argon2id baseline is m=19456 KiB, t=2, p=1. Lower memory needs a higher time cost.
+  ARGON2_MEMORY_KIB: z.coerce.number().int().min(7_168).default(19_456),
+  ARGON2_TIME_COST: z.coerce.number().int().min(1).max(10).default(2),
+  ARGON2_PARALLELISM: z.coerce.number().int().min(1).max(16).default(1),
+});
+
 export const envSchema = z
   .object({
     NODE_ENV: z
@@ -88,10 +96,7 @@ export const envSchema = z
     GOOGLE_CLIENT_ID: z.string().min(1).optional(),
     GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
 
-    // OWASP Argon2id baseline is m=19456 KiB, t=2, p=1. Lower memory needs a higher time cost.
-    ARGON2_MEMORY_KIB: z.coerce.number().int().min(7_168).default(19_456),
-    ARGON2_TIME_COST: z.coerce.number().int().min(1).max(10).default(2),
-    ARGON2_PARALLELISM: z.coerce.number().int().min(1).max(16).default(1),
+    ...passwordHashEnvSchema.shape,
 
     // Default rate limit per client per route. Many Ethiopian mobile users share one IP (CGNAT).
     THROTTLE_TTL_MS: positiveInt.default(60_000),
@@ -147,3 +152,4 @@ export const envSchema = z
 
 export type Env = z.output<typeof envSchema>;
 export type DatabaseEnv = z.output<typeof databaseEnvSchema>;
+export type PasswordHashEnv = z.output<typeof passwordHashEnvSchema>;

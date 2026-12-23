@@ -1,3 +1,3 @@
-// Single entry point for drizzle-kit (`drizzle.config.ts`) and the app.
-// Re-export every table and enum here as the schema files are added.
+// drizzle-kit reads this file. The app imports tables and `relations` from here.
+export * from './tables.js';
 export { relations } from './relations.js';

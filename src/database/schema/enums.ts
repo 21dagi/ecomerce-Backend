@@ -1,0 +1,202 @@
+import { pgEnum } from 'drizzle-orm/pg-core';
+
+// Every enum from docs/db/01-enums.md. The values are fixed: adding one is a
+// migration, and existing values are never renamed or removed.
+
+export const userKind = pgEnum('user_kind', ['customer', 'staff']);
+
+export const staffRole = pgEnum('staff_role', [
+  'SUPER_ADMIN',
+  'CATALOG',
+  'FINANCE',
+  'DISPATCH',
+]);
+
+export const oauthProvider = pgEnum('oauth_provider', ['google']);
+
+export const localeCode = pgEnum('locale_code', ['en', 'am', 'om']);
+
+export const productStatus = pgEnum('product_status', [
+  'active',
+  'draft',
+  'hidden',
+  'archived',
+]);
+
+export const productCondition = pgEnum('product_condition', [
+  'New',
+  'Refurbished',
+  'Used',
+]);
+
+export const termStatus = pgEnum('term_status', ['active', 'hidden']);
+
+export const attributeType = pgEnum('attribute_type', [
+  'text',
+  'number',
+  'select',
+  'boolean',
+]);
+
+export const stockReason = pgEnum('stock_reason', [
+  'Received',
+  'Returned',
+  'Damaged',
+  'Count correction',
+  'Product edit',
+  'Order',
+  'Order cancelled',
+]);
+
+export const reservationStatus = pgEnum('reservation_status', [
+  'held',
+  'consumed',
+  'released',
+]);
+
+export const fulfillmentType = pgEnum('fulfillment_type', [
+  'Delivery',
+  'In-store pickup',
+]);
+
+export const orderStage = pgEnum('order_stage', [
+  'new',
+  'confirmed',
+  'packed',
+  'dispatched',
+  'delivered',
+  'cancelled',
+]);
+
+export const orderEventType = pgEnum('order_event_type', [
+  'placed',
+  'paid',
+  'payment-failed',
+  'confirmed',
+  'packed',
+  'dispatched',
+  'delivered',
+  'not-delivered',
+  'cancelled',
+  'refund-requested',
+  'refunded',
+  'edited',
+  'note',
+]);
+
+export const paymentMethod = pgEnum('payment_method', [
+  'CHAPA',
+  'TELEBIRR',
+  'BANK_TRANSFER',
+  'COD',
+]);
+
+export const paymentStatus = pgEnum('payment_status', [
+  'pending',
+  'success',
+  'failed',
+  'awaiting_verification',
+  'refunded',
+  'reversed',
+]);
+
+export const chapaStatus = pgEnum('chapa_status', [
+  'success',
+  'pending',
+  'failed/cancelled',
+  'refunded',
+  'reversed',
+]);
+
+export const chapaMode = pgEnum('chapa_mode', ['test', 'live']);
+
+export const chapaSource = pgEnum('chapa_source', [
+  'initialize',
+  'verify',
+  'webhook',
+  'callback',
+]);
+
+export const refundStatus = pgEnum('refund_status', [
+  'requested',
+  'refunded',
+  'rejected',
+]);
+
+export const shipmentStatus = pgEnum('shipment_status', [
+  'assigned',
+  'in_transit',
+  'delivered',
+  'failed',
+  'cancelled',
+]);
+
+export const shipmentEventType = pgEnum('shipment_event_type', [
+  'assigned',
+  'dispatched',
+  'delivered',
+  'failed',
+  'returned_to_packed',
+  'note',
+]);
+
+export const discountKind = pgEnum('discount_kind', ['percent', 'fixed']);
+
+export const adStatus = pgEnum('ad_status', ['live', 'paused', 'draft']);
+
+export const adEventType = pgEnum('ad_event_type', ['impression', 'click']);
+
+export const reviewStatus = pgEnum('review_status', ['published', 'hidden']);
+
+export const quoteStatus = pgEnum('quote_status', [
+  'new',
+  'quoted',
+  'accepted',
+  'closed',
+]);
+
+export const smsTemplateKind = pgEnum('sms_template_kind', [
+  'order_placed',
+  'payment_confirmed',
+  'dispatched',
+]);
+
+export const notificationKind = pgEnum('notification_kind', [
+  'order',
+  'payment',
+  'stock',
+  'match',
+  'system',
+]);
+
+export const mediaKind = pgEnum('media_kind', [
+  'product',
+  'brand',
+  'ad',
+  'category',
+  'receipt',
+  'staff_avatar',
+  'customer_avatar',
+]);
+
+export const listingEventName = pgEnum('listing_event_name', [
+  'listing_impression',
+  'listing_click',
+  'listing_compare',
+  'add_to_cart',
+  'checkout_start',
+]);
+
+export const exportStatus = pgEnum('export_status', [
+  'queued',
+  'running',
+  'ready',
+  'failed',
+]);
+
+export const loginResult = pgEnum('login_result', [
+  'success',
+  'failed',
+  'locked',
+  'disabled',
+]);

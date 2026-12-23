@@ -26,7 +26,9 @@ Nest has first-party packages for most infrastructure (throttler, terminus, swag
 | Need | Use |
 | --- | --- |
 | Config | `@Inject(ENV) env: Env` (`src/config/`). New variables go in `env.schema.ts` **and** `.env.example`. |
-| Database | `@Inject(DB) db: Database` (`src/database/`). Tables go in `schema/*.schema.ts` and are re-exported from `schema/index.ts`. |
+| Database | `@Inject(DB) db: Database` (`src/database/`). All 93 tables exist in `schema/*.schema.ts` (one file per `../docs/db/` chapter, listed in `schema/tables.ts`); relational queries use `schema/relations.ts`. Build tables with `table()` from `schema/_table.ts` (snake_case columns) and the helpers in `schema/_columns.ts` (`id`, `createdAt`, `updatedAt`, `money`). Transactions: `db.transaction(async (tx) => …)`, typed as `Transaction`. |
+| Passwords | `hashPassword` / `argon2Options` (`src/common/crypto/password-hash.ts`), configured by `passwordHashEnvSchema`. |
+| Staff permissions | Codes and seeded roles in `src/database/seed/permissions.data.ts`. Check codes, never role names. |
 | Redis | `@Inject(REDIS) redis: Redis` (`src/redis/`) |
 | Object storage | `@Inject(S3_CLIENT) s3: S3Client` (`src/storage/`) |
 | Errors | `throw new AppError(ErrorCode.X, HttpStatus.Y, message, details?)` (`src/common/errors/`). The global filter answers `{ error: { code, message, details? }, requestId }`. |

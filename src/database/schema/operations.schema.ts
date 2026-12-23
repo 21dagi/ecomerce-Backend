@@ -1,0 +1,202 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  index,
+  inet,
+  integer,
+  jsonb,
+  text,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { createdAt, id, timestamptz, updatedAt } from './_columns.js';
+import { table } from './_table.js';
+import {
+  exportStatus,
+  mediaKind,
+  notificationKind,
+  smsTemplateKind,
+  userKind,
+} from './enums.js';
+import { staffUsers } from './identity.schema.js';
+import { orders } from './orders.schema.js';
+
+// docs/db/09-admin-and-reports.md (settings, SMS, notifications, audit,
+// media, outbox, exports).
+
+/**
+ * The single store-settings row (enforced by a unique index on a constant).
+ * SMS templates use `{order}`, `{courier}` and `{phone}`.
+ */
+export const storeSettings = table(
+  'store_settings',
+  {
+    id: id(),
+    storeName: text().notNull(),
+    supportEmail: text().notNull(),
+    supportPhone: text().notNull(),
+    pickupNote: text().notNull(),
+    /** AfroMessage, GeeZ SMS or SMSEthiopia. */
+    smsProvider: text().notNull(),
+    orderSms: text().notNull(),
+    paymentSms: text().notNull(),
+    dispatchSms: text().notNull(),
+    telegramUrl: text(),
+    whatsappUrl: text(),
+    reservationMinutes: integer().notNull().default(30),
+    currency: text().notNull().default('ETB'),
+    timezone: text().notNull().default('Africa/Addis_Ababa'),
+    updatedBy: uuid().references(() => staffUsers.id),
+    updatedAt: updatedAt(),
+  },
+  () => [
+    uniqueIndex('store_settings_single_row').on(sql`(true)`),
+    check(
+      'store_settings_reservation_minutes_check',
+      sql`reservation_minutes > 0`,
+    ),
+  ],
+);
+
+/** Every SMS send. A failed SMS never rolls back the order. */
+export const smsMessages = table(
+  'sms_messages',
+  {
+    id: id(),
+    orderId: uuid().references(() => orders.id),
+    phone: text().notNull(),
+    templateKind: smsTemplateKind().notNull(),
+    /** Rendered template. */
+    body: text().notNull(),
+    provider: text().notNull(),
+    providerMessageId: text(),
+    providerStatus: text(),
+    error: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.orderId), index().on(t.phone, t.createdAt)],
+);
+
+/**
+ * Header notifications for staff and customers. `user_id` is polymorphic
+ * (by `audience`) and null for broadcast staff notices.
+ */
+export const notifications = table(
+  'notifications',
+  {
+    id: id(),
+    audience: userKind().notNull(),
+    userId: uuid(),
+    kind: notificationKind().notNull(),
+    title: text().notNull(),
+    body: text(),
+    /** Deep link. */
+    href: text(),
+    /** order, product, payment. */
+    entity: text(),
+    entityId: uuid(),
+    readAt: timestamptz(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index().on(t.audience, t.userId, t.createdAt.desc()),
+    index().on(t.readAt),
+  ],
+);
+
+/**
+ * Price, stock, payment approval, refund, order stage, staff role, settings
+ * and customer-block changes. `staff_user_id` is null for system jobs.
+ */
+export const auditLogs = table(
+  'audit_logs',
+  {
+    id: id(),
+    staffUserId: uuid().references(() => staffUsers.id),
+    action: text().notNull(),
+    entity: text().notNull(),
+    entityId: uuid(),
+    before: jsonb().$type<Record<string, unknown>>(),
+    after: jsonb().$type<Record<string, unknown>>(),
+    ip: inet(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index().on(t.entity, t.entityId),
+    index().on(t.createdAt),
+    index().on(t.staffUserId),
+  ],
+);
+
+/**
+ * Objects in MinIO. Postgres keeps only the key and URL, never the bytes.
+ * `uploaded_by` is polymorphic (by `uploaded_by_kind`), so it has no FK.
+ */
+export const mediaFiles = table(
+  'media_files',
+  {
+    id: id(),
+    kind: mediaKind().notNull(),
+    /** `gibe-public` or `gibe-private`. */
+    bucket: text().notNull(),
+    objectKey: text().notNull().unique(),
+    /** Public URL; empty for private receipts. */
+    url: text().notNull().default(''),
+    mimeType: text().notNull(),
+    byteSize: integer().notNull(),
+    width: integer(),
+    height: integer(),
+    /** Must be true for live ad images. */
+    hasAlpha: boolean().notNull().default(false),
+    uploadedByKind: userKind(),
+    uploadedBy: uuid(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index().on(t.kind),
+    check('media_files_byte_size_check', sql`${t.byteSize} >= 0`),
+  ],
+);
+
+/**
+ * Written in the same transaction as the business row; the worker publishes
+ * SMS, reservation expiry and cache invalidation from here.
+ */
+export const outboxEvents = table(
+  'outbox_events',
+  {
+    id: id(),
+    topic: text().notNull(),
+    payload: jsonb().$type<Record<string, unknown>>().notNull(),
+    createdAt: createdAt(),
+    publishedAt: timestamptz(),
+  },
+  (t) => [index().on(t.publishedAt, t.createdAt)],
+);
+
+/** CSV and Excel exports. The file goes to the private bucket. */
+export const reportExports = table(
+  'report_exports',
+  {
+    id: id(),
+    staffUserId: uuid()
+      .notNull()
+      .references(() => staffUsers.id),
+    kind: text().notNull(),
+    filters: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    status: exportStatus().notNull().default('queued'),
+    mediaId: uuid().references(() => mediaFiles.id),
+    error: text(),
+    createdAt: createdAt(),
+    finishedAt: timestamptz(),
+  },
+  (t) => [
+    index().on(t.staffUserId, t.createdAt),
+    index().on(t.status),
+    check(
+      'report_exports_kind_check',
+      sql`${t.kind} in ('orders_csv', 'orders_xlsx', 'sales', 'campaigns')`,
+    ),
+  ],
+);
