@@ -1,0 +1,91 @@
+# Local development services: Postgres 16, Redis 7, MinIO.
+#   docker compose up -d      start in the background (`docker compose ps` shows health)
+#   docker compose down       stop (named volumes keep the data)
+#   docker compose down -v    stop and delete all data
+#
+# Credentials and bucket names are read from `.env` (the same file the API
+# uses), with the defaults below. Ports bind to 127.0.0.1 only.
+name: gibe
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gibe
+      POSTGRES_PASSWORD: gibe
+      POSTGRES_DB: gibe
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - gibe-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U gibe -d gibe']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    # AOF persistence keeps sessions and guest carts across restarts.
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - gibe-redis:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # The official minio/minio image was withdrawn in 2025. pgsty/minio is a
+  # community-maintained build of the same server, pinned to a release.
+  minio:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    restart: unless-stopped
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-gibe}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-gibe-minio-secret}
+    ports:
+      - '127.0.0.1:9000:9000' # S3 API
+      - '127.0.0.1:9001:9001' # web console
+    volumes:
+      - gibe-minio:/data
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  # One-shot: creates the buckets once MinIO is healthy, then exits. Safe to re-run.
+  #   gibe-public  product, brand, category and ad images; anonymous read
+  #   gibe-private bank receipts and exports; signed URLs only
+  minio-init:
+    image: pgsty/mc:RELEASE.2026-12-16T00-00-00Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    restart: 'no'
+    environment:
+      MC_HOST_gibe: http://${MINIO_ACCESS_KEY:-gibe}:${MINIO_SECRET_KEY:-gibe-minio-secret}@minio:9000
+      PUBLIC_BUCKET: ${MINIO_BUCKET_PUBLIC:-gibe-public}
+      PRIVATE_BUCKET: ${MINIO_BUCKET_PRIVATE:-gibe-private}
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - |
+        set -e
+        mc mb --ignore-existing "gibe/$$PUBLIC_BUCKET"
+        mc mb --ignore-existing "gibe/$$PRIVATE_BUCKET"
+        mc anonymous set download "gibe/$$PUBLIC_BUCKET"
+        mc anonymous set none "gibe/$$PRIVATE_BUCKET"
+        echo "Buckets ready: $$PUBLIC_BUCKET (public read), $$PRIVATE_BUCKET (private)"
+
+volumes:
+  gibe-pg:
+  gibe-redis:
+  gibe-minio:

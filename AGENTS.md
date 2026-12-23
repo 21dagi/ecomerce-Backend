@@ -21,6 +21,22 @@ Ignore `../ecomerce-Frontend/docs/`. It is an older copy with stale links.
 
 Nest has first-party packages for most infrastructure (throttler, terminus, swagger, bullmq, event-emitter, and others). Check those before adding a library. Index: https://docs.nestjs.com/llms.txt
 
+## Infrastructure already in place (reuse it, don't re-create it)
+
+| Need | Use |
+| --- | --- |
+| Config | `@Inject(ENV) env: Env` (`src/config/`). New variables go in `env.schema.ts` **and** `.env.example`. |
+| Database | `@Inject(DB) db: Database` (`src/database/`). Tables go in `schema/*.schema.ts` and are re-exported from `schema/index.ts`. |
+| Redis | `@Inject(REDIS) redis: Redis` (`src/redis/`) |
+| Object storage | `@Inject(S3_CLIENT) s3: S3Client` (`src/storage/`) |
+| Errors | `throw new AppError(ErrorCode.X, HttpStatus.Y, message, details?)` (`src/common/errors/`). The global filter answers `{ error: { code, message, details? }, requestId }`. |
+| Validation | `@Body({ schema: ZodSchema })`. The global pipe returns `400 VALIDATION_FAILED` with `{ path, message }[]`. |
+| Rate limits | Global `ThrottlerGuard` with Redis storage. Tighten per route with `@Throttle({ default: { limit, ttl } })`, opt out with `@SkipThrottle()`. |
+| CSRF | Global `OriginCheckGuard` on POST/PUT/PATCH/DELETE (`/webhooks/*` exempt). |
+| Cookies | `readCookie(req, name)` and `SESSION_COOKIE_NAMES` (`src/common/http/cookies.ts`) |
+| Signing and hashing | `signValue`/`unsignValue`, `randomToken`, `sha256Hex`, `safeEqual` (`src/common/crypto/`) |
+| Logging | `new Logger(Context.name)` from `@nestjs/common`. It goes through pino, with the request id attached. |
+
 ## Layout rules (from `../docs/backend-plan/03-folder-structure.md`)
 
 - One module per feature under `src/modules/<name>/`: `*.controller.ts`, `*.service.ts`, `*.repository.ts`, `dto/*.ts` (Zod), `*.listeners.ts`.

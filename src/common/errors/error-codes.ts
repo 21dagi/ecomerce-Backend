@@ -1,0 +1,33 @@
+/**
+ * Stable, machine-readable error codes returned as `error.code`. The frontend
+ * branches on these, so never rename one. Add new codes instead.
+ */
+export const ErrorCode = {
+  // Generic HTTP
+  BAD_REQUEST: 'BAD_REQUEST',
+  VALIDATION_FAILED: 'VALIDATION_FAILED',
+  NOT_FOUND: 'NOT_FOUND',
+  METHOD_NOT_ALLOWED: 'METHOD_NOT_ALLOWED',
+  CONFLICT: 'CONFLICT',
+  PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
+  UNSUPPORTED_MEDIA_TYPE: 'UNSUPPORTED_MEDIA_TYPE',
+  RATE_LIMITED: 'RATE_LIMITED',
+  SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
+  INTERNAL: 'INTERNAL',
+  HTTP_ERROR: 'HTTP_ERROR',
+
+  // Request origin (CSRF protection)
+  ORIGIN_REJECTED: 'ORIGIN_REJECTED',
+
+  // Authentication and access
+  AUTH_REQUIRED: 'AUTH_REQUIRED',
+  INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
+  EMAIL_IN_USE: 'EMAIL_IN_USE',
+  FORBIDDEN: 'FORBIDDEN',
+  STAFF_DISABLED: 'STAFF_DISABLED',
+  ACCESS_POLICY_MISSING: 'ACCESS_POLICY_MISSING',
+  GOOGLE_NOT_CONFIGURED: 'GOOGLE_NOT_CONFIGURED',
+  GOOGLE_TOKEN_INVALID: 'GOOGLE_TOKEN_INVALID',
+} as const;
+
+export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

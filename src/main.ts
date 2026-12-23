@@ -1,20 +1,47 @@
 import { NestFactory } from '@nestjs/core';
 import { NodeAdapter, type NestNodeApplication } from '@nestjs/platform-node';
+import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
-
-// Next.js runs on 3001 in development; the API stays on 4000 so they never collide.
-const DEFAULT_PORT = 4000;
+import { EnvValidationError, loadEnv } from './config/env.js';
+import { setupSwagger } from './swagger.js';
 
 async function bootstrap(): Promise<void> {
+  // Validate the environment before anything connects. Bad config stops startup.
+  const env = loadEnv();
+
   const app = await NestFactory.create<NestNodeApplication>(
     AppModule,
-    new NodeAdapter(),
+    new NodeAdapter({ trustProxy: env.TRUST_PROXY }),
+    {
+      bufferLogs: true,
+      cors: {
+        origin: env.ALLOWED_ORIGINS,
+        credentials: true,
+        methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
+        allowedHeaders: ['Content-Type', 'Idempotency-Key', 'X-Request-Id'],
+        exposedHeaders: ['X-Request-Id', 'Retry-After'],
+        maxAge: 600,
+      },
+    },
   );
 
-  // Close the database pool and Redis clients cleanly on SIGTERM / SIGINT.
+  app.useLogger(app.get(Logger));
+  // Close the database pool, Redis and the S3 client on SIGTERM / SIGINT.
   app.enableShutdownHooks();
 
-  await app.listen(Number(process.env.PORT ?? DEFAULT_PORT), '0.0.0.0');
+  if (env.SWAGGER_ENABLED) {
+    setupSwagger(app);
+  }
+
+  await app.listen(env.PORT, env.HOST);
 }
 
-await bootstrap();
+try {
+  await bootstrap();
+} catch (error) {
+  if (error instanceof EnvValidationError) {
+    console.error(error.message);
+    process.exit(1);
+  }
+  throw error;
+}
