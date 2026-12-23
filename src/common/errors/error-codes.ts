@@ -28,6 +28,7 @@ export const ErrorCode = {
   ACCESS_POLICY_MISSING: 'ACCESS_POLICY_MISSING',
   GOOGLE_NOT_CONFIGURED: 'GOOGLE_NOT_CONFIGURED',
   GOOGLE_TOKEN_INVALID: 'GOOGLE_TOKEN_INVALID',
+  OAUTH_ACCOUNT_CONFLICT: 'OAUTH_ACCOUNT_CONFLICT',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

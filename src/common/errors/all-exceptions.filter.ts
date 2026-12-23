@@ -9,6 +9,7 @@ import {
 import { HttpAdapterHost } from '@nestjs/core';
 import { AppError } from './app-error.js';
 import { ErrorCode } from './error-codes.js';
+import { findPostgresError, PG_UNIQUE_VIOLATION } from './postgres-error.js';
 
 interface ErrorBody {
   code: ErrorCode;
@@ -35,7 +36,6 @@ const STATUS_CODES: Partial<Record<number, ErrorCode>> = {
 };
 
 /** Postgres SQLSTATE codes with a client-facing meaning. */
-const PG_UNIQUE_VIOLATION = '23505';
 const PG_RETRYABLE = new Set([
   '40001', // serialization_failure
   '40P01', // deadlock_detected
@@ -113,7 +113,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       };
     }
 
-    const pgCode = findPostgresCode(exception);
+    const pgCode = findPostgresError(exception)?.code;
     if (pgCode === PG_UNIQUE_VIOLATION) {
       return {
         status: HttpStatus.CONFLICT,
@@ -155,24 +155,4 @@ function httpExceptionMessage(exception: HttpException): string {
     if (Array.isArray(message)) return message.map(String).join('; ');
   }
   return exception.message;
-}
-
-/**
- * Drizzle wraps driver errors (`DrizzleQueryError.cause`), so walk the cause
- * chain for a Postgres SQLSTATE (five characters, digits and capitals).
- */
-function findPostgresCode(error: unknown): string | undefined {
-  let current: unknown = error;
-  for (
-    let depth = 0;
-    depth < 5 && typeof current === 'object' && current !== null;
-    depth++
-  ) {
-    const { code } = current as { code?: unknown };
-    if (typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code)) {
-      return code;
-    }
-    current = (current as { cause?: unknown }).cause;
-  }
-  return undefined;
 }

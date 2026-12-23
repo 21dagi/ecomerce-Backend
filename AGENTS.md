@@ -37,6 +37,8 @@ Nest has first-party packages for most infrastructure (throttler, terminus, swag
 | CSRF | Global `OriginCheckGuard` on POST/PUT/PATCH/DELETE (`/webhooks/*` exempt). |
 | Cookies | `readCookie(req, name)` and `SESSION_COOKIE_NAMES` (`src/common/http/cookies.ts`) |
 | Signing and hashing | `signValue`/`unsignValue`, `randomToken`, `sha256Hex`, `safeEqual` (`src/common/crypto/`) |
+| Access control | Every route declares `@Public()`, `@CustomerAuth()` or `@StaffAuth('code', …)` (`src/modules/identity/access/`), or it gets `403 ACCESS_POLICY_MISSING`. Read the caller with `@CurrentCustomer()` / `@CurrentStaff()`. |
+| Sessions | `SessionService` (create, load, destroy, `revokeAllForUser`) and `SessionCookie` (`src/modules/identity/session/`). Call `revokeAllForUser('staff', id)` when a staff account is disabled or its password changes, and `RolePermissionsService.invalidate()` after editing roles. |
 | Logging | `new Logger(Context.name)` from `@nestjs/common`. It goes through pino, with the request id attached. |
 
 ## Layout rules (from `../docs/backend-plan/03-folder-structure.md`)

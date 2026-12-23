@@ -8,11 +8,13 @@ import {
 import type { NodeResponse } from '@nestjs/platform-node';
 import { SkipThrottle } from '@nestjs/throttler';
 import { HealthCheck, HealthCheckService } from '@nestjs/terminus';
+import { Public } from '../identity/access/access.decorators.js';
 import { MinioHealthIndicator } from './indicators/minio.indicator.js';
 import { PostgresHealthIndicator } from './indicators/postgres.indicator.js';
 import { RedisHealthIndicator } from './indicators/redis.indicator.js';
 
 @Controller('health')
+@Public()
 @SkipThrottle()
 export class HealthController {
   constructor(
