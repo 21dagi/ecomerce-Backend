@@ -1,0 +1,41 @@
+# Dependencies
+/node_modules
+.pnpm-store/
+.pnpm-debug.log*
+
+# Build output
+/dist
+/build
+*.tsbuildinfo
+
+# Environment: secrets never get committed. Only the template is tracked.
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Test output
+/coverage
+/.vitest
+
+# Local Docker data (the Compose setup uses named volumes; this catches bind mounts)
+/.docker-data
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Scratch files
+/tmp/

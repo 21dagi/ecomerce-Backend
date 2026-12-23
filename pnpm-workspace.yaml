@@ -1,0 +1,21 @@
+# Pin exact versions on every `pnpm add` (the Drizzle RC must never float).
+saveExact: true
+
+# Dependency install scripts: allow only what the build needs.
+allowBuilds:
+  # Native binaries for the SWC builder and for esbuild (used by tsx).
+  '@swc/core': true
+  esbuild: true
+  # Analytics ping pulled in by swagger-ui-dist (@nestjs/swagger). Not needed.
+  '@scarf/scarf': false
+
+peerDependencyRules:
+  allowedVersions:
+    # Nest CLI's schematics toolchain ships chokidar 5; the devkit only uses it to watch files.
+    '@angular-devkit/core>chokidar': '5'
+
+# Explicitly pinned releases newer than pnpm's minimum release age.
+minimumReleaseAgeExclude:
+  - '@nestjs/common@12.7.6'
+  - '@nestjs/core@12.7.6'
+  - '@nestjs/platform-node@12.7.6'
