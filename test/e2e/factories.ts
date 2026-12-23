@@ -1,0 +1,74 @@
+import { hashPassword } from '../../src/common/crypto/password-hash.js';
+import type { PasswordHashEnv } from '../../src/config/env.schema.js';
+import type { Database } from '../../src/database/database.client.js';
+import { staffUsers } from '../../src/database/schema/index.js';
+import { seedRolesAndPermissions } from '../../src/database/seed/roles.seed.js';
+
+export async function seedAccessControl(db: Database): Promise<void> {
+  await db.transaction(async (tx) => {
+    await seedRolesAndPermissions(tx);
+  });
+}
+
+export async function createStaffUser(
+  db: Database,
+  env: PasswordHashEnv,
+  input: {
+    email: string;
+    password: string;
+    fullName?: string;
+    role?: typeof staffUsers.$inferInsert.role;
+    isActive?: boolean;
+  },
+): Promise<{ id: string; email: string; role: string }> {
+  const passwordHash = await hashPassword(input.password, env);
+  const email = input.email.trim().toLowerCase();
+  const role: typeof staffUsers.$inferInsert.role = input.role ?? 'SUPER_ADMIN';
+  const [created] = await db
+    .insert(staffUsers)
+    .values({
+      fullName: input.fullName ?? 'Test Staff',
+      email,
+      passwordHash,
+      role,
+      isActive: input.isActive ?? true,
+    })
+    .returning({
+      id: staffUsers.id,
+      email: staffUsers.email,
+      role: staffUsers.role,
+    });
+  return created!;
+}
+
+export function extractCookies(
+  setCookieHeader: string | string[] | undefined,
+): Record<string, { raw: string; attributes: string }> {
+  const list = Array.isArray(setCookieHeader)
+    ? setCookieHeader
+    : setCookieHeader
+      ? [setCookieHeader]
+      : [];
+  const result: Record<string, { raw: string; attributes: string }> = {};
+  for (const entry of list) {
+    const [nameValue, ...attrs] = entry.split(';');
+    if (!nameValue) continue;
+    const eq = nameValue.indexOf('=');
+    if (eq <= 0) continue;
+    const name = nameValue.slice(0, eq).trim();
+    result[name] = {
+      raw: entry,
+      attributes: attrs.map((a) => a.trim()).join('; '),
+    };
+  }
+  return result;
+}
+
+export function firstCookiePair(
+  setCookieHeader: string | string[] | undefined,
+): string {
+  const first = Array.isArray(setCookieHeader)
+    ? setCookieHeader[0]
+    : setCookieHeader;
+  return (first ?? '').split(';')[0]!;
+}

@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { envSchema } from './env.schema.js';
+
+const validBase = {
+  NODE_ENV: 'test',
+  DATABASE_URL: 'postgres://gibe:gibe@localhost:5432/gibe_test',
+  REDIS_URL: 'redis://localhost:6379/1',
+  MINIO_ENDPOINT: 'http://localhost:9000',
+  MINIO_ACCESS_KEY: 'gibe',
+  MINIO_SECRET_KEY: 'gibe-minio-secret',
+  MINIO_PUBLIC_BASE_URL: 'http://localhost:9000/gibe-public',
+  SESSION_SECRET: '0123456789abcdef0123456789abcdef',
+  STOREFRONT_ORIGIN: 'http://localhost:3001',
+  ADMIN_ORIGIN: 'http://localhost:3001',
+};
+
+describe('envSchema', () => {
+  it('parses valid environment and computes derived fields', () => {
+    const parsed = envSchema.parse(validBase);
+    expect(parsed.COOKIE_SECURE).toBe(false);
+    expect(parsed.SWAGGER_ENABLED).toBe(true);
+    expect(parsed.SESSION_SECRETS).toEqual([validBase.SESSION_SECRET]);
+    expect(parsed.ALLOWED_ORIGINS).toEqual(['http://localhost:3001']);
+  });
+
+  it('rejects missing or short SESSION_SECRET', () => {
+    const { SESSION_SECRET: _, ...withoutSecret } = validBase;
+    expect(envSchema.safeParse(withoutSecret).success).toBe(false);
+    expect(
+      envSchema.safeParse({ ...validBase, SESSION_SECRET: 'too-short' }).success,
+    ).toBe(false);
+  });
+
+  it('rejects partial Google credentials or identical rotation secret', () => {
+    expect(
+      envSchema.safeParse({ ...validBase, GOOGLE_CLIENT_ID: 'only-id' })
+        .success,
+    ).toBe(false);
+    expect(
+      envSchema.safeParse({
+        ...validBase,
+        SESSION_SECRET_PREVIOUS: validBase.SESSION_SECRET,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('enforces HTTPS origins and secure cookies in production', () => {
+    expect(
+      envSchema.safeParse({
+        ...validBase,
+        NODE_ENV: 'production',
+        COOKIE_SECURE: 'false',
+        STOREFRONT_ORIGIN: 'https://gibe.et',
+        ADMIN_ORIGIN: 'https://admin.gibe.et',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      envSchema.safeParse({
+        ...validBase,
+        NODE_ENV: 'production',
+      }).success,
+    ).toBe(false);
+
+    const prod = envSchema.parse({
+      ...validBase,
+      NODE_ENV: 'production',
+      STOREFRONT_ORIGIN: 'https://gibe.et',
+      ADMIN_ORIGIN: 'https://admin.gibe.et',
+    });
+    expect(prod.COOKIE_SECURE).toBe(true);
+    expect(prod.SWAGGER_ENABLED).toBe(false);
+  });
+});
