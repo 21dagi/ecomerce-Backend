@@ -11,5 +11,6 @@ export * from './payments.schema.js';
 export * from './marketing.schema.js';
 export * from './reviews-search.schema.js';
 export * from './quotes-warranty.schema.js';
+export * from './support-chat.schema.js';
 export * from './operations.schema.js';
 export * from './reports.schema.js';

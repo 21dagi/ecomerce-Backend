@@ -51,6 +51,8 @@ services:
     environment:
       MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-gibe}
       MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-gibe-minio-secret}
+      # Browser signed PUT from the storefront/admin origin.
+      MINIO_API_CORS_ALLOW_ORIGIN: ${STOREFRONT_ORIGIN:-http://localhost:3001}
     ports:
       - '127.0.0.1:9000:9000' # S3 API
       - '127.0.0.1:9001:9001' # web console

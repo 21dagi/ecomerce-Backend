@@ -248,9 +248,7 @@ export const bankReceipts = table(
     orderId: uuid()
       .notNull()
       .references(() => orders.id),
-    mediaId: uuid()
-      .notNull()
-      .references(() => mediaFiles.id),
+    mediaId: uuid().references(() => mediaFiles.id),
     payerName: text(),
     bankName: text(),
     transferReference: text(),
@@ -271,6 +269,10 @@ export const bankReceipts = table(
       sql`${t.decision} in ('pending', 'approved', 'rejected')`,
     ),
     check('bank_receipts_amount_check', sql`${t.amountEtb} > 0`),
+    check(
+      'bank_receipts_proof_check',
+      sql`${t.mediaId} is not null or ${t.transferReference} is not null`,
+    ),
   ],
 );
 

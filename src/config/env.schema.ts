@@ -96,6 +96,18 @@ export const envSchema = z
     GOOGLE_CLIENT_ID: z.string().min(1).optional(),
     GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
 
+    CHAPA_BASE_URL: httpUrl.default('https://api.chapa.co/v1'),
+    CHAPA_SECRET: z.string().min(1).optional(),
+    CHAPA_SECRET_KEY: z.string().min(1).optional(),
+    CHAPA_WEBHOOK_SECRET: z.string().min(1).optional(),
+    CHAPA_WEBHOOK_URL: httpUrl.optional(),
+    CHAPA_CALLBACK_URL: httpUrl.optional(),
+    CHAPA_RETURN_URL: httpUrl.optional(),
+    SMS_PROVIDER: z.string().min(1).optional(),
+    SMS_API_KEY: z.string().min(1).optional(),
+    SMS_SENDER_ID: z.string().min(1).optional(),
+    APPLICATION_NAME: z.string().min(1).default('gibe-api'),
+
     ...passwordHashEnvSchema.shape,
 
     // Default rate limit per client per route. Many Ethiopian mobile users share one IP (CGNAT).
@@ -135,12 +147,36 @@ export const envSchema = z
           });
         }
       }
+      if (!env.CHAPA_SECRET && !env.CHAPA_SECRET_KEY) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['CHAPA_SECRET'],
+          message: 'must be set in production',
+        });
+      }
+      if (!env.CHAPA_WEBHOOK_SECRET) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['CHAPA_WEBHOOK_SECRET'],
+          message: 'must be set in production',
+        });
+      }
     }
   })
   .transform((env) => ({
     ...env,
     COOKIE_SECURE: env.COOKIE_SECURE ?? env.NODE_ENV === 'production',
     SWAGGER_ENABLED: env.SWAGGER_ENABLED ?? env.NODE_ENV !== 'production',
+    CHAPA_SECRET: env.CHAPA_SECRET ?? env.CHAPA_SECRET_KEY,
+    /** Local test gateway when Chapa keys are missing outside production. */
+    CHAPA_LOCAL:
+      env.NODE_ENV !== 'production' &&
+      !(env.CHAPA_SECRET ?? env.CHAPA_SECRET_KEY),
+    CHAPA_WEBHOOK_SECRET:
+      env.CHAPA_WEBHOOK_SECRET ??
+      (env.NODE_ENV === 'production'
+        ? env.CHAPA_WEBHOOK_SECRET
+        : 'local-chapa-webhook-secret-not-for-production'),
     /** Secrets that verify signed cookies: the current one first, then the one being rotated out. */
     SESSION_SECRETS: [
       env.SESSION_SECRET,

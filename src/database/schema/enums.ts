@@ -87,6 +87,7 @@ export const orderEventType = pgEnum('order_event_type', [
 export const paymentMethod = pgEnum('payment_method', [
   'CHAPA',
   'TELEBIRR',
+  'CBE',
   'BANK_TRANSFER',
   'COD',
 ]);

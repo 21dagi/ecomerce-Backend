@@ -14,6 +14,7 @@ async function bootstrap(): Promise<void> {
     new NodeAdapter({ trustProxy: env.TRUST_PROXY }),
     {
       bufferLogs: true,
+      rawBody: true,
       cors: {
         origin: env.ALLOWED_ORIGINS,
         credentials: true,
@@ -26,6 +27,7 @@ async function bootstrap(): Promise<void> {
   );
 
   app.useLogger(app.get(Logger));
+  app.useBodyParser('json', { limit: '1mb' });
   // Close the database pool, Redis and the S3 client on SIGTERM / SIGINT.
   app.enableShutdownHooks();
 

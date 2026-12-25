@@ -31,6 +31,8 @@ describe('signed-value', () => {
     expect(unsignValue('no-dot', [currentSecret])).toBeNull();
     expect(unsignValue('.leading-dot', [currentSecret])).toBeNull();
     expect(unsignValue('trailing-dot.', [currentSecret])).toBeNull();
-    expect(unsignValue('token.sig', ['wrong-secret-012345678901234567890123'])).toBeNull();
+    expect(
+      unsignValue('token.sig', ['wrong-secret-012345678901234567890123']),
+    ).toBeNull();
   });
 });

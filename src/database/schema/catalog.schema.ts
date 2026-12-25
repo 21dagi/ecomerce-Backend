@@ -73,7 +73,11 @@ export const brands = table(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index().on(t.status), index().on(t.featured)],
+  (t) => [
+    index().on(t.status),
+    index().on(t.featured),
+    index('brands_name_trgm_idx').using('gin', sql`${t.name} gin_trgm_ops`),
+  ],
 );
 
 /** Deleting a category clears it from products and from child categories. */
@@ -245,6 +249,8 @@ export const products = table(
     index().on(t.featured, t.status),
     index().on(t.status, t.publishedAt),
     index('products_search_vector_index').using('gin', t.searchVector),
+    index('products_name_trgm_idx').using('gin', sql`${t.name} gin_trgm_ops`),
+    index('products_sku_trgm_idx').using('gin', sql`${t.sku} gin_trgm_ops`),
     index().on(t.priceEtb),
     check('products_price_check', sql`${t.priceEtb} >= 0`),
     check(

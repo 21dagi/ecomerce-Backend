@@ -1,0 +1,139 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e81d14c4-fca0-4540-94c9-11e6b3a59a1f",
+  "prevIds": [
+    "bd65fd00-a47b-423b-a886-fd49e0696105"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "brands",
+        "brands_name_trgm_idx"
+      ],
+      "writes": [
+        "s|idx|public.brands_name_trgm_idx",
+        "n|idx|public.brands_name_trgm_idx",
+        "e|idx|public.brands_name_trgm_idx",
+        "n|rel|public.brands_name_trgm_idx"
+      ],
+      "reads": [
+        "n|tbl|public.brands",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "products",
+        "products_name_trgm_idx"
+      ],
+      "writes": [
+        "s|idx|public.products_name_trgm_idx",
+        "n|idx|public.products_name_trgm_idx",
+        "e|idx|public.products_name_trgm_idx",
+        "n|rel|public.products_name_trgm_idx"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "products",
+        "products_sku_trgm_idx"
+      ],
+      "writes": [
+        "s|idx|public.products_sku_trgm_idx",
+        "n|idx|public.products_sku_trgm_idx",
+        "e|idx|public.products_sku_trgm_idx",
+        "n|rel|public.products_sku_trgm_idx"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "brands",
+        "name": "brands_name_trgm_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "\"name\" gin_trgm_ops",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_name_trgm_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "\"name\" gin_trgm_ops",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_sku_trgm_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "\"sku\" gin_trgm_ops",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

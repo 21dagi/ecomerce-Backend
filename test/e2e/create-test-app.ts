@@ -51,6 +51,7 @@ export async function createTestApp(
     new NodeAdapter({ trustProxy: env.TRUST_PROXY }),
     {
       logger: false,
+      rawBody: true,
       cors: {
         origin: env.ALLOWED_ORIGINS,
         credentials: true,
@@ -61,6 +62,7 @@ export async function createTestApp(
       },
     },
   );
+  app.useBodyParser('json', { limit: '1mb' });
   await app.init();
 
   const db = app.get<Database>(DB);

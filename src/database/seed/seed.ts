@@ -1,7 +1,8 @@
 /**
- * Seeds roles, permissions, the first Super Admin and reference data:
- * `pnpm db:seed` (after `pnpm db:migrate`). Safe to run again: every step
- * only adds what is missing, all in one transaction.
+ * Seeds roles, permissions, the first Super Admin, reference data, and the
+ * current catalog mock (brands, attributes, products): `pnpm db:seed` (after
+ * `pnpm db:migrate`). Safe to run again: every step only adds what is missing,
+ * all in one transaction.
  *
  * The Super Admin is created only when `SEED_SUPER_ADMIN_EMAIL` and
  * `SEED_SUPER_ADMIN_PASSWORD` are set. Set them for one run and remove the
@@ -18,6 +19,9 @@ import {
   passwordHashEnvSchema,
 } from '../../config/env.schema.js';
 import { createDatabase } from '../database.client.js';
+import { seedCatalogData } from './catalog.seed.js';
+import { seedSalesStats } from './sales-stats.seed.js';
+import { seedDiscountCodes } from './discount.seed.js';
 import { seedReferenceData } from './reference-data.seed.js';
 import { seedRolesAndPermissions } from './roles.seed.js';
 import { seedSuperAdmin, type SuperAdminInput } from './super-admin.seed.js';
@@ -41,6 +45,7 @@ const seedEnvSchema = z
       .min(1)
       .max(120)
       .default('Gibe Admin'),
+    MINIO_BUCKET_PUBLIC: z.string().min(3).default('gibe-public'),
   })
   .refine(
     (env) =>
@@ -76,17 +81,25 @@ async function runSeed(): Promise<void> {
       access: await seedRolesAndPermissions(tx),
       reference: await seedReferenceData(tx, new Date()),
       superAdmin: await seedSuperAdmin(tx, superAdmin, env),
+      catalog: await seedCatalogData(tx, env.MINIO_BUCKET_PUBLIC),
+      salesStatsUpdated: await seedSalesStats(tx),
+      discountsAdded: await seedDiscountCodes(tx),
     }));
 
-    const { access, reference } = result;
+    const { access, reference, catalog } = result;
     console.log(
       [
         'Seed complete.',
         `  permissions: ${access.permissions} defined; roles: ${access.roles}; grants added: ${access.grantsAdded}`,
-        `  categories added: ${reference.categoriesAdded}; delivery zones added: ${reference.zonesAdded}`,
+        `  categories added: ${reference.categoriesAdded}; child categories added: ${reference.childCategoriesAdded}; category icons attached: ${reference.categoryIconsAttached}; delivery zones added: ${reference.zonesAdded}`,
         `  store settings: ${reference.settingsAdded ? 'created' : 'already present'}`,
         `  order sequence ${reference.orderSequence.year}: ${reference.orderSequence.added ? 'created' : 'already present'}`,
+        `  couriers added: ${reference.couriersAdded}`,
         `  super admin: ${describeSuperAdmin(result.superAdmin, superAdmin?.email)}`,
+        `  catalog brands added: ${catalog.brandsAdded}; attributes added: ${catalog.attributesAdded}; products added: ${catalog.productsAdded}`,
+        `  sales stats updated: ${result.salesStatsUpdated}`,
+        `  discount codes added: ${result.discountsAdded}`,
+        `  hero ads added: ${reference.adsAdded}`,
       ].join('\n'),
     );
   } finally {

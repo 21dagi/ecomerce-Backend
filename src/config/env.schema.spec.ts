@@ -27,7 +27,8 @@ describe('envSchema', () => {
     const { SESSION_SECRET: _, ...withoutSecret } = validBase;
     expect(envSchema.safeParse(withoutSecret).success).toBe(false);
     expect(
-      envSchema.safeParse({ ...validBase, SESSION_SECRET: 'too-short' }).success,
+      envSchema.safeParse({ ...validBase, SESSION_SECRET: 'too-short' })
+        .success,
     ).toBe(false);
   });
 
@@ -67,8 +68,12 @@ describe('envSchema', () => {
       NODE_ENV: 'production',
       STOREFRONT_ORIGIN: 'https://gibe.et',
       ADMIN_ORIGIN: 'https://admin.gibe.et',
+      CHAPA_SECRET_KEY: 'CHASECK_TEST-production-alias-key',
+      CHAPA_WEBHOOK_SECRET: 'production-webhook-secret',
     });
     expect(prod.COOKIE_SECURE).toBe(true);
     expect(prod.SWAGGER_ENABLED).toBe(false);
+    expect(prod.CHAPA_SECRET).toBe('CHASECK_TEST-production-alias-key');
+    expect(prod.CHAPA_LOCAL).toBe(false);
   });
 });

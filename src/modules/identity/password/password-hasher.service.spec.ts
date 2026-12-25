@@ -25,8 +25,14 @@ describe('PasswordHasher', () => {
   });
 
   it('detects when a hash needs rehashing due to changed Argon2id parameters', async () => {
-    const oldHasher = makeHasher({ ARGON2_MEMORY_KIB: 7_168, ARGON2_TIME_COST: 1 });
-    const newHasher = makeHasher({ ARGON2_MEMORY_KIB: 19_456, ARGON2_TIME_COST: 2 });
+    const oldHasher = makeHasher({
+      ARGON2_MEMORY_KIB: 7_168,
+      ARGON2_TIME_COST: 1,
+    });
+    const newHasher = makeHasher({
+      ARGON2_MEMORY_KIB: 19_456,
+      ARGON2_TIME_COST: 2,
+    });
 
     const hash = await oldHasher.hash('password-12345');
     expect(oldHasher.needsRehash(hash)).toBe(false);

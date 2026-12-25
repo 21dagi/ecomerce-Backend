@@ -1,0 +1,95 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ea90e63f-822b-419c-a92c-deabab33d6d6",
+  "prevIds": [
+    "5aad02d0-8b5e-4606-9281-70197853faad"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "payment_method"
+      ],
+      "writes": [
+        "s|enum|public.payment_method"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bank_receipts",
+        "media_id"
+      ],
+      "writes": [
+        "s|colprop|public.bank_receipts.media_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.bank_receipts",
+        "n|sch|public",
+        "n|col|public.bank_receipts.media_id"
+      ],
+      "sqlHash": "4c8777b93f55104e"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "bank_receipts"
+      ],
+      "writes": [
+        "s|ck|public.bank_receipts.bank_receipts_proof_check",
+        "n|ck|public.bank_receipts.bank_receipts_proof_check",
+        "e|ck|public.bank_receipts.bank_receipts_proof_check",
+        "n|con|public.bank_receipts.bank_receipts_proof_check"
+      ],
+      "reads": [
+        "n|tbl|public.bank_receipts",
+        "n|sch|public",
+        "n|col|public.bank_receipts.media_id",
+        "n|col|public.bank_receipts.transfer_reference"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bank_receipts",
+        "name": "bank_receipts_proof_check",
+        "value": "\"media_id\" is not null or \"transfer_reference\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"payment_method\"]",
+      "set": {
+        "values": [
+          "CHAPA",
+          "TELEBIRR",
+          "CBE",
+          "BANK_TRANSFER",
+          "COD"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"bank_receipts\",\"media_id\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

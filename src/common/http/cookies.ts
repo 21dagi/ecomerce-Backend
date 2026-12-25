@@ -6,6 +6,12 @@ export const SESSION_COOKIE_NAMES = {
   staff: 'gibe_staff_session',
 } as const;
 
+/** Guest shopper cart. Signed like a session cookie; Redis stores only the hash. */
+export const GUEST_CART_COOKIE = 'gibe_guest_cart';
+
+/** Support chat thread. Signed thread id so a guest can resume the same chat. */
+export const SUPPORT_CHAT_COOKIE = 'gibe_support_chat';
+
 interface RequestWithHeaders {
   headers: { cookie?: string | undefined };
 }

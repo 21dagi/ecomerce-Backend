@@ -1,8 +1,4 @@
-import {
-  type ArgumentsHost,
-  HttpException,
-  HttpStatus,
-} from '@nestjs/common';
+import { type ArgumentsHost, HttpException, HttpStatus } from '@nestjs/common';
 import type { HttpAdapterHost } from '@nestjs/core';
 import { describe, expect, it, vi } from 'vitest';
 import { AllExceptionsFilter } from './all-exceptions.filter.js';
@@ -78,7 +74,10 @@ describe('AllExceptionsFilter', () => {
     );
 
     filter.catch(
-      new HttpException('sensitive internal detail', HttpStatus.INTERNAL_SERVER_ERROR),
+      new HttpException(
+        'sensitive internal detail',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      ),
       host,
     );
     expect(reply).toHaveBeenLastCalledWith(

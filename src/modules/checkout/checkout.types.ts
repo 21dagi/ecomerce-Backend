@@ -1,0 +1,21 @@
+export type CheckoutResult = {
+  orderNumber: string;
+  txRef: string;
+  checkoutUrl: string;
+  totalEtb: string;
+  paymentStatus: string;
+  paymentMethod: 'CHAPA' | 'TELEBIRR' | 'CBE' | 'BANK_TRANSFER' | 'COD';
+};
+
+export type CheckoutLine = {
+  productId: string;
+  variantId: string | null;
+  quantity: number;
+  name: string;
+  variantName: string | null;
+  sku: string;
+  unitPriceEtb: string;
+  compareEtb: string;
+  lineTotalEtb: string;
+  allowBackorder: boolean;
+};

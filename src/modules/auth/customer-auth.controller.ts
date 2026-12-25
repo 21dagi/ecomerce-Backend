@@ -11,6 +11,7 @@ import {
 import type { NodeRequest, NodeResponse } from '@nestjs/platform-node';
 import { Throttle } from '@nestjs/throttler';
 import { getClientInfo } from '../../common/http/client-info.js';
+import { CartService } from '../cart/cart.service.js';
 import { CustomerAuth, Public } from '../identity/access/access.decorators.js';
 import type { CustomerPrincipal } from '../identity/access/access.types.js';
 import { CurrentCustomer } from '../identity/access/current-principal.decorators.js';
@@ -31,6 +32,7 @@ export class CustomerAuthController {
     private readonly auth: CustomerAuthService,
     private readonly sessions: SessionService,
     private readonly cookies: SessionCookie,
+    private readonly carts: CartService,
   ) {}
 
   @Post('register')
@@ -42,6 +44,7 @@ export class CustomerAuthController {
     @Res({ passthrough: true }) response: NodeResponse,
   ): Promise<{ customer: CustomerProfile }> {
     return this.signIn(
+      request,
       response,
       await this.auth.register(body, getClientInfo(request)),
     );
@@ -57,6 +60,7 @@ export class CustomerAuthController {
     @Res({ passthrough: true }) response: NodeResponse,
   ): Promise<{ customer: CustomerProfile }> {
     return this.signIn(
+      request,
       response,
       await this.auth.login(body, getClientInfo(request)),
     );
@@ -72,6 +76,7 @@ export class CustomerAuthController {
     @Res({ passthrough: true }) response: NodeResponse,
   ): Promise<{ customer: CustomerProfile }> {
     return this.signIn(
+      request,
       response,
       await this.auth.loginWithGoogle(body.code, getClientInfo(request)),
     );
@@ -97,16 +102,18 @@ export class CustomerAuthController {
     return { customer: await this.auth.me(customer.customerId) };
   }
 
-  private signIn(
+  private async signIn(
+    request: NodeRequest,
     response: NodeResponse,
     result: SignedIn,
-  ): { customer: CustomerProfile } {
+  ): Promise<{ customer: CustomerProfile }> {
     this.cookies.set(
       response,
       'customer',
       result.session.cookieValue,
       this.sessions.cookieMaxAgeSeconds(result.session.record.expiresAt),
     );
+    await this.carts.mergeOnLogin(result.profile.id, request, response);
     return { customer: result.profile };
   }
 }

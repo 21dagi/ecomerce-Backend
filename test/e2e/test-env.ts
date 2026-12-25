@@ -26,6 +26,11 @@ export function applyTestEnv(): void {
   process.env.ARGON2_TIME_COST = '1';
   process.env.ARGON2_PARALLELISM = '1';
 
+  // Empty values count as unset. Deleting the keys would let loadEnv() reload
+  // the developer .env secrets and send e2e checkouts to live Chapa.
+  process.env.CHAPA_SECRET = '';
+  process.env.CHAPA_SECRET_KEY = '';
+
   process.env.STOREFRONT_ORIGIN ??= 'http://localhost:3001';
   process.env.ADMIN_ORIGIN ??= 'http://localhost:3001';
   process.env.SESSION_SECRET ??= 'e2e-session-secret-change-me-0123456789abcdef';

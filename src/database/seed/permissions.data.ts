@@ -54,6 +54,7 @@ export const PERMISSIONS = [
   { code: 'customers.write', name: 'Edit and block customers', area: 'store' },
   { code: 'reviews.moderate', name: 'Publish and hide reviews', area: 'store' },
   { code: 'quotes.manage', name: 'Manage quote requests', area: 'store' },
+  { code: 'support.manage', name: 'Reply to support chats', area: 'store' },
   { code: 'warranty.manage', name: 'Manage warranty units', area: 'store' },
   { code: 'staff.manage', name: 'Manage staff accounts', area: 'store' },
   { code: 'settings.write', name: 'Edit store settings', area: 'store' },

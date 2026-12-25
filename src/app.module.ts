@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter.js';
 import { OriginCheckGuard } from './common/http/origin-check.guard.js';
@@ -9,9 +10,29 @@ import { AppConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { LoggingModule } from './logging/logging.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { CartModule } from './modules/cart/cart.module.js';
+import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { CheckoutModule } from './modules/checkout/checkout.module.js';
+import { CustomersModule } from './modules/customers/customers.module.js';
+import { DeliveryModule } from './modules/delivery/delivery.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { InventoryModule } from './modules/inventory/inventory.module.js';
+import { MarketingModule } from './modules/marketing/marketing.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
+import { OrdersModule } from './modules/orders/orders.module.js';
+import { PaymentsModule } from './modules/payments/payments.module.js';
+import { QuotesModule } from './modules/quotes/quotes.module.js';
+import { ReportsModule } from './modules/reports/reports.module.js';
+import { ReviewsModule } from './modules/reviews/reviews.module.js';
+import { SearchModule } from './modules/search/search.module.js';
+import { SettingsModule } from './modules/settings/settings.module.js';
+import { StaffModule } from './modules/staff/staff.module.js';
+import { SupportChatModule } from './modules/support-chat/support-chat.module.js';
+import { WarrantyModule } from './modules/warranty/warranty.module.js';
+import { WishlistModule } from './modules/wishlist/wishlist.module.js';
 import { AccessGuard } from './modules/identity/access/access.guard.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
+import { MediaModule } from './modules/media/media.module.js';
 import { StaffAuthModule } from './modules/staff-auth/staff-auth.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { StorageModule } from './storage/storage.module.js';
@@ -25,11 +46,36 @@ import { StorageModule } from './storage/storage.module.js';
     RedisModule,
     StorageModule,
     ThrottlingModule,
+    EventEmitterModule.forRoot({
+      wildcard: true,
+      delimiter: '.',
+      maxListeners: 20,
+    }),
     // Features
     IdentityModule,
     HealthModule,
     AuthModule,
     StaffAuthModule,
+    MediaModule,
+    CatalogModule,
+    SearchModule,
+    InventoryModule,
+    CartModule,
+    DeliveryModule,
+    MarketingModule,
+    CheckoutModule,
+    PaymentsModule,
+    OrdersModule,
+    NotificationsModule,
+    CustomersModule,
+    ReviewsModule,
+    QuotesModule,
+    SupportChatModule,
+    WarrantyModule,
+    WishlistModule,
+    StaffModule,
+    SettingsModule,
+    ReportsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

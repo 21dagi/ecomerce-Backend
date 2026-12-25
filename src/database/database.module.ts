@@ -17,7 +17,7 @@ import { DB } from './database.tokens.js';
       provide: DB,
       inject: [ENV],
       useFactory: (env: Env): Database =>
-        createDatabase(env, { applicationName: 'gibe-api' }),
+        createDatabase(env, { applicationName: env.APPLICATION_NAME }),
     },
   ],
   exports: [DB],

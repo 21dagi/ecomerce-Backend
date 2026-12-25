@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CartModule } from '../cart/cart.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { CustomerAuthController } from './customer-auth.controller.js';
 import { CustomerAuthService } from './customer-auth.service.js';
@@ -7,7 +8,7 @@ import { GoogleIdTokenVerifier } from './google-id-token.verifier.js';
 
 /** Customer authentication: register, password and Google sign-in, logout, me. */
 @Module({
-  imports: [IdentityModule],
+  imports: [IdentityModule, CartModule],
   controllers: [CustomerAuthController],
   providers: [CustomerAuthService, CustomerRepository, GoogleIdTokenVerifier],
 })
