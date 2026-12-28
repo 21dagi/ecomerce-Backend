@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "13c090e9-9612-44d3-bd97-e0ed9acfc088",
+  "prevIds": [
+    "e431958a-f61b-45e7-bb2e-3959d8c40ce9"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "driver_request_totals",
+        "answer_seconds"
+      ],
+      "writes": [
+        "s|colprop|public.driver_request_totals.answer_seconds.type",
+        "s|colprop|public.driver_request_totals.answer_seconds.default"
+      ],
+      "reads": [
+        "n|tbl|public.driver_request_totals",
+        "n|sch|public",
+        "n|col|public.driver_request_totals.answer_seconds"
+      ],
+      "sqlHash": "1b0f585a82d4cdd9"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"driver_request_totals\",\"answer_seconds\"]",
+      "set": {
+        "type": "bigint"
+      }
+    }
+  ]
+}

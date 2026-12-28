@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
   type S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-codes.js';
@@ -20,8 +21,18 @@ import { MediaRepository } from './media.repository.js';
 
 const MAX_BYTES = 5_000_000;
 const SIGNED_TTL_SECONDS = 120;
+const UNUSED_LICENCE_MS = 24 * 60 * 60_000;
 
-const MIME_EXT: Record<StartUploadBody['mimeType'], string> = {
+type FileMime = StartUploadBody['mimeType'] | 'application/pdf';
+
+/** Who uploaded a private file. Only they can attach it. */
+export interface Uploader {
+  kind: 'staff' | 'customer';
+  id: string;
+}
+
+const MIME_EXT: Record<FileMime, string> = {
+  'application/pdf': 'pdf',
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
@@ -29,6 +40,8 @@ const MIME_EXT: Record<StartUploadBody['mimeType'], string> = {
 
 @Injectable()
 export class MediaService {
+  private readonly logger = new Logger(MediaService.name);
+
   constructor(
     @Inject(S3_CLIENT) private readonly s3: S3Client,
     @Inject(ENV) private readonly env: Env,
@@ -234,6 +247,143 @@ export class MediaService {
     return { id: row.id };
   }
 
+  /** A driver licence, as an image or PDF. It never gets a public URL. */
+  async startLicence(
+    body: { mimeType: FileMime; byteSize: number },
+    uploader: Uploader,
+  ) {
+    const objectKey = `driver-licence/${randomUUID()}.${MIME_EXT[body.mimeType]}`;
+    const bucket = this.env.MINIO_BUCKET_PRIVATE;
+    const row = await this.media.insert({
+      kind: 'driver_licence',
+      bucket,
+      objectKey,
+      mimeType: body.mimeType,
+      byteSize: body.byteSize,
+      uploadedByKind: uploader.kind,
+      uploadedBy: uploader.id,
+    });
+    const uploadUrl = await getSignedUrl(
+      this.s3,
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: objectKey,
+        ContentType: body.mimeType,
+      }),
+      { expiresIn: SIGNED_TTL_SECONDS },
+    );
+    return {
+      id: row.id,
+      uploadUrl,
+      expiresIn: SIGNED_TTL_SECONDS,
+      headers: { 'Content-Type': body.mimeType },
+    };
+  }
+
+  /**
+   * Checks a licence before it is attached to a driver: the caller uploaded
+   * it, it reached storage, and its bytes are what the upload said.
+   */
+  async requireLicence(id: string, uploader: Uploader): Promise<void> {
+    const row = await this.media.findById(id);
+    if (
+      row?.kind !== 'driver_licence' ||
+      row.uploadedByKind !== uploader.kind ||
+      row.uploadedBy !== uploader.id
+    ) {
+      throw new AppError(
+        ErrorCode.NOT_FOUND,
+        HttpStatus.NOT_FOUND,
+        'That licence upload was not found. Upload it again.',
+      );
+    }
+    const head = await this.headObject(row.bucket, row.objectKey);
+    if (!head) {
+      throw new AppError(
+        ErrorCode.MEDIA_UPLOAD_INCOMPLETE,
+        HttpStatus.CONFLICT,
+        'The licence has not reached storage yet. Upload it again.',
+      );
+    }
+    if (head.byteSize > MAX_BYTES) {
+      throw new AppError(
+        ErrorCode.PAYLOAD_TOO_LARGE,
+        HttpStatus.PAYLOAD_TOO_LARGE,
+        'The licence must be smaller than 5 MB.',
+      );
+    }
+    const detected =
+      head.byteSize > 0
+        ? await this.detectStoredMime(row.bucket, row.objectKey)
+        : null;
+    if (detected !== row.mimeType) {
+      throw new AppError(
+        ErrorCode.MEDIA_TYPE_MISMATCH,
+        HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+        'Upload a JPEG, PNG, WebP or PDF licence.',
+      );
+    }
+  }
+
+  async signedLicence(id: string) {
+    const row = await this.media.findById(id);
+    if (row?.kind !== 'driver_licence') {
+      throw new AppError(
+        ErrorCode.NOT_FOUND,
+        HttpStatus.NOT_FOUND,
+        'That licence was not found.',
+      );
+    }
+    const url = await getSignedUrl(
+      this.s3,
+      new GetObjectCommand({
+        Bucket: row.bucket,
+        Key: row.objectKey,
+        // The checked type, not whatever type the uploader sent.
+        ResponseContentType: row.mimeType,
+      }),
+      { expiresIn: SIGNED_TTL_SECONDS },
+    );
+    return { url, mimeType: row.mimeType, expiresIn: SIGNED_TTL_SECONDS };
+  }
+
+  /** Removes a replaced licence. A failure is logged: the driver is saved. */
+  async deleteLicence(id: string): Promise<void> {
+    try {
+      const row = await this.media.findById(id);
+      if (row?.kind !== 'driver_licence') return;
+      await this.s3.send(
+        new DeleteObjectCommand({ Bucket: row.bucket, Key: row.objectKey }),
+      );
+      await this.media.delete(id);
+    } catch (error) {
+      this.logger.warn(
+        `Licence ${id} was not deleted: ${error instanceof Error ? error.message : 'unknown'}`,
+      );
+    }
+  }
+
+  /**
+   * Removes licences that no driver uses a day after the upload: the form was
+   * never sent. Run by the worker.
+   */
+  async sweepUnusedLicences(now = new Date()): Promise<void> {
+    const before = new Date(now.getTime() - UNUSED_LICENCE_MS);
+    for (const id of await this.media.unusedLicenceIds(before)) {
+      try {
+        await this.media.deleteUnusedLicence(id, (row) =>
+          this.s3.send(
+            new DeleteObjectCommand({ Bucket: row.bucket, Key: row.objectKey }),
+          ),
+        );
+      } catch (error) {
+        this.logger.warn(
+          `Unused licence ${id} was not deleted: ${error instanceof Error ? error.message : 'unknown'}`,
+        );
+      }
+    }
+  }
+
   async signedPrivateUrl(id: string) {
     const row = await this.media.findById(id);
     if (!row || row.bucket !== this.env.MINIO_BUCKET_PRIVATE) {
@@ -308,7 +458,10 @@ async function readPrefix(body: unknown): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-function detectMime(bytes: Buffer): StartUploadBody['mimeType'] | null {
+function detectMime(bytes: Buffer): FileMime | null {
+  if (bytes.subarray(0, 5).toString('latin1') === '%PDF-') {
+    return 'application/pdf';
+  }
   if (
     bytes.length >= 3 &&
     bytes[0] === 0xff &&

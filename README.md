@@ -16,7 +16,7 @@ The specs are in [`../docs/`](../docs/README.md). The build plan is in [`../docs
 cp .env.example .env          # dev defaults that match docker-compose.yml
 docker compose up -d          # Postgres, Redis, MinIO (+ one-shot bucket setup)
 pnpm install
-pnpm db:migrate               # create the 96 tables
+pnpm db:migrate               # create the 102 tables
 SEED_SUPER_ADMIN_EMAIL=you@example.com SEED_SUPER_ADMIN_PASSWORD='your own, 12+ chars' pnpm db:seed
 pnpm start:dev                # http://localhost:4000
 curl localhost:4000/health/ready
@@ -65,7 +65,7 @@ The official `minio/minio` image was withdrawn in 2025. `pgsty/minio` is a commu
 
 ## Database
 
-The schema follows [`../docs/db/`](../docs/db/README.md): 96 tables and 32 enums in `src/database/schema/`, one file per docs chapter. Generated SQL lives in `drizzle/` and is committed.
+The schema follows [`../docs/db/`](../docs/db/README.md): 102 tables and 36 enums in `src/database/schema/`, one file per docs chapter. Generated SQL lives in `drizzle/` and is committed.
 
 To change the schema, edit `src/database/schema/*.schema.ts`, run `pnpm db:generate`, read the new `drizzle/*/migration.sql`, then `pnpm db:migrate`. Never use `drizzle-kit push`.
 
@@ -84,6 +84,19 @@ Constraints the API can rely on (the database refuses violations):
 - customer and staff emails are stored lowercase; discount codes uppercase
 - `store_settings` has at most one row
 - webhook de-duplication counts only deliveries with a valid signature, so a forged request cannot block a real one
+
+## Driver links and SMS
+
+All set in `.env`. Restart the API and the worker after a change.
+
+| Variable | Meaning |
+| --- | --- |
+| `DRIVER_LINK_URL` | Public address in the SMS a driver gets, such as `https://gibe.et`. It must open the storefront, which serves `/d/<code>`. Empty: `STOREFRONT_ORIGIN` |
+| `DRIVER_REQUEST_KEEP_DAYS` | Requests that led to nothing are deleted after this many days |
+| `SMS_MODE` | `test` saves messages, `live` sends them, to customers too |
+| `SMS_API_KEY`, `SMS_SENDER_ID` | From AfroMessage |
+
+With `SMS_MODE=live` the API refuses to start without a key, or while driver links point to `localhost`. Send one message to your own phone first: the AfroMessage calls have not been tried with a real account.
 
 ## Dependency policy
 

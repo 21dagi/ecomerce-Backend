@@ -2,6 +2,8 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { writeAudit } from '../../common/audit/write-audit.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-codes.js';
+import { ENV } from '../../config/env.js';
+import type { Env } from '../../config/env.schema.js';
 import type { Database } from '../../database/database.client.js';
 import { DB } from '../../database/database.tokens.js';
 import { storeSettings } from '../../database/schema/index.js';
@@ -11,11 +13,18 @@ import { eq } from 'drizzle-orm';
 
 @Injectable()
 export class SettingsService {
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
 
   async get() {
     const row = await this.require();
-    return { settings: mapSettings(row) };
+    return {
+      settings: mapSettings(row),
+      /** Set in the environment. Shown so staff can see what drivers get. */
+      driverLinkUrl: this.env.DRIVER_LINK_URL,
+    };
   }
 
   async publicGet() {
@@ -38,16 +47,43 @@ export class SettingsService {
       const updated = await tx
         .update(storeSettings)
         .set({
-          ...(body.storeName !== undefined ? { storeName: body.storeName } : {}),
-          ...(body.supportEmail !== undefined ? { supportEmail: body.supportEmail } : {}),
-          ...(body.supportPhone !== undefined ? { supportPhone: body.supportPhone } : {}),
-          ...(body.pickupNote !== undefined ? { pickupNote: body.pickupNote } : {}),
-          ...(body.smsProvider !== undefined ? { smsProvider: body.smsProvider } : {}),
+          ...(body.storeName !== undefined
+            ? { storeName: body.storeName }
+            : {}),
+          ...(body.supportEmail !== undefined
+            ? { supportEmail: body.supportEmail }
+            : {}),
+          ...(body.supportPhone !== undefined
+            ? { supportPhone: body.supportPhone }
+            : {}),
+          ...(body.pickupNote !== undefined
+            ? { pickupNote: body.pickupNote }
+            : {}),
+          ...(body.smsProvider !== undefined
+            ? { smsProvider: body.smsProvider }
+            : {}),
           ...(body.orderSms !== undefined ? { orderSms: body.orderSms } : {}),
-          ...(body.paymentSms !== undefined ? { paymentSms: body.paymentSms } : {}),
-          ...(body.dispatchSms !== undefined ? { dispatchSms: body.dispatchSms } : {}),
-          ...(body.telegram !== undefined ? { telegramUrl: body.telegram || null } : {}),
-          ...(body.whatsapp !== undefined ? { whatsappUrl: body.whatsapp || null } : {}),
+          ...(body.paymentSms !== undefined
+            ? { paymentSms: body.paymentSms }
+            : {}),
+          ...(body.dispatchSms !== undefined
+            ? { dispatchSms: body.dispatchSms }
+            : {}),
+          ...(body.driverSms !== undefined
+            ? { driverSms: body.driverSms }
+            : {}),
+          ...(body.driverResponseMinutes !== undefined
+            ? { driverResponseMinutes: body.driverResponseMinutes }
+            : {}),
+          ...(body.pickupAddress !== undefined
+            ? { pickupAddress: body.pickupAddress || null }
+            : {}),
+          ...(body.telegram !== undefined
+            ? { telegramUrl: body.telegram || null }
+            : {}),
+          ...(body.whatsapp !== undefined
+            ? { whatsappUrl: body.whatsapp || null }
+            : {}),
           ...(body.reservationMinutes !== undefined
             ? { reservationMinutes: body.reservationMinutes }
             : {}),
@@ -99,6 +135,9 @@ function mapSettings(row: typeof storeSettings.$inferSelect) {
     orderSms: row.orderSms,
     paymentSms: row.paymentSms,
     dispatchSms: row.dispatchSms,
+    driverSms: row.driverSms,
+    driverResponseMinutes: row.driverResponseMinutes,
+    pickupAddress: row.pickupAddress ?? '',
     telegram: row.telegramUrl ?? '',
     whatsapp: row.whatsappUrl ?? '',
     reservationMinutes: row.reservationMinutes,

@@ -249,7 +249,23 @@ export class DashboardRepository {
     );
   }
 
-  /** Work that is waiting right now, whatever the chosen period. */
+  /** Drivers and companies waiting for approval, as the page lists them. */
+  async applications() {
+    const [row] = await this.rows<{ count: number }>(sql`
+      select (
+        (select count(*) from delivery_companies where status = 'pending') +
+        (select count(*) from drivers d
+          left join delivery_companies c on c.id = d.company_id
+          where d.status = 'pending' and (c.id is null or c.status = 'approved'))
+      )::int as count
+    `);
+    return row!.count;
+  }
+
+  /**
+   * Work that is waiting right now, whatever the chosen period. The driver
+   * steps follow `deliveryStatus` and the tabs of the dispatch page.
+   */
   async queue() {
     const [row] = await this.rows<{
       confirm: number;
@@ -263,8 +279,20 @@ export class DashboardRepository {
       unpaidDueAt: string | null;
       pack: number;
       packOldestAt: string | null;
-      send: number;
-      sendOldestAt: string | null;
+      needsDriver: number;
+      needsDriverOldestAt: string | null;
+      /** Of those, the ones a driver refused or did not answer. */
+      refused: number;
+      waitingDriver: number;
+      waitingDriverDueAt: string | null;
+      /** Of those, the ones whose SMS did not reach the driver. */
+      smsFailed: number;
+      handOver: number;
+      handOverOldestAt: string | null;
+      /** Of those, the ones that go out today or should have gone already. */
+      handOverToday: number;
+      pickup: number;
+      pickupOldestAt: string | null;
       onTheWay: number;
       onTheWayOldestAt: string | null;
       cash: number;
@@ -280,7 +308,46 @@ export class DashboardRepository {
             and reservation_expires_at > now() as payable,
           stage = 'delivered' and payment_timing = 'post' and payment_status <> 'success' as cash_due
         from orders
-      )
+      ), packed as (
+        select w.packed_at, r.expires_at, r.responded_at, r.delivery_date,
+          case
+            when w.fulfillment_type <> 'Delivery' then 'pickup'
+            when r.status in ('declined', 'expired', 'withdrawn')
+              or (r.status = 'waiting' and r.expires_at <= now()) then 'refused'
+            when r.is_current and r.status = 'accepted' then 'ready'
+            when r.is_current and r.sms = 'failed' then 'sms_failed'
+            when r.is_current then 'waiting'
+            else 'needs_driver'
+          end as step
+        from w left join lateral (
+          select dr.status, dr.expires_at, dr.responded_at, dr.delivery_date,
+            dro.is_current,
+            (select sm.provider_status from sms_messages sm
+              where sm.delivery_request_id = dr.id
+                and sm.template_kind = 'driver_request'
+              order by sm.created_at desc limit 1) as sms
+          from delivery_request_orders dro
+          join delivery_requests dr on dr.id = dro.request_id
+          where dro.order_id = w.id
+          order by dr.created_at desc, dr.id desc limit 1
+        ) r on true
+        where w.stage = 'packed'
+      ), d as (
+        select
+          (count(*) filter (where step in ('needs_driver', 'refused')))::int as "needsDriver",
+          min(packed_at) filter (where step in ('needs_driver', 'refused')) as "needsDriverOldestAt",
+          (count(*) filter (where step = 'refused'))::int as refused,
+          (count(*) filter (where step in ('waiting', 'sms_failed')))::int as "waitingDriver",
+          min(expires_at) filter (where step in ('waiting', 'sms_failed')) as "waitingDriverDueAt",
+          (count(*) filter (where step = 'sms_failed'))::int as "smsFailed",
+          (count(*) filter (where step = 'ready'))::int as "handOver",
+          min(responded_at) filter (where step = 'ready') as "handOverOldestAt",
+          (count(*) filter (where step = 'ready'
+            and delivery_date <= (now() ${LOCAL})::date))::int as "handOverToday",
+          (count(*) filter (where step = 'pickup'))::int as pickup,
+          min(packed_at) filter (where step = 'pickup') as "pickupOldestAt"
+        from packed
+      ), q as (
       select
         (count(*) filter (where to_confirm))::int as confirm,
         min(placed_at) filter (where to_confirm) as "confirmOldestAt",
@@ -293,15 +360,15 @@ export class DashboardRepository {
         min(reservation_expires_at) filter (where payable) as "unpaidDueAt",
         (count(*) filter (where stage = 'confirmed'))::int as pack,
         min(confirmed_at) filter (where stage = 'confirmed') as "packOldestAt",
-        (count(*) filter (where stage = 'packed'))::int as send,
-        min(packed_at) filter (where stage = 'packed') as "sendOldestAt",
         (count(*) filter (where stage = 'dispatched'))::int as "onTheWay",
         min(dispatched_at) filter (where stage = 'dispatched') as "onTheWayOldestAt",
         (count(*) filter (where cash_due))::int as cash,
         coalesce(sum(total_etb) filter (where cash_due), 0)::text as "cashEtb",
         (select count(*)::int from refunds where status = 'requested') as refunds,
         (select coalesce(sum(amount_etb), 0)::text from refunds where status = 'requested') as "refundsEtb"
-      from w`);
+      from w
+      )
+      select * from q cross join d`);
     return row!;
   }
 

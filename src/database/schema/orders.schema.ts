@@ -7,13 +7,15 @@ import {
   integer,
   jsonb,
   text,
+  unique,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { createdAt, id, money, timestamptz, updatedAt } from './_columns.js';
 import { table } from './_table.js';
 import { products, productVariants } from './catalog.schema.js';
-import { couriers, deliveryZones } from './delivery.schema.js';
+import { deliveryZones } from './delivery.schema.js';
+import { deliveryRequests, drivers } from './drivers.schema.js';
 import {
   fulfillmentType,
   localeCode,
@@ -214,7 +216,9 @@ export const shipments = table(
     orderId: uuid()
       .notNull()
       .references(() => orders.id),
-    courierId: uuid().references(() => couriers.id, { onDelete: 'set null' }),
+    courierId: uuid().references(() => drivers.id, { onDelete: 'set null' }),
+    /** The request the driver accepted. Null for shipments from before requests. */
+    deliveryRequestId: uuid().references(() => deliveryRequests.id),
     courierName: text().notNull(),
     courierPhone: text().notNull(),
     /** Defaults to `DLV-` plus the order number tail (set by the API). */
@@ -240,7 +244,39 @@ export const shipments = table(
     index().on(t.orderId),
     index().on(t.reference),
     index().on(t.courierId),
+    index().on(t.deliveryRequestId),
     index().on(t.status),
+  ],
+);
+
+/** The orders one driver was asked to deliver together. */
+export const deliveryRequestOrders = table(
+  'delivery_request_orders',
+  {
+    id: id(),
+    requestId: uuid()
+      .notNull()
+      .references(() => deliveryRequests.id),
+    orderId: uuid()
+      .notNull()
+      .references(() => orders.id),
+    /**
+     * True while this driver has the order: asked, confirmed, or carrying it.
+     * False once the request ends, or the order is delivered, returned,
+     * cancelled or given to someone else.
+     */
+    isCurrent: boolean().notNull().default(true),
+    /** When staff gave the package to the driver. */
+    handedOverAt: timestamptz(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique().on(t.requestId, t.orderId),
+    // Two staff members cannot ask two drivers for the same order.
+    uniqueIndex('delivery_request_orders_one_current_per_order')
+      .on(t.orderId)
+      .where(sql`${t.isCurrent}`),
+    index().on(t.orderId, t.createdAt),
   ],
 );
 

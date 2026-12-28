@@ -92,6 +92,10 @@ export const envSchema = z
 
     STOREFRONT_ORIGIN: origin,
     ADMIN_ORIGIN: origin,
+    /** The public address in a driver's SMS link. Left out: the storefront. */
+    DRIVER_LINK_URL: origin.optional(),
+    /** How long requests that led to nothing are kept once their orders are done. */
+    DRIVER_REQUEST_KEEP_DAYS: positiveInt.max(365).default(7),
 
     GOOGLE_CLIENT_ID: z.string().min(1).optional(),
     GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
@@ -103,6 +107,8 @@ export const envSchema = z
     CHAPA_WEBHOOK_URL: httpUrl.optional(),
     CHAPA_CALLBACK_URL: httpUrl.optional(),
     CHAPA_RETURN_URL: httpUrl.optional(),
+    /** `test` saves messages without sending them. */
+    SMS_MODE: z.enum(['test', 'live']).default('test'),
     SMS_PROVIDER: z.string().min(1).optional(),
     SMS_API_KEY: z.string().min(1).optional(),
     SMS_SENDER_ID: z.string().min(1).optional(),
@@ -130,6 +136,30 @@ export const envSchema = z
         message: 'must differ from SESSION_SECRET',
       });
     }
+    if (env.SMS_MODE === 'live') {
+      if (!env.SMS_API_KEY) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['SMS_API_KEY'],
+          message: 'must be set when SMS_MODE is live',
+        });
+      }
+      if ((env.SMS_PROVIDER ?? 'AfroMessage') !== 'AfroMessage') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['SMS_PROVIDER'],
+          message: 'only AfroMessage can send messages',
+        });
+      }
+      const link = new URL(env.DRIVER_LINK_URL ?? env.STOREFRONT_ORIGIN);
+      if (['localhost', '127.0.0.1', '[::1]'].includes(link.hostname)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['DRIVER_LINK_URL'],
+          message: 'must be an address phones can open when SMS_MODE is live',
+        });
+      }
+    }
     if (env.NODE_ENV === 'production') {
       if (env.COOKIE_SECURE === false) {
         ctx.addIssue({
@@ -138,8 +168,12 @@ export const envSchema = z
           message: 'cannot be false in production',
         });
       }
-      for (const key of ['STOREFRONT_ORIGIN', 'ADMIN_ORIGIN'] as const) {
-        if (!env[key].startsWith('https://')) {
+      for (const key of [
+        'STOREFRONT_ORIGIN',
+        'ADMIN_ORIGIN',
+        'DRIVER_LINK_URL',
+      ] as const) {
+        if (env[key]?.startsWith('http://')) {
           ctx.addIssue({
             code: 'custom',
             path: [key],
@@ -182,8 +216,15 @@ export const envSchema = z
       env.SESSION_SECRET,
       ...(env.SESSION_SECRET_PREVIOUS ? [env.SESSION_SECRET_PREVIOUS] : []),
     ] as const satisfies readonly string[],
-    /** CORS and CSRF allow-list. Storefront and admin may share one origin. */
-    ALLOWED_ORIGINS: [...new Set([env.STOREFRONT_ORIGIN, env.ADMIN_ORIGIN])],
+    DRIVER_LINK_URL: env.DRIVER_LINK_URL ?? env.STOREFRONT_ORIGIN,
+    /** CORS and CSRF allow-list. Drivers answer from the address in their link. */
+    ALLOWED_ORIGINS: [
+      ...new Set([
+        env.STOREFRONT_ORIGIN,
+        env.ADMIN_ORIGIN,
+        ...(env.DRIVER_LINK_URL ? [env.DRIVER_LINK_URL] : []),
+      ]),
+    ],
   }));
 
 export type Env = z.output<typeof envSchema>;

@@ -1,0 +1,321 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e431958a-f61b-45e7-bb2e-3959d8c40ce9",
+  "prevIds": [
+    "11426631-4162-47ae-91ea-1e5f3196dc7a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "driver_request_totals"
+      ],
+      "writes": [
+        "s|tbl|public.driver_request_totals",
+        "n|tbl|public.driver_request_totals",
+        "e|tbl|public.driver_request_totals",
+        "n|rel|public.driver_request_totals",
+        "n|type|public.driver_request_totals",
+        "n|rel|public.driver_request_totals_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "delivery_requests"
+      ],
+      "writes": [
+        "s|uq|public.delivery_requests.delivery_requests_token_hash_key",
+        "n|uq|public.delivery_requests.delivery_requests_token_hash_key",
+        "e|uq|public.delivery_requests.delivery_requests_token_hash_key",
+        "n|con|public.delivery_requests.delivery_requests_token_hash_key",
+        "n|rel|public.delivery_requests_token_hash_key"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_requests",
+        "n|sch|public",
+        "e|col|public.delivery_requests.token_hash"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.delivery_requests.token_hash"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "delivery_requests",
+        "token_hash"
+      ],
+      "writes": [
+        "s|colprop|public.delivery_requests.token_hash.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_requests",
+        "n|sch|public",
+        "n|col|public.delivery_requests.token_hash"
+      ],
+      "sqlHash": "70d80a889c2dacaa"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "delivery_requests",
+        "delivery_requests_live_token_key"
+      ],
+      "writes": [
+        "s|idx|public.delivery_requests_live_token_key",
+        "n|idx|public.delivery_requests_live_token_key",
+        "e|idx|public.delivery_requests_live_token_key",
+        "n|rel|public.delivery_requests_live_token_key"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_requests",
+        "n|sch|public",
+        "n|col|public.delivery_requests.token_hash"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "driver_request_totals"
+      ],
+      "writes": [
+        "s|fk|public.driver_request_totals.driver_request_totals_driver_id_drivers_id_fkey",
+        "n|fk|public.driver_request_totals.driver_request_totals_driver_id_drivers_id_fkey",
+        "e|fk|public.driver_request_totals.driver_request_totals_driver_id_drivers_id_fkey",
+        "n|con|public.driver_request_totals.driver_request_totals_driver_id_drivers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.driver_request_totals",
+        "n|sch|public",
+        "n|tbl|public.drivers",
+        "n|sch|public",
+        "n|col|public.driver_request_totals.driver_id",
+        "n|col|public.drivers.id",
+        "e|uniqueness|public.drivers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "driver_request_totals",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_request_totals",
+        "name": "driver_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_request_totals",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_request_totals",
+        "name": "declined",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_request_totals",
+        "name": "expired",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_request_totals",
+        "name": "withdrawn",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_request_totals",
+        "name": "cancelled",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_request_totals",
+        "name": "answers",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_request_totals",
+        "name": "answer_seconds",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "delivery_requests_live_token_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "token_hash",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"token_hash\" is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_request_totals",
+        "name": "driver_request_totals_driver_id_drivers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "driver_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "drivers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_request_totals",
+        "name": "driver_request_totals_pkey",
+        "columns": [
+          "driver_id",
+          "day"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"delivery_requests\",\"delivery_requests_token_hash_key\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"delivery_requests\",\"token_hash\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

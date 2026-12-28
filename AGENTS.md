@@ -26,7 +26,7 @@ Nest has first-party packages for most infrastructure (throttler, terminus, swag
 | Need | Use |
 | --- | --- |
 | Config | `@Inject(ENV) env: Env` (`src/config/`). New variables go in `env.schema.ts` **and** `.env.example`. |
-| Database | `@Inject(DB) db: Database` (`src/database/`). All 96 tables exist in `schema/*.schema.ts` (one file per `../docs/db/` chapter, listed in `schema/tables.ts`); relational queries use `schema/relations.ts`. Build tables with `table()` from `schema/_table.ts` (snake_case columns) and the helpers in `schema/_columns.ts` (`id`, `createdAt`, `updatedAt`, `money`). Transactions: `db.transaction(async (tx) => …)`, typed as `Transaction`. |
+| Database | `@Inject(DB) db: Database` (`src/database/`). All 102 tables exist in `schema/*.schema.ts` (one file per `../docs/db/` chapter, listed in `schema/tables.ts`); relational queries use `schema/relations.ts`. Build tables with `table()` from `schema/_table.ts` (snake_case columns) and the helpers in `schema/_columns.ts` (`id`, `createdAt`, `updatedAt`, `money`). Transactions: `db.transaction(async (tx) => …)`, typed as `Transaction`. |
 | Passwords | `hashPassword` / `argon2Options` (`src/common/crypto/password-hash.ts`), configured by `passwordHashEnvSchema`. |
 | Staff permissions | Codes and seeded roles in `src/database/seed/permissions.data.ts`. Check codes, never role names. |
 | Redis | `@Inject(REDIS) redis: Redis` (`src/redis/`) |
@@ -39,6 +39,7 @@ Nest has first-party packages for most infrastructure (throttler, terminus, swag
 | Signing and hashing | `signValue`/`unsignValue`, `randomToken`, `sha256Hex`, `safeEqual` (`src/common/crypto/`) |
 | Access control | Every route declares `@Public()`, `@CustomerAuth()` or `@StaffAuth('code', …)` (`src/modules/identity/access/`), or it gets `403 ACCESS_POLICY_MISSING`. Read the caller with `@CurrentCustomer()` / `@CurrentStaff()`. |
 | Sessions | `SessionService` (create, load, destroy, `revokeAllForUser`) and `SessionCookie` (`src/modules/identity/session/`). Call `revokeAllForUser('staff', id)` when a staff account is disabled or its password changes, and `RolePermissionsService.invalidate()` after editing roles. |
+| SMS | `SmsService` through an outbox event, never inline. Providers are in `src/modules/notifications/sms/`, chosen by `SMS_MODE`. |
 | Logging | `new Logger(Context.name)` from `@nestjs/common`. It goes through pino, with the request id attached. |
 
 ## Layout rules (from `../docs/backend-plan/03-folder-structure.md`)

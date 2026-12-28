@@ -1,0 +1,1 @@
+ALTER TABLE "driver_request_totals" ALTER COLUMN "answer_seconds" SET DATA TYPE bigint USING "answer_seconds"::bigint;

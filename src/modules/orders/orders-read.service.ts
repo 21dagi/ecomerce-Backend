@@ -3,6 +3,8 @@ import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-codes.js';
 import { normalizeEtPhone } from '../../common/phone/normalize-et-phone.js';
 import { orders } from '../../database/schema/index.js';
+import { DeliveryRequestsRepository } from '../delivery-requests/delivery-requests.repository.js';
+import { mapOrderDelivery } from '../delivery-requests/request.mapper.js';
 import { isTrackable } from './order-stage.js';
 import {
   currentShipment,
@@ -14,7 +16,10 @@ import { OrdersRepository } from './orders.repository.js';
 
 @Injectable()
 export class OrdersReadService {
-  constructor(private readonly orders: OrdersRepository) {}
+  constructor(
+    private readonly orders: OrdersRepository,
+    private readonly requests: DeliveryRequestsRepository,
+  ) {}
 
   async listAdmin(): Promise<{ items: MappedOrder[] }> {
     const rows = await this.orders.listOrders();
@@ -107,6 +112,17 @@ export class OrdersReadService {
     const snapshots = await this.orders.snapshotsFor(paymentIds);
     const productIds = [...new Set(items.map((item) => item.productId))];
     const images = await this.orders.imagesFor(productIds);
+    // Customers do not see how a driver was found.
+    const requests = await this.requests.requestsFor(
+      includePrivate
+        ? rows.filter((row) => row.stage === 'packed').map((row) => row.id)
+        : [],
+    );
+    const sms = await this.requests.latestSms(
+      requests
+        .filter(({ request }) => request.status === 'waiting')
+        .map(({ request }) => request.id),
+    );
     const imageMap = new Map<string, string>();
     for (const image of images) {
       if (!imageMap.has(image.productId) && image.url) {
@@ -140,6 +156,18 @@ export class OrdersReadService {
           refundRows.filter((row) => row.orderId === order.id),
         ),
         images: imageMap,
+        delivery: includePrivate
+          ? mapOrderDelivery({
+              order,
+              requests: requests.filter(({ link }) => link.orderId === order.id),
+              sms,
+              editedAt:
+                events.findLast(
+                  (event) =>
+                    event.orderId === order.id && event.type === 'edited',
+                )?.createdAt ?? null,
+            })
+          : null,
         includePrivate,
       });
     });

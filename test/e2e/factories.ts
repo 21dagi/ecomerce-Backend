@@ -1,8 +1,14 @@
 import { hashPassword } from '../../src/common/crypto/password-hash.js';
 import type { PasswordHashEnv } from '../../src/config/env.schema.js';
 import type { Database } from '../../src/database/database.client.js';
-import { staffUsers } from '../../src/database/schema/index.js';
+import {
+  drivers,
+  driverVehicles,
+  staffUsers,
+  vehicleTypes,
+} from '../../src/database/schema/index.js';
 import { seedRolesAndPermissions } from '../../src/database/seed/roles.seed.js';
+import { seedVehicles } from '../../src/database/seed/vehicles.seed.js';
 
 export async function seedAccessControl(db: Database): Promise<void> {
   await db.transaction(async (tx) => {
@@ -71,4 +77,29 @@ export function firstCookiePair(
     ? setCookieHeader[0]
     : setCookieHeader;
   return (first ?? '').split(';')[0]!;
+}
+
+/** An approved driver with a vehicle, free every day. */
+export async function createDriver(
+  db: Database,
+  over: Partial<typeof drivers.$inferInsert> = {},
+): Promise<string> {
+  await db.transaction((tx) => seedVehicles(tx));
+  const [type] = await db.select().from(vehicleTypes).limit(1);
+  const [driver] = await db
+    .insert(drivers)
+    .values({
+      name: 'Night Rider',
+      phone: '+251911111222',
+      status: 'approved',
+      availableDays: [1, 2, 3, 4, 5, 6, 7],
+      ...over,
+    })
+    .returning();
+  await db.insert(driverVehicles).values({
+    driverId: driver!.id,
+    vehicleTypeId: type!.id,
+    plate: '3-A1',
+  });
+  return driver!.id;
 }

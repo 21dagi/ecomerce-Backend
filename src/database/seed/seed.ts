@@ -24,6 +24,7 @@ import { seedSalesStats } from './sales-stats.seed.js';
 import { seedDiscountCodes } from './discount.seed.js';
 import { seedReferenceData } from './reference-data.seed.js';
 import { seedRolesAndPermissions } from './roles.seed.js';
+import { seedVehicles } from './vehicles.seed.js';
 import { seedSuperAdmin, type SuperAdminInput } from './super-admin.seed.js';
 
 const seedEnvSchema = z
@@ -80,13 +81,14 @@ async function runSeed(): Promise<void> {
     const result = await db.transaction(async (tx) => ({
       access: await seedRolesAndPermissions(tx),
       reference: await seedReferenceData(tx, new Date()),
+      vehicles: await seedVehicles(tx),
       superAdmin: await seedSuperAdmin(tx, superAdmin, env),
       catalog: await seedCatalogData(tx, env.MINIO_BUCKET_PUBLIC),
       salesStatsUpdated: await seedSalesStats(tx),
       discountsAdded: await seedDiscountCodes(tx),
     }));
 
-    const { access, reference, catalog } = result;
+    const { access, reference, vehicles, catalog } = result;
     console.log(
       [
         'Seed complete.',
@@ -94,7 +96,7 @@ async function runSeed(): Promise<void> {
         `  categories added: ${reference.categoriesAdded}; child categories added: ${reference.childCategoriesAdded}; category icons attached: ${reference.categoryIconsAttached}; delivery zones added: ${reference.zonesAdded}`,
         `  store settings: ${reference.settingsAdded ? 'created' : 'already present'}`,
         `  order sequence ${reference.orderSequence.year}: ${reference.orderSequence.added ? 'created' : 'already present'}`,
-        `  couriers added: ${reference.couriersAdded}`,
+        `  vehicle types added: ${vehicles.typesAdded}; vehicle options added: ${vehicles.optionsAdded}`,
         `  super admin: ${describeSuperAdmin(result.superAdmin, superAdmin?.email)}`,
         `  catalog brands added: ${catalog.brandsAdded}; attributes added: ${catalog.attributesAdded}; products added: ${catalog.productsAdded}`,
         `  sales stats updated: ${result.salesStatsUpdated}`,

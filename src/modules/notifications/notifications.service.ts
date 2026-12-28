@@ -67,7 +67,7 @@ export class NotificationsService {
   }
 
   async notifyStaff(input: {
-    kind: 'order' | 'payment' | 'stock' | 'match' | 'system';
+    kind: 'order' | 'payment' | 'stock' | 'match' | 'system' | 'driver';
     title: string;
     body?: string;
     href?: string;
@@ -88,7 +88,7 @@ export class NotificationsService {
   async notifyCustomer(
     customerId: string,
     input: {
-      kind: 'order' | 'payment' | 'stock' | 'match' | 'system';
+      kind: 'order' | 'payment' | 'stock' | 'match' | 'system' | 'driver';
       title: string;
       body?: string;
       href?: string;

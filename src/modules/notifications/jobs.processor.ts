@@ -1,11 +1,15 @@
+import { randomUUID } from 'node:crypto';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import type { Job } from 'bullmq';
+import { RequestCleanupService } from '../delivery-requests/request-cleanup.service.js';
+import { RequestExpiryService } from '../delivery-requests/request-expiry.service.js';
+import { MediaService } from '../media/media.service.js';
 import { PaymentSessionService } from '../payments/payment-session.service.js';
 import { StockHoldService } from '../stock-holds/stock-hold.service.js';
 import { JOBS_QUEUE } from './jobs.constants.js';
 import { OutboxDrainService } from './outbox.drain.service.js';
-import { SmsService } from './sms.service.js';
+import { type SmsDelivery, SmsService } from './sms.service.js';
 
 @Processor(JOBS_QUEUE)
 export class JobsProcessor extends WorkerHost {
@@ -16,11 +20,19 @@ export class JobsProcessor extends WorkerHost {
     private readonly sessions: PaymentSessionService,
     private readonly outbox: OutboxDrainService,
     private readonly holds: StockHoldService,
+    private readonly requests: RequestExpiryService,
+    private readonly oldRequests: RequestCleanupService,
+    private readonly media: MediaService,
   ) {
     super();
   }
 
   async process(job: Job): Promise<void> {
+    const delivery: SmsDelivery = {
+      // Jobs from before this version have no message id.
+      messageId: String(job.data.messageId ?? randomUUID()),
+      lastAttempt: job.attemptsMade + 1 >= (job.opts.attempts ?? 1),
+    };
     if (job.name === 'sms.send') {
       const orderId = String(job.data.orderId ?? '');
       const kind =
@@ -29,7 +41,44 @@ export class JobsProcessor extends WorkerHost {
           : job.data.kind === 'dispatch'
             ? 'dispatched'
             : 'order_placed';
-      if (orderId) await this.sms.sendForOrder(orderId, kind);
+      if (orderId) await this.sms.sendForOrder(orderId, kind, delivery);
+      return;
+    }
+    if (job.name === 'sms.application') {
+      const { customerId, phone, approved, reason } = job.data;
+      await this.sms.sendApplicationResult(
+        {
+          customerId: String(customerId),
+          phone: String(phone),
+          approved: approved === true,
+          reason: typeof reason === 'string' ? reason : '',
+        },
+        delivery,
+      );
+      return;
+    }
+    if (job.name === 'sms.driver-request') {
+      await this.sms.sendDriverRequest(String(job.data.requestId), delivery);
+      return;
+    }
+    if (job.name === 'sms.driver-cancelled') {
+      await this.sms.sendDriverCancelled(
+        String(job.data.requestId),
+        job.data.orderNumbers as string[],
+        delivery,
+      );
+      return;
+    }
+    if (job.name === 'delivery-request.sweep') {
+      await this.requests.expireDue();
+      return;
+    }
+    if (job.name === 'delivery-request.cleanup') {
+      await this.oldRequests.clean();
+      return;
+    }
+    if (job.name === 'licence.sweep') {
+      await this.media.sweepUnusedLicences();
       return;
     }
     if (job.name === 'reservation.expire') {

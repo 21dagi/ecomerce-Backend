@@ -18,10 +18,14 @@ export class DashboardService {
     private readonly chats: SupportChatRepository,
   ) {}
 
-  /** How many items wait on each page the staff member may open. */
+  /**
+   * How many items wait on each page the staff member may open. An order whose
+   * driver still has time to answer is not work for staff.
+   */
   async work(permissions: ReadonlySet<string>) {
-    const [queue, chats] = await Promise.all([
+    const [queue, applications, chats] = await Promise.all([
       this.data.queue(),
+      permissions.has('drivers.approve') ? this.data.applications() : 0,
       permissions.has('support.manage') ? this.chats.staffUnread() : null,
     ]);
     const only = (permission: string, count: number) =>
@@ -29,9 +33,17 @@ export class DashboardService {
     return {
       confirm: only('orders.read', queue.confirm),
       receipts: only('payments.read', queue.proofs),
-      dispatch: only('orders.pack', queue.pack + queue.send),
+      dispatch: only(
+        'orders.pack',
+        queue.pack +
+          queue.needsDriver +
+          queue.smsFailed +
+          queue.handOver +
+          queue.pickup,
+      ),
       refunds: only('refunds.request', queue.refunds),
       messages: chats?.messages ?? 0,
+      applications,
     };
   }
 
@@ -50,6 +62,7 @@ export class DashboardService {
       busyHours,
       steps,
       queue,
+      applications,
       chats,
       recent,
     ] = await Promise.all([
@@ -65,6 +78,7 @@ export class DashboardService {
       this.data.busyHours(window),
       this.data.steps(window),
       this.data.queue(),
+      permissions.has('drivers.approve') ? this.data.applications() : null,
       permissions.has('support.manage') ? this.chats.staffUnread() : null,
       permissions.has('orders.read') ? this.orders.listRecent(6) : null,
     ]);
@@ -98,8 +112,12 @@ export class DashboardService {
         proofsOldestAt: iso(queue.proofsOldestAt),
         unpaidDueAt: iso(queue.unpaidDueAt),
         packOldestAt: iso(queue.packOldestAt),
-        sendOldestAt: iso(queue.sendOldestAt),
+        needsDriverOldestAt: iso(queue.needsDriverOldestAt),
+        waitingDriverDueAt: iso(queue.waitingDriverDueAt),
+        handOverOldestAt: iso(queue.handOverOldestAt),
+        pickupOldestAt: iso(queue.pickupOldestAt),
         onTheWayOldestAt: iso(queue.onTheWayOldestAt),
+        applications,
         chats: chats && {
           messages: chats.messages,
           chats: chats.chats,

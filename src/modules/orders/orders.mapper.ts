@@ -4,6 +4,7 @@ import {
   paymentDeadline,
   paymentSessionState,
 } from '../payments/payment-session.js';
+import type { mapOrderDelivery } from '../delivery-requests/request.mapper.js';
 import type {
   chapaTransactions,
   orderEvents,
@@ -33,6 +34,8 @@ export function mapOrder(input: {
   shipment: ShipmentRow | null;
   refund: RefundRow | null;
   images: Map<string, string>;
+  /** Finding a driver. Null for customers and pickup orders. */
+  delivery: ReturnType<typeof mapOrderDelivery>;
   includePrivate: boolean;
 }) {
   const { order, payment, snapshot } = input;
@@ -118,6 +121,7 @@ export function mapOrder(input: {
           expectedOn: input.shipment.expectedOn ?? '',
         }
       : null,
+    delivery: input.delivery,
     refund: input.refund
       ? {
           id: input.refund.id,

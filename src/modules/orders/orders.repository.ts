@@ -6,7 +6,6 @@ import { DB } from '../../database/database.tokens.js';
 import {
   auditLogs,
   chapaTransactions,
-  couriers,
   orderEditHistory,
   orderEvents,
   orderItems,
@@ -141,15 +140,6 @@ export class OrdersRepository {
       .from(paymentChecks)
       .where(eq(paymentChecks.orderId, orderId))
       .orderBy(desc(paymentChecks.createdAt))
-      .limit(1);
-    return row ?? null;
-  }
-
-  async findCourier(id: string) {
-    const [row] = await this.db
-      .select()
-      .from(couriers)
-      .where(eq(couriers.id, id))
       .limit(1);
     return row ?? null;
   }

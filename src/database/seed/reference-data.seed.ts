@@ -2,7 +2,6 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { Transaction } from '../database.client.js';
 import {
   categories,
-  couriers,
   deliveryZones,
   heroAds,
   mediaFiles,
@@ -81,21 +80,6 @@ const DELIVERY_ZONES = [
   },
 ] as const;
 
-const COURIERS = [
-  {
-    name: 'Abebe Delivery Team',
-    phone: '+251911111222',
-    vehicle: 'Motorbike',
-    active: true,
-  },
-  {
-    name: 'Gibe Express',
-    phone: '+251922222333',
-    vehicle: 'Van',
-    active: true,
-  },
-] as const;
-
 const STORE_SETTINGS = {
   storeName: 'Gibe-market',
   supportEmail: 'support@gibe.et',
@@ -120,7 +104,6 @@ export interface ReferenceDataSeedResult {
   zonesAdded: number;
   settingsAdded: boolean;
   orderSequence: { year: number; added: boolean };
-  couriersAdded: number;
   adsAdded: number;
 }
 
@@ -170,19 +153,6 @@ export async function seedReferenceData(
     .onConflictDoNothing({ target: orderSequences.year })
     .returning({ year: orderSequences.year });
 
-  const existingCouriers = await tx
-    .select({ id: couriers.id, name: couriers.name })
-    .from(couriers);
-  const existingNames = new Set(existingCouriers.map((row) => row.name));
-  const missingCouriers = COURIERS.filter((row) => !existingNames.has(row.name));
-  const addedCouriers =
-    missingCouriers.length === 0
-      ? []
-      : await tx
-          .insert(couriers)
-          .values([...missingCouriers])
-          .returning({ id: couriers.id });
-
   const existingAds = await tx.select({ id: heroAds.id }).from(heroAds).limit(1);
   const addedAds =
     existingAds.length > 0
@@ -199,7 +169,6 @@ export async function seedReferenceData(
     zonesAdded: addedZones.length,
     settingsAdded: addedSettings.length > 0,
     orderSequence: { year, added: addedSequence.length > 0 },
-    couriersAdded: addedCouriers.length,
     adsAdded: addedAds.length,
   };
 }

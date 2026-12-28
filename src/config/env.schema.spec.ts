@@ -45,6 +45,29 @@ describe('envSchema', () => {
     ).toBe(false);
   });
 
+  it('uses one address for driver links and lets it answer', () => {
+    expect(envSchema.parse(validBase).DRIVER_LINK_URL).toBe(
+      'http://localhost:3001',
+    );
+    const set = envSchema.parse({
+      ...validBase,
+      DRIVER_LINK_URL: 'https://go.gibe.et/',
+    });
+    expect(set.DRIVER_LINK_URL).toBe('https://go.gibe.et');
+    expect(set.ALLOWED_ORIGINS).toContain('https://go.gibe.et');
+    expect(
+      envSchema.safeParse({ ...validBase, DRIVER_LINK_URL: 'gibe.et' }).success,
+    ).toBe(false);
+
+    // Real texts must not carry a link that opens only on this computer.
+    const live = { ...validBase, SMS_MODE: 'live', SMS_API_KEY: 'key' };
+    expect(envSchema.safeParse(live).success).toBe(false);
+    expect(
+      envSchema.safeParse({ ...live, DRIVER_LINK_URL: 'https://gibe.et' })
+        .success,
+    ).toBe(true);
+  });
+
   it('enforces HTTPS origins and secure cookies in production', () => {
     expect(
       envSchema.safeParse({

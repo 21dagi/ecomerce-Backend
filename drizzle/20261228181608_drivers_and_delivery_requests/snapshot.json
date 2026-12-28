@@ -1,0 +1,3971 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ea6ea22e-b338-48c8-b15d-570a3d32b30e",
+  "prevIds": [
+    "2425324c-0cf2-4462-a75f-9e7d8b89167e"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "application_status"
+      ],
+      "writes": [
+        "s|enum|public.application_status",
+        "n|enum|public.application_status",
+        "e|enum|public.application_status",
+        "n|type|public.application_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "delivery_request_status"
+      ],
+      "writes": [
+        "s|enum|public.delivery_request_status",
+        "n|enum|public.delivery_request_status",
+        "e|enum|public.delivery_request_status",
+        "n|type|public.delivery_request_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "vehicle_field"
+      ],
+      "writes": [
+        "s|enum|public.vehicle_field",
+        "n|enum|public.vehicle_field",
+        "e|enum|public.vehicle_field",
+        "n|type|public.vehicle_field"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "media_kind"
+      ],
+      "writes": [
+        "s|enum|public.media_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "notification_kind"
+      ],
+      "writes": [
+        "s|enum|public.notification_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "order_event_type"
+      ],
+      "writes": [
+        "s|enum|public.order_event_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "sms_template_kind"
+      ],
+      "writes": [
+        "s|enum|public.sms_template_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "delivery_companies"
+      ],
+      "writes": [
+        "s|tbl|public.delivery_companies",
+        "n|tbl|public.delivery_companies",
+        "e|tbl|public.delivery_companies",
+        "n|rel|public.delivery_companies",
+        "n|type|public.delivery_companies",
+        "n|rel|public.delivery_companies_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.application_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "delivery_requests"
+      ],
+      "writes": [
+        "s|tbl|public.delivery_requests",
+        "n|tbl|public.delivery_requests",
+        "e|tbl|public.delivery_requests",
+        "n|rel|public.delivery_requests",
+        "n|type|public.delivery_requests",
+        "n|rel|public.delivery_requests_pkey",
+        "n|rel|public.delivery_requests_token_hash_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.delivery_request_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "driver_vehicles"
+      ],
+      "writes": [
+        "s|tbl|public.driver_vehicles",
+        "n|tbl|public.driver_vehicles",
+        "e|tbl|public.driver_vehicles",
+        "n|rel|public.driver_vehicles",
+        "n|type|public.driver_vehicles",
+        "n|rel|public.driver_vehicles_pkey",
+        "n|rel|public.driver_vehicles_driver_id_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "vehicle_options"
+      ],
+      "writes": [
+        "s|tbl|public.vehicle_options",
+        "n|tbl|public.vehicle_options",
+        "e|tbl|public.vehicle_options",
+        "n|rel|public.vehicle_options",
+        "n|type|public.vehicle_options",
+        "n|rel|public.vehicle_options_pkey",
+        "n|rel|public.vehicle_options_value_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.vehicle_field"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "vehicle_types"
+      ],
+      "writes": [
+        "s|tbl|public.vehicle_types",
+        "n|tbl|public.vehicle_types",
+        "e|tbl|public.vehicle_types",
+        "n|rel|public.vehicle_types",
+        "n|type|public.vehicle_types",
+        "n|rel|public.vehicle_types_pkey",
+        "n|rel|public.vehicle_types_code_key"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.vehicle_field"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "delivery_request_orders"
+      ],
+      "writes": [
+        "s|tbl|public.delivery_request_orders",
+        "n|tbl|public.delivery_request_orders",
+        "e|tbl|public.delivery_request_orders",
+        "n|rel|public.delivery_request_orders",
+        "n|type|public.delivery_request_orders",
+        "n|rel|public.delivery_request_orders_pkey",
+        "n|rel|public.delivery_request_orders_request_id_order_id_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "couriers"
+      ],
+      "writes": [
+        "s|tbl|public.couriers",
+        "n|tbl|public.couriers",
+        "n|rel|public.couriers",
+        "n|type|public.couriers",
+        "s|tbl|public.drivers",
+        "n|tbl|public.drivers",
+        "n|rel|public.drivers",
+        "n|type|public.drivers"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "drivers",
+        "company_id"
+      ],
+      "writes": [
+        "s|col|public.drivers.company_id",
+        "n|col|public.drivers.company_id",
+        "e|col|public.drivers.company_id"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "drivers",
+        "available_days"
+      ],
+      "writes": [
+        "s|col|public.drivers.available_days",
+        "n|col|public.drivers.available_days",
+        "e|col|public.drivers.available_days"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "drivers",
+        "away_until"
+      ],
+      "writes": [
+        "s|col|public.drivers.away_until",
+        "n|col|public.drivers.away_until",
+        "e|col|public.drivers.away_until"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "drivers",
+        "licence_media_id"
+      ],
+      "writes": [
+        "s|col|public.drivers.licence_media_id",
+        "n|col|public.drivers.licence_media_id",
+        "e|col|public.drivers.licence_media_id"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "drivers",
+        "status"
+      ],
+      "writes": [
+        "s|col|public.drivers.status",
+        "n|col|public.drivers.status",
+        "e|col|public.drivers.status"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public",
+        "n|enum|public.application_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "drivers",
+        "applicant_customer_id"
+      ],
+      "writes": [
+        "s|col|public.drivers.applicant_customer_id",
+        "n|col|public.drivers.applicant_customer_id",
+        "e|col|public.drivers.applicant_customer_id"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "drivers",
+        "created_by"
+      ],
+      "writes": [
+        "s|col|public.drivers.created_by",
+        "n|col|public.drivers.created_by",
+        "e|col|public.drivers.created_by"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "drivers",
+        "reviewed_by"
+      ],
+      "writes": [
+        "s|col|public.drivers.reviewed_by",
+        "n|col|public.drivers.reviewed_by",
+        "e|col|public.drivers.reviewed_by"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "drivers",
+        "reviewed_at"
+      ],
+      "writes": [
+        "s|col|public.drivers.reviewed_at",
+        "n|col|public.drivers.reviewed_at",
+        "e|col|public.drivers.reviewed_at"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "drivers",
+        "rejection_reason"
+      ],
+      "writes": [
+        "s|col|public.drivers.rejection_reason",
+        "n|col|public.drivers.rejection_reason",
+        "e|col|public.drivers.rejection_reason"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "drivers",
+        "note"
+      ],
+      "writes": [
+        "s|col|public.drivers.note",
+        "n|col|public.drivers.note",
+        "e|col|public.drivers.note"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "shipments",
+        "delivery_request_id"
+      ],
+      "writes": [
+        "s|col|public.shipments.delivery_request_id",
+        "n|col|public.shipments.delivery_request_id",
+        "e|col|public.shipments.delivery_request_id"
+      ],
+      "reads": [
+        "n|tbl|public.shipments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sms_messages",
+        "shipment_id"
+      ],
+      "writes": [
+        "s|col|public.sms_messages.shipment_id",
+        "n|col|public.sms_messages.shipment_id",
+        "e|col|public.sms_messages.shipment_id"
+      ],
+      "reads": [
+        "n|tbl|public.sms_messages",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sms_messages",
+        "delivery_request_id"
+      ],
+      "writes": [
+        "s|col|public.sms_messages.delivery_request_id",
+        "n|col|public.sms_messages.delivery_request_id",
+        "e|col|public.sms_messages.delivery_request_id"
+      ],
+      "reads": [
+        "n|tbl|public.sms_messages",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "store_settings",
+        "driver_response_minutes"
+      ],
+      "writes": [
+        "s|col|public.store_settings.driver_response_minutes",
+        "n|col|public.store_settings.driver_response_minutes",
+        "e|col|public.store_settings.driver_response_minutes"
+      ],
+      "reads": [
+        "n|tbl|public.store_settings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "store_settings",
+        "pickup_address"
+      ],
+      "writes": [
+        "s|col|public.store_settings.pickup_address",
+        "n|col|public.store_settings.pickup_address",
+        "e|col|public.store_settings.pickup_address"
+      ],
+      "reads": [
+        "n|tbl|public.store_settings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "store_settings",
+        "driver_sms"
+      ],
+      "writes": [
+        "s|col|public.store_settings.driver_sms",
+        "n|col|public.store_settings.driver_sms",
+        "e|col|public.store_settings.driver_sms"
+      ],
+      "reads": [
+        "n|tbl|public.store_settings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "delivery_companies",
+        "delivery_companies_name_key"
+      ],
+      "writes": [
+        "s|idx|public.delivery_companies_name_key",
+        "n|idx|public.delivery_companies_name_key",
+        "e|idx|public.delivery_companies_name_key",
+        "n|rel|public.delivery_companies_name_key"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_companies",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "delivery_companies",
+        "delivery_companies_applicant_key"
+      ],
+      "writes": [
+        "s|idx|public.delivery_companies_applicant_key",
+        "n|idx|public.delivery_companies_applicant_key",
+        "e|idx|public.delivery_companies_applicant_key",
+        "n|rel|public.delivery_companies_applicant_key"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_companies",
+        "n|sch|public",
+        "n|col|public.delivery_companies.applicant_customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "delivery_companies",
+        "delivery_companies_status_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.delivery_companies_status_created_at_index",
+        "n|idx|public.delivery_companies_status_created_at_index",
+        "e|idx|public.delivery_companies_status_created_at_index",
+        "n|rel|public.delivery_companies_status_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_companies",
+        "n|sch|public",
+        "n|col|public.delivery_companies.status",
+        "n|col|public.delivery_companies.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "delivery_requests",
+        "delivery_requests_driver_id_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.delivery_requests_driver_id_created_at_index",
+        "n|idx|public.delivery_requests_driver_id_created_at_index",
+        "e|idx|public.delivery_requests_driver_id_created_at_index",
+        "n|rel|public.delivery_requests_driver_id_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_requests",
+        "n|sch|public",
+        "n|col|public.delivery_requests.driver_id",
+        "n|col|public.delivery_requests.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "delivery_requests",
+        "delivery_requests_status_expires_at_index"
+      ],
+      "writes": [
+        "s|idx|public.delivery_requests_status_expires_at_index",
+        "n|idx|public.delivery_requests_status_expires_at_index",
+        "e|idx|public.delivery_requests_status_expires_at_index",
+        "n|rel|public.delivery_requests_status_expires_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_requests",
+        "n|sch|public",
+        "n|col|public.delivery_requests.status",
+        "n|col|public.delivery_requests.expires_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "driver_vehicles",
+        "driver_vehicles_plate_key"
+      ],
+      "writes": [
+        "s|idx|public.driver_vehicles_plate_key",
+        "n|idx|public.driver_vehicles_plate_key",
+        "e|idx|public.driver_vehicles_plate_key",
+        "n|rel|public.driver_vehicles_plate_key"
+      ],
+      "reads": [
+        "n|tbl|public.driver_vehicles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "driver_vehicles",
+        "driver_vehicles_vehicle_type_id_index"
+      ],
+      "writes": [
+        "s|idx|public.driver_vehicles_vehicle_type_id_index",
+        "n|idx|public.driver_vehicles_vehicle_type_id_index",
+        "e|idx|public.driver_vehicles_vehicle_type_id_index",
+        "n|rel|public.driver_vehicles_vehicle_type_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.driver_vehicles",
+        "n|sch|public",
+        "n|col|public.driver_vehicles.vehicle_type_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "drivers",
+        "drivers_phone_key"
+      ],
+      "writes": [
+        "s|idx|public.drivers_phone_key",
+        "n|idx|public.drivers_phone_key",
+        "e|idx|public.drivers_phone_key",
+        "n|rel|public.drivers_phone_key"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public",
+        "n|col|public.drivers.phone"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "drivers",
+        "drivers_self_applicant_key"
+      ],
+      "writes": [
+        "s|idx|public.drivers_self_applicant_key",
+        "n|idx|public.drivers_self_applicant_key",
+        "e|idx|public.drivers_self_applicant_key",
+        "n|rel|public.drivers_self_applicant_key"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public",
+        "n|col|public.drivers.applicant_customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "drivers",
+        "drivers_company_id_index"
+      ],
+      "writes": [
+        "s|idx|public.drivers_company_id_index",
+        "n|idx|public.drivers_company_id_index",
+        "e|idx|public.drivers_company_id_index",
+        "n|rel|public.drivers_company_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public",
+        "n|col|public.drivers.company_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "drivers",
+        "drivers_status_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.drivers_status_created_at_index",
+        "n|idx|public.drivers_status_created_at_index",
+        "e|idx|public.drivers_status_created_at_index",
+        "n|rel|public.drivers_status_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public",
+        "n|col|public.drivers.status",
+        "n|col|public.drivers.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "vehicle_options",
+        "vehicle_options_parent_id_index"
+      ],
+      "writes": [
+        "s|idx|public.vehicle_options_parent_id_index",
+        "n|idx|public.vehicle_options_parent_id_index",
+        "e|idx|public.vehicle_options_parent_id_index",
+        "n|rel|public.vehicle_options_parent_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.vehicle_options",
+        "n|sch|public",
+        "n|col|public.vehicle_options.parent_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "delivery_request_orders",
+        "delivery_request_orders_one_current_per_order"
+      ],
+      "writes": [
+        "s|idx|public.delivery_request_orders_one_current_per_order",
+        "n|idx|public.delivery_request_orders_one_current_per_order",
+        "e|idx|public.delivery_request_orders_one_current_per_order",
+        "n|rel|public.delivery_request_orders_one_current_per_order"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_request_orders",
+        "n|sch|public",
+        "n|col|public.delivery_request_orders.order_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "delivery_request_orders",
+        "delivery_request_orders_order_id_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.delivery_request_orders_order_id_created_at_index",
+        "n|idx|public.delivery_request_orders_order_id_created_at_index",
+        "e|idx|public.delivery_request_orders_order_id_created_at_index",
+        "n|rel|public.delivery_request_orders_order_id_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_request_orders",
+        "n|sch|public",
+        "n|col|public.delivery_request_orders.order_id",
+        "n|col|public.delivery_request_orders.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "shipments",
+        "shipments_delivery_request_id_index"
+      ],
+      "writes": [
+        "s|idx|public.shipments_delivery_request_id_index",
+        "n|idx|public.shipments_delivery_request_id_index",
+        "e|idx|public.shipments_delivery_request_id_index",
+        "n|rel|public.shipments_delivery_request_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.shipments",
+        "n|sch|public",
+        "n|col|public.shipments.delivery_request_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "sms_messages",
+        "sms_messages_delivery_request_id_index"
+      ],
+      "writes": [
+        "s|idx|public.sms_messages_delivery_request_id_index",
+        "n|idx|public.sms_messages_delivery_request_id_index",
+        "e|idx|public.sms_messages_delivery_request_id_index",
+        "n|rel|public.sms_messages_delivery_request_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.sms_messages",
+        "n|sch|public",
+        "n|col|public.sms_messages.delivery_request_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "delivery_companies"
+      ],
+      "writes": [
+        "s|fk|public.delivery_companies.delivery_companies_applicant_customer_id_customers_id_fkey",
+        "n|fk|public.delivery_companies.delivery_companies_applicant_customer_id_customers_id_fkey",
+        "e|fk|public.delivery_companies.delivery_companies_applicant_customer_id_customers_id_fkey",
+        "n|con|public.delivery_companies.delivery_companies_applicant_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_companies",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.delivery_companies.applicant_customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "delivery_companies"
+      ],
+      "writes": [
+        "s|fk|public.delivery_companies.delivery_companies_created_by_staff_users_id_fkey",
+        "n|fk|public.delivery_companies.delivery_companies_created_by_staff_users_id_fkey",
+        "e|fk|public.delivery_companies.delivery_companies_created_by_staff_users_id_fkey",
+        "n|con|public.delivery_companies.delivery_companies_created_by_staff_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_companies",
+        "n|sch|public",
+        "n|tbl|public.staff_users",
+        "n|sch|public",
+        "n|col|public.delivery_companies.created_by",
+        "n|col|public.staff_users.id",
+        "e|uniqueness|public.staff_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "delivery_companies"
+      ],
+      "writes": [
+        "s|fk|public.delivery_companies.delivery_companies_reviewed_by_staff_users_id_fkey",
+        "n|fk|public.delivery_companies.delivery_companies_reviewed_by_staff_users_id_fkey",
+        "e|fk|public.delivery_companies.delivery_companies_reviewed_by_staff_users_id_fkey",
+        "n|con|public.delivery_companies.delivery_companies_reviewed_by_staff_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_companies",
+        "n|sch|public",
+        "n|tbl|public.staff_users",
+        "n|sch|public",
+        "n|col|public.delivery_companies.reviewed_by",
+        "n|col|public.staff_users.id",
+        "e|uniqueness|public.staff_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "delivery_requests"
+      ],
+      "writes": [
+        "s|fk|public.delivery_requests.delivery_requests_driver_id_drivers_id_fkey",
+        "n|fk|public.delivery_requests.delivery_requests_driver_id_drivers_id_fkey",
+        "e|fk|public.delivery_requests.delivery_requests_driver_id_drivers_id_fkey",
+        "n|con|public.delivery_requests.delivery_requests_driver_id_drivers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_requests",
+        "n|sch|public",
+        "n|tbl|public.drivers",
+        "n|sch|public",
+        "n|col|public.delivery_requests.driver_id",
+        "n|col|public.drivers.id",
+        "e|uniqueness|public.drivers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "delivery_requests"
+      ],
+      "writes": [
+        "s|fk|public.delivery_requests.delivery_requests_confirmed_by_staff_users_id_fkey",
+        "n|fk|public.delivery_requests.delivery_requests_confirmed_by_staff_users_id_fkey",
+        "e|fk|public.delivery_requests.delivery_requests_confirmed_by_staff_users_id_fkey",
+        "n|con|public.delivery_requests.delivery_requests_confirmed_by_staff_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_requests",
+        "n|sch|public",
+        "n|tbl|public.staff_users",
+        "n|sch|public",
+        "n|col|public.delivery_requests.confirmed_by",
+        "n|col|public.staff_users.id",
+        "e|uniqueness|public.staff_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "delivery_requests"
+      ],
+      "writes": [
+        "s|fk|public.delivery_requests.delivery_requests_staff_user_id_staff_users_id_fkey",
+        "n|fk|public.delivery_requests.delivery_requests_staff_user_id_staff_users_id_fkey",
+        "e|fk|public.delivery_requests.delivery_requests_staff_user_id_staff_users_id_fkey",
+        "n|con|public.delivery_requests.delivery_requests_staff_user_id_staff_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_requests",
+        "n|sch|public",
+        "n|tbl|public.staff_users",
+        "n|sch|public",
+        "n|col|public.delivery_requests.staff_user_id",
+        "n|col|public.staff_users.id",
+        "e|uniqueness|public.staff_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "driver_vehicles"
+      ],
+      "writes": [
+        "s|fk|public.driver_vehicles.driver_vehicles_driver_id_drivers_id_fkey",
+        "n|fk|public.driver_vehicles.driver_vehicles_driver_id_drivers_id_fkey",
+        "e|fk|public.driver_vehicles.driver_vehicles_driver_id_drivers_id_fkey",
+        "n|con|public.driver_vehicles.driver_vehicles_driver_id_drivers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.driver_vehicles",
+        "n|sch|public",
+        "n|tbl|public.drivers",
+        "n|sch|public",
+        "n|col|public.driver_vehicles.driver_id",
+        "n|col|public.drivers.id",
+        "e|uniqueness|public.drivers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "driver_vehicles"
+      ],
+      "writes": [
+        "s|fk|public.driver_vehicles.driver_vehicles_vehicle_type_id_vehicle_types_id_fkey",
+        "n|fk|public.driver_vehicles.driver_vehicles_vehicle_type_id_vehicle_types_id_fkey",
+        "e|fk|public.driver_vehicles.driver_vehicles_vehicle_type_id_vehicle_types_id_fkey",
+        "n|con|public.driver_vehicles.driver_vehicles_vehicle_type_id_vehicle_types_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.driver_vehicles",
+        "n|sch|public",
+        "n|tbl|public.vehicle_types",
+        "n|sch|public",
+        "n|col|public.driver_vehicles.vehicle_type_id",
+        "n|col|public.vehicle_types.id",
+        "e|uniqueness|public.vehicle_types.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "drivers"
+      ],
+      "writes": [
+        "s|fk|public.drivers.drivers_company_id_delivery_companies_id_fkey",
+        "n|fk|public.drivers.drivers_company_id_delivery_companies_id_fkey",
+        "e|fk|public.drivers.drivers_company_id_delivery_companies_id_fkey",
+        "n|con|public.drivers.drivers_company_id_delivery_companies_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public",
+        "n|tbl|public.delivery_companies",
+        "n|sch|public",
+        "n|col|public.drivers.company_id",
+        "n|col|public.delivery_companies.id",
+        "e|uniqueness|public.delivery_companies.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "drivers"
+      ],
+      "writes": [
+        "s|fk|public.drivers.drivers_licence_media_id_media_files_id_fkey",
+        "n|fk|public.drivers.drivers_licence_media_id_media_files_id_fkey",
+        "e|fk|public.drivers.drivers_licence_media_id_media_files_id_fkey",
+        "n|con|public.drivers.drivers_licence_media_id_media_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public",
+        "n|tbl|public.media_files",
+        "n|sch|public",
+        "n|col|public.drivers.licence_media_id",
+        "n|col|public.media_files.id",
+        "e|uniqueness|public.media_files.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "drivers"
+      ],
+      "writes": [
+        "s|fk|public.drivers.drivers_applicant_customer_id_customers_id_fkey",
+        "n|fk|public.drivers.drivers_applicant_customer_id_customers_id_fkey",
+        "e|fk|public.drivers.drivers_applicant_customer_id_customers_id_fkey",
+        "n|con|public.drivers.drivers_applicant_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.drivers.applicant_customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "drivers"
+      ],
+      "writes": [
+        "s|fk|public.drivers.drivers_created_by_staff_users_id_fkey",
+        "n|fk|public.drivers.drivers_created_by_staff_users_id_fkey",
+        "e|fk|public.drivers.drivers_created_by_staff_users_id_fkey",
+        "n|con|public.drivers.drivers_created_by_staff_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public",
+        "n|tbl|public.staff_users",
+        "n|sch|public",
+        "n|col|public.drivers.created_by",
+        "n|col|public.staff_users.id",
+        "e|uniqueness|public.staff_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "drivers"
+      ],
+      "writes": [
+        "s|fk|public.drivers.drivers_reviewed_by_staff_users_id_fkey",
+        "n|fk|public.drivers.drivers_reviewed_by_staff_users_id_fkey",
+        "e|fk|public.drivers.drivers_reviewed_by_staff_users_id_fkey",
+        "n|con|public.drivers.drivers_reviewed_by_staff_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public",
+        "n|tbl|public.staff_users",
+        "n|sch|public",
+        "n|col|public.drivers.reviewed_by",
+        "n|col|public.staff_users.id",
+        "e|uniqueness|public.staff_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "vehicle_options"
+      ],
+      "writes": [
+        "s|fk|public.vehicle_options.vehicle_options_vehicle_type_id_vehicle_types_id_fkey",
+        "n|fk|public.vehicle_options.vehicle_options_vehicle_type_id_vehicle_types_id_fkey",
+        "e|fk|public.vehicle_options.vehicle_options_vehicle_type_id_vehicle_types_id_fkey",
+        "n|con|public.vehicle_options.vehicle_options_vehicle_type_id_vehicle_types_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.vehicle_options",
+        "n|sch|public",
+        "n|tbl|public.vehicle_types",
+        "n|sch|public",
+        "n|col|public.vehicle_options.vehicle_type_id",
+        "n|col|public.vehicle_types.id",
+        "e|uniqueness|public.vehicle_types.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "vehicle_options"
+      ],
+      "writes": [
+        "s|fk|public.vehicle_options.vehicle_options_parent_id_vehicle_options_id_fkey",
+        "n|fk|public.vehicle_options.vehicle_options_parent_id_vehicle_options_id_fkey",
+        "e|fk|public.vehicle_options.vehicle_options_parent_id_vehicle_options_id_fkey",
+        "n|con|public.vehicle_options.vehicle_options_parent_id_vehicle_options_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.vehicle_options",
+        "n|sch|public",
+        "n|tbl|public.vehicle_options",
+        "n|sch|public",
+        "n|col|public.vehicle_options.parent_id",
+        "n|col|public.vehicle_options.id",
+        "e|uniqueness|public.vehicle_options.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "delivery_request_orders"
+      ],
+      "writes": [
+        "s|fk|public.delivery_request_orders.delivery_request_orders_request_id_delivery_requests_id_fkey",
+        "n|fk|public.delivery_request_orders.delivery_request_orders_request_id_delivery_requests_id_fkey",
+        "e|fk|public.delivery_request_orders.delivery_request_orders_request_id_delivery_requests_id_fkey",
+        "n|con|public.delivery_request_orders.delivery_request_orders_request_id_delivery_requests_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_request_orders",
+        "n|sch|public",
+        "n|tbl|public.delivery_requests",
+        "n|sch|public",
+        "n|col|public.delivery_request_orders.request_id",
+        "n|col|public.delivery_requests.id",
+        "e|uniqueness|public.delivery_requests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "delivery_request_orders"
+      ],
+      "writes": [
+        "s|fk|public.delivery_request_orders.delivery_request_orders_order_id_orders_id_fkey",
+        "n|fk|public.delivery_request_orders.delivery_request_orders_order_id_orders_id_fkey",
+        "e|fk|public.delivery_request_orders.delivery_request_orders_order_id_orders_id_fkey",
+        "n|con|public.delivery_request_orders.delivery_request_orders_order_id_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.delivery_request_orders",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.delivery_request_orders.order_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "shipments"
+      ],
+      "writes": [
+        "s|fk|public.shipments.shipments_delivery_request_id_delivery_requests_id_fkey",
+        "n|fk|public.shipments.shipments_delivery_request_id_delivery_requests_id_fkey",
+        "e|fk|public.shipments.shipments_delivery_request_id_delivery_requests_id_fkey",
+        "n|con|public.shipments.shipments_delivery_request_id_delivery_requests_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.shipments",
+        "n|sch|public",
+        "n|tbl|public.delivery_requests",
+        "n|sch|public",
+        "n|col|public.shipments.delivery_request_id",
+        "n|col|public.delivery_requests.id",
+        "e|uniqueness|public.delivery_requests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sms_messages"
+      ],
+      "writes": [
+        "s|fk|public.sms_messages.sms_messages_shipment_id_shipments_id_fkey",
+        "n|fk|public.sms_messages.sms_messages_shipment_id_shipments_id_fkey",
+        "e|fk|public.sms_messages.sms_messages_shipment_id_shipments_id_fkey",
+        "n|con|public.sms_messages.sms_messages_shipment_id_shipments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sms_messages",
+        "n|sch|public",
+        "n|tbl|public.shipments",
+        "n|sch|public",
+        "n|col|public.sms_messages.shipment_id",
+        "n|col|public.shipments.id",
+        "e|uniqueness|public.shipments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sms_messages"
+      ],
+      "writes": [
+        "s|fk|public.sms_messages.sms_messages_delivery_request_id_delivery_requests_id_fkey",
+        "n|fk|public.sms_messages.sms_messages_delivery_request_id_delivery_requests_id_fkey",
+        "e|fk|public.sms_messages.sms_messages_delivery_request_id_delivery_requests_id_fkey",
+        "n|con|public.sms_messages.sms_messages_delivery_request_id_delivery_requests_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sms_messages",
+        "n|sch|public",
+        "n|tbl|public.delivery_requests",
+        "n|sch|public",
+        "n|col|public.sms_messages.delivery_request_id",
+        "n|col|public.delivery_requests.id",
+        "e|uniqueness|public.delivery_requests.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "drivers"
+      ],
+      "writes": [
+        "s|ck|public.drivers.drivers_available_days_check",
+        "n|ck|public.drivers.drivers_available_days_check",
+        "e|ck|public.drivers.drivers_available_days_check",
+        "n|con|public.drivers.drivers_available_days_check"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public",
+        "n|col|public.drivers.available_days"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "drivers"
+      ],
+      "writes": [
+        "s|ck|public.drivers.drivers_rejection_reason_check",
+        "n|ck|public.drivers.drivers_rejection_reason_check",
+        "e|ck|public.drivers.drivers_rejection_reason_check",
+        "n|con|public.drivers.drivers_rejection_reason_check"
+      ],
+      "reads": [
+        "n|tbl|public.drivers",
+        "n|sch|public",
+        "n|col|public.drivers.status",
+        "n|col|public.drivers.rejection_reason"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "store_settings"
+      ],
+      "writes": [
+        "s|ck|public.store_settings.store_settings_driver_response_minutes_check",
+        "n|ck|public.store_settings.store_settings_driver_response_minutes_check",
+        "e|ck|public.store_settings.store_settings_driver_response_minutes_check",
+        "n|con|public.store_settings.store_settings_driver_response_minutes_check"
+      ],
+      "reads": [
+        "n|tbl|public.store_settings",
+        "n|sch|public",
+        "n|col|public.store_settings.driver_response_minutes"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "tables\u0000[\"public\",\"couriers\"]",
+      "set": {
+        "name": "drivers"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "delivery_companies",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "delivery_requests",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "driver_vehicles",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "vehicle_options",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "vehicle_types",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "delivery_request_orders",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "application_status",
+        "values": [
+          "pending",
+          "approved",
+          "rejected"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "delivery_request_status",
+        "values": [
+          "waiting",
+          "accepted",
+          "declined",
+          "expired",
+          "withdrawn",
+          "cancelled"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "vehicle_field",
+        "values": [
+          "brand",
+          "model",
+          "color",
+          "seats",
+          "load_capacity",
+          "engine_size"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "phone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "address",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "contact_person",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "declared_driver_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "status",
+        "type": "application_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "applicant_customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "reviewed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "reviewed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "rejection_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "driver_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "driver_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "driver_phone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "company_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "delivery_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "status",
+        "type": "delivery_request_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'waiting'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "token_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "responded_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "confirmed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "staff_user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "driver_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "vehicle_type_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "custom_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "brand",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "model",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "color",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "plate",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "plate_reserved",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "seats",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "load_capacity_kg",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "engine_size",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "company_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "available_days",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "away_until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "licence_media_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "status",
+        "type": "application_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "applicant_customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "created_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "reviewed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "reviewed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "rejection_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_options",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_options",
+        "name": "vehicle_type_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_options",
+        "name": "field",
+        "type": "vehicle_field",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_options",
+        "name": "parent_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_options",
+        "name": "value",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_options",
+        "name": "active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_options",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_types",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_types",
+        "name": "code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_types",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_types",
+        "name": "fields",
+        "type": "vehicle_field",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_types",
+        "name": "plate_required",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_types",
+        "name": "active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_types",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_request_orders",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_request_orders",
+        "name": "request_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_request_orders",
+        "name": "order_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_request_orders",
+        "name": "is_current",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_request_orders",
+        "name": "handed_over_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_request_orders",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipments",
+        "name": "delivery_request_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sms_messages",
+        "name": "shipment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sms_messages",
+        "name": "delivery_request_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "store_settings",
+        "name": "driver_response_minutes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "60",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "store_settings",
+        "name": "pickup_address",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "store_settings",
+        "name": "driver_sms",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'Gibe: {count} to deliver on {date}. Please answer before {time}: {link}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "delivery_companies_name_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" <> 'rejected'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "delivery_companies_applicant_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "applicant_customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" <> 'rejected'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "delivery_companies_status_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "delivery_requests_driver_id_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "driver_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "delivery_requests_status_expires_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "driver_vehicles_plate_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "regexp_replace(upper(\"plate\"), '[[:space:]./-]', '', 'g')",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"plate_reserved\"",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "driver_vehicles_vehicle_type_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "vehicle_type_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "drivers_phone_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "phone",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" <> 'rejected'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "drivers_self_applicant_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "applicant_customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"company_id\" is null and \"status\" <> 'rejected'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "drivers_company_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "company_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "drivers_status_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_options",
+        "name": "vehicle_options_parent_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "parent_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_request_orders",
+        "name": "delivery_request_orders_one_current_per_order",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"is_current\"",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_request_orders",
+        "name": "delivery_request_orders_order_id_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipments",
+        "name": "shipments_delivery_request_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "delivery_request_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sms_messages",
+        "name": "sms_messages_delivery_request_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "delivery_request_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "delivery_companies_applicant_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "applicant_customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "delivery_companies_created_by_staff_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "delivery_companies_reviewed_by_staff_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "reviewed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "delivery_requests_driver_id_drivers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "driver_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "drivers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "delivery_requests_confirmed_by_staff_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "confirmed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "delivery_requests_staff_user_id_staff_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "staff_user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "driver_vehicles_driver_id_drivers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "driver_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "drivers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "driver_vehicles_vehicle_type_id_vehicle_types_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "vehicle_type_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vehicle_types",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "drivers_company_id_delivery_companies_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "company_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "delivery_companies",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "drivers_licence_media_id_media_files_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "licence_media_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "media_files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "drivers_applicant_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "applicant_customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "drivers_created_by_staff_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "drivers_reviewed_by_staff_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "reviewed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_options",
+        "name": "vehicle_options_vehicle_type_id_vehicle_types_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "vehicle_type_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vehicle_types",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_options",
+        "name": "vehicle_options_parent_id_vehicle_options_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "parent_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "vehicle_options",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_request_orders",
+        "name": "delivery_request_orders_request_id_delivery_requests_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "request_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "delivery_requests",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_request_orders",
+        "name": "delivery_request_orders_order_id_orders_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shipments",
+        "name": "shipments_delivery_request_id_delivery_requests_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "delivery_request_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "delivery_requests",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sms_messages",
+        "name": "sms_messages_shipment_id_shipments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "shipment_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "shipments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sms_messages",
+        "name": "sms_messages_delivery_request_id_delivery_requests_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "delivery_request_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "delivery_requests",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "delivery_companies_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "delivery_requests_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "driver_vehicles_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_options",
+        "name": "vehicle_options_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_types",
+        "name": "vehicle_types_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_request_orders",
+        "name": "delivery_request_orders_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_options",
+        "name": "vehicle_options_value_key",
+        "nameExplicit": true,
+        "columns": [
+          "vehicle_type_id",
+          "field",
+          "parent_id",
+          "value"
+        ],
+        "nullsNotDistinct": true,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_request_orders",
+        "name": "delivery_request_orders_request_id_order_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "request_id",
+          "order_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "delivery_requests_token_hash_key",
+        "nameExplicit": false,
+        "columns": [
+          "token_hash"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "driver_vehicles_driver_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "driver_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_types",
+        "name": "vehicle_types_code_key",
+        "nameExplicit": false,
+        "columns": [
+          "code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "delivery_companies_declared_driver_count_check",
+        "value": "\"declared_driver_count\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_companies",
+        "name": "delivery_companies_rejection_reason_check",
+        "value": "\"status\" <> 'rejected' or \"rejection_reason\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "delivery_requests",
+        "name": "delivery_requests_responded_check",
+        "value": "\"status\" not in ('accepted', 'declined', 'withdrawn') or \"responded_at\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "driver_vehicles_seats_check",
+        "value": "\"seats\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "driver_vehicles",
+        "name": "driver_vehicles_load_check",
+        "value": "\"load_capacity_kg\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "drivers_available_days_check",
+        "value": "\"available_days\" <@ '{1,2,3,4,5,6,7}'::smallint[]",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drivers",
+        "name": "drivers_rejection_reason_check",
+        "value": "\"status\" <> 'rejected' or \"rejection_reason\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_options",
+        "name": "vehicle_options_parent_check",
+        "value": "(\"field\" = 'model') = (\"parent_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "vehicle_options",
+        "name": "vehicle_options_number_check",
+        "value": "\"field\" not in ('seats', 'load_capacity') or \"value\" ~ '^[1-9][0-9]*$'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "store_settings",
+        "name": "store_settings_driver_response_minutes_check",
+        "value": "driver_response_minutes > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"media_kind\"]",
+      "set": {
+        "values": [
+          "product",
+          "brand",
+          "ad",
+          "category",
+          "receipt",
+          "staff_avatar",
+          "customer_avatar",
+          "driver_licence"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"notification_kind\"]",
+      "set": {
+        "values": [
+          "order",
+          "payment",
+          "stock",
+          "match",
+          "system",
+          "driver"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"order_event_type\"]",
+      "set": {
+        "values": [
+          "placed",
+          "paid",
+          "payment-failed",
+          "confirmed",
+          "packed",
+          "dispatched",
+          "delivered",
+          "not-delivered",
+          "cancelled",
+          "refund-requested",
+          "refunded",
+          "edited",
+          "note",
+          "driver-requested",
+          "driver-confirmed",
+          "driver-problem",
+          "driver-cancelled"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"sms_template_kind\"]",
+      "set": {
+        "values": [
+          "order_placed",
+          "payment_confirmed",
+          "dispatched",
+          "driver_request",
+          "driver_cancelled",
+          "application_approved",
+          "application_rejected"
+        ]
+      }
+    }
+  ]
+}

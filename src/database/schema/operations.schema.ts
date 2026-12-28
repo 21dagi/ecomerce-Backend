@@ -19,8 +19,9 @@ import {
   smsTemplateKind,
   userKind,
 } from './enums.js';
+import { deliveryRequests } from './drivers.schema.js';
 import { staffUsers } from './identity.schema.js';
-import { orders } from './orders.schema.js';
+import { orders, shipments } from './orders.schema.js';
 
 // docs/db/09-admin-and-reports.md (settings, SMS, notifications, audit,
 // media, outbox, exports).
@@ -50,6 +51,16 @@ export const storeSettings = table(
     checkoutHoldMinutes: integer().default(15),
     /** Unfinished orders one customer can have, so nobody can lock the shop. */
     maxUnpaidOrders: integer().notNull().default(3),
+    /** How long a driver has to answer a delivery request. */
+    driverResponseMinutes: integer().notNull().default(60),
+    /** Where drivers collect packages. Null: use the pickup note. */
+    pickupAddress: text(),
+    /** Uses `{count}`, `{date}`, `{time}` and `{link}`. */
+    driverSms: text()
+      .notNull()
+      .default(
+        'Gibe: {count} to deliver on {date}. Please answer before {time}: {link}',
+      ),
     currency: text().notNull().default('ETB'),
     timezone: text().notNull().default('Africa/Addis_Ababa'),
     updatedBy: uuid().references(() => staffUsers.id),
@@ -66,6 +77,10 @@ export const storeSettings = table(
       sql`checkout_hold_minutes > 0`,
     ),
     check('store_settings_max_unpaid_orders_check', sql`max_unpaid_orders > 0`),
+    check(
+      'store_settings_driver_response_minutes_check',
+      sql`driver_response_minutes > 0`,
+    ),
   ],
 );
 
@@ -75,6 +90,9 @@ export const smsMessages = table(
   {
     id: id(),
     orderId: uuid().references(() => orders.id),
+    /** Lets every new shipment announce its driver, not only the first. */
+    shipmentId: uuid().references(() => shipments.id),
+    deliveryRequestId: uuid().references(() => deliveryRequests.id),
     phone: text().notNull(),
     templateKind: smsTemplateKind().notNull(),
     /** Rendered template. */
@@ -85,7 +103,11 @@ export const smsMessages = table(
     error: text(),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.orderId), index().on(t.phone, t.createdAt)],
+  (t) => [
+    index().on(t.orderId),
+    index().on(t.deliveryRequestId),
+    index().on(t.phone, t.createdAt),
+  ],
 );
 
 /**

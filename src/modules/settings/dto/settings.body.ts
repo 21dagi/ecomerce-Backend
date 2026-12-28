@@ -9,6 +9,20 @@ export const PatchSettingsBody = z.object({
   orderSms: z.string().trim().min(1).max(400).optional(),
   paymentSms: z.string().trim().min(1).max(400).optional(),
   dispatchSms: z.string().trim().min(1).max(400).optional(),
+  /** Sent to a driver. Without the link they could not answer. */
+  driverSms: z
+    .string()
+    .trim()
+    .min(1)
+    .max(400)
+    .refine((text) => text.includes('{link}'), {
+      message: 'Keep {link} in the message. The driver answers through it.',
+    })
+    .optional(),
+  /** Time a driver has to answer, from 5 minutes to a day. */
+  driverResponseMinutes: z.number().int().min(5).max(1_440).optional(),
+  /** Where drivers collect packages. Empty: the pickup desk. */
+  pickupAddress: z.string().trim().max(200).optional(),
   telegram: z.string().trim().max(200).optional(),
   whatsapp: z.string().trim().max(200).optional(),
   /** Time to pay for a new order, from 30 minutes to 7 days. */

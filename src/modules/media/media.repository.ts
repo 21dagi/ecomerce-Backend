@@ -1,9 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull, lt } from 'drizzle-orm';
 import type { Database } from '../../database/database.client.js';
 import { DB } from '../../database/database.tokens.js';
 import {
   auditLogs,
+  drivers,
   mediaFiles,
   outboxEvents,
 } from '../../database/schema/index.js';
@@ -26,6 +27,51 @@ export class MediaRepository {
       .where(eq(mediaFiles.id, id))
       .limit(1);
     return row ?? null;
+  }
+
+  /** Licences uploaded for a form that was never sent. */
+  async unusedLicenceIds(before: Date): Promise<string[]> {
+    const rows = await this.db
+      .select({ id: mediaFiles.id })
+      .from(mediaFiles)
+      .leftJoin(drivers, eq(drivers.licenceMediaId, mediaFiles.id))
+      .where(
+        and(
+          eq(mediaFiles.kind, 'driver_licence'),
+          lt(mediaFiles.createdAt, before),
+          isNull(drivers.id),
+        ),
+      )
+      .orderBy(mediaFiles.createdAt)
+      .limit(200);
+    return rows.map((row) => row.id);
+  }
+
+  /** The lock makes a form sent at this moment wait, or be seen here. */
+  async deleteUnusedLicence(
+    id: string,
+    deleteFile: (row: MediaRow) => Promise<unknown>,
+  ) {
+    await this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(mediaFiles)
+        .where(eq(mediaFiles.id, id))
+        .for('update');
+      if (!row) return;
+      const [used] = await tx
+        .select({ id: drivers.id })
+        .from(drivers)
+        .where(eq(drivers.licenceMediaId, id))
+        .limit(1);
+      if (used) return;
+      await deleteFile(row);
+      await tx.delete(mediaFiles).where(eq(mediaFiles.id, id));
+    });
+  }
+
+  async delete(id: string) {
+    await this.db.delete(mediaFiles).where(eq(mediaFiles.id, id));
   }
 
   confirm(

@@ -5,13 +5,13 @@ import { compareMoney } from '../../common/money/etb.js';
 import { normalizeEtPhone } from '../../common/phone/normalize-et-phone.js';
 import type { Transaction } from '../../database/database.client.js';
 import type { orders } from '../../database/schema/index.js';
+import { DeliveryRequestsService } from '../delivery-requests/delivery-requests.service.js';
 import { InventoryService } from '../inventory/inventory.service.js';
 import { chapaAmount } from '../payments/chapa-amount.js';
 import { isChapaGatewayMethod } from '../payments/gateway-method.js';
 import { PaymentsService } from '../payments/payments.service.js';
 import { RefundsService } from '../payments/refunds.service.js';
 import type { DeliverBody } from './dto/deliver.body.js';
-import type { DispatchBody } from './dto/dispatch.body.js';
 import type { EditDeliveryBody } from './dto/edit-delivery.body.js';
 import {
   canCancel,
@@ -37,6 +37,7 @@ export class OrdersService {
     private readonly inventory: InventoryService,
     private readonly refunds: RefundsService,
     private readonly payments: PaymentsService,
+    private readonly requests: DeliveryRequestsService,
   ) {}
 
   async confirm(orderNumber: string, meta: StaffWriteMeta) {
@@ -114,94 +115,104 @@ export class OrdersService {
     return { packed: unique.length };
   }
 
-  async dispatch(body: DispatchBody, meta: StaffWriteMeta) {
-    const unique = uniqueNumbers(body.orderNumbers);
-    const courier = await this.orders.findCourier(body.courierId);
-    if (!courier) {
-      throw new AppError(
-        ErrorCode.NOT_FOUND,
-        HttpStatus.NOT_FOUND,
-        'That courier was not found.',
-      );
-    }
-    if (!courier.active) {
-      throw new AppError(
-        ErrorCode.COURIER_INACTIVE,
-        HttpStatus.CONFLICT,
-        'That courier is inactive.',
-      );
-    }
+  /** Gives packages to the drivers who confirmed. The customers get their SMS now. */
+  async handOver(orderNumbers: string[], meta: StaffWriteMeta) {
+    const unique = uniqueNumbers(orderNumbers);
     await this.orders.transaction(async (tx) => {
-      for (const orderNumber of unique) {
-        const order = await this.requireLocked(tx, orderNumber);
-        if (!canDispatch(order.stage, order.fulfillmentType)) {
-          throw stageError(`${orderNumber} cannot be dispatched.`);
-        }
-        const previous = await this.orders.currentShipment(tx, order.id);
-        if (previous) {
-          await this.orders.updateShipment(tx, previous.id, {
-            isCurrent: false,
-          });
-        }
-        const tail = order.orderNumber.split('-').at(-1) ?? order.orderNumber;
-        const reference =
-          unique.length === 1 && body.reference?.trim()
-            ? body.reference.trim()
-            : `DLV-${tail}`;
-        const expectedOn = body.expectedOn?.trim() || null;
-        const shipment = await this.orders.insertShipment(tx, {
-          orderId: order.id,
-          courierId: courier.id,
-          courierName: courier.name,
-          courierPhone: courier.phone,
-          reference,
-          expectedOn,
-          status: 'in_transit',
-          isCurrent: true,
-          dispatchedAt: new Date(),
-          staffUserId: meta.staffUserId,
-        });
-        await this.orders.insertShipmentEvent(tx, {
-          shipmentId: shipment.id,
-          orderId: order.id,
-          type: 'assigned',
-          detail: courier.name,
-          staffUserId: meta.staffUserId,
-        });
-        await this.orders.insertShipmentEvent(tx, {
-          shipmentId: shipment.id,
-          orderId: order.id,
-          type: 'dispatched',
-          detail: courier.name,
-          staffUserId: meta.staffUserId,
-        });
-        await this.orders.updateOrder(tx, order.id, {
-          stage: 'dispatched',
-          dispatchedAt: new Date(),
-        });
-        await this.orders.insertEvent(tx, {
-          orderId: order.id,
-          type: 'dispatched',
-          detail: courier.name,
-          staffUserId: meta.staffUserId,
-        });
-        await this.orders.insertAudit(tx, {
-          staffUserId: meta.staffUserId,
-          action: 'order.dispatch',
-          entity: 'order',
-          entityId: order.id,
-          before: { stage: order.stage },
-          after: { stage: 'dispatched', courierId: courier.id },
-          ip: meta.ip,
-        });
-        await this.orders.insertOutbox(tx, 'order.dispatched', {
-          orderId: order.id,
-          courierName: courier.name,
-          courierPhone: courier.phone,
-        });
+      const locked = await this.lockForDispatch(tx, unique);
+      const confirmed = await this.requests.requireConfirmed(tx, locked);
+      for (const order of locked) {
+        const { link, request } = confirmed.get(order.id)!;
+        await this.startShipment(
+          tx,
+          order,
+          {
+            courierId: request.driverId,
+            courierName: request.driverName,
+            courierPhone: request.driverPhone,
+            expectedOn: request.deliveryDate,
+            deliveryRequestId: request.id,
+          },
+          meta,
+        );
+        await this.requests.markHandedOver(tx, link.id);
       }
     });
-    return { dispatched: unique.length };
+    return { handedOver: unique.length };
+  }
+
+  /** Every order first: the driver's request comes after all of its orders. */
+  private async lockForDispatch(tx: Transaction, orderNumbers: string[]) {
+    const locked: LockedOrder[] = [];
+    for (const orderNumber of orderNumbers) {
+      const order = await this.requireLocked(tx, orderNumber);
+      if (!canDispatch(order.stage, order.fulfillmentType)) {
+        throw stageError(`${orderNumber} cannot be dispatched.`);
+      }
+      locked.push(order);
+    }
+    return locked;
+  }
+
+  private async startShipment(
+    tx: Transaction,
+    order: LockedOrder,
+    input: {
+      courierId: string;
+      courierName: string;
+      courierPhone: string;
+      expectedOn: string;
+      deliveryRequestId: string;
+    },
+    meta: StaffWriteMeta,
+  ) {
+    const previous = await this.orders.currentShipment(tx, order.id);
+    if (previous) {
+      await this.orders.updateShipment(tx, previous.id, { isCurrent: false });
+    }
+    const tail = order.orderNumber.split('-').at(-1) ?? order.orderNumber;
+    const shipment = await this.orders.insertShipment(tx, {
+      ...input,
+      orderId: order.id,
+      reference: `DLV-${tail}`,
+      status: 'in_transit',
+      isCurrent: true,
+      dispatchedAt: new Date(),
+      staffUserId: meta.staffUserId,
+    });
+    for (const type of ['assigned', 'dispatched'] as const) {
+      await this.orders.insertShipmentEvent(tx, {
+        shipmentId: shipment.id,
+        orderId: order.id,
+        type,
+        detail: input.courierName,
+        staffUserId: meta.staffUserId,
+      });
+    }
+    await this.orders.updateOrder(tx, order.id, {
+      stage: 'dispatched',
+      dispatchedAt: new Date(),
+    });
+    await this.orders.insertEvent(tx, {
+      orderId: order.id,
+      type: 'dispatched',
+      detail: input.courierName,
+      staffUserId: meta.staffUserId,
+    });
+    await this.orders.insertAudit(tx, {
+      staffUserId: meta.staffUserId,
+      action: 'order.dispatch',
+      entity: 'order',
+      entityId: order.id,
+      before: { stage: order.stage },
+      after: { stage: 'dispatched', courierId: input.courierId },
+      ip: meta.ip,
+    });
+    await this.orders.insertOutbox(tx, 'order.dispatched', {
+      orderId: order.id,
+      courierName: input.courierName,
+      courierPhone: input.courierPhone,
+    });
   }
 
   async deliver(orderNumber: string, body: DeliverBody, meta: StaffWriteMeta) {
@@ -226,6 +237,7 @@ export class OrdersService {
           staffUserId: meta.staffUserId,
         });
       }
+      await this.requests.finishOrder(tx, order.id);
       await this.orders.updateOrder(tx, order.id, {
         stage: 'delivered',
         deliveredAt: new Date(),
@@ -329,6 +341,7 @@ export class OrdersService {
           staffUserId: meta.staffUserId,
         });
       }
+      await this.requests.finishOrder(tx, order.id);
       await this.orders.updateOrder(tx, order.id, {
         stage: 'packed',
         dispatchedAt: null,
@@ -383,6 +396,7 @@ export class OrdersService {
       } else {
         await this.orders.failOpenPayments(tx, order.id, 'Order cancelled');
       }
+      await this.requests.dropOrder(tx, order, meta.staffUserId);
       await this.orders.updateOrder(tx, order.id, {
         stage: 'cancelled',
         cancelledAt: new Date(),

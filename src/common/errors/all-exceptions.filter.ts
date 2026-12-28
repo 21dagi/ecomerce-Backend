@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
+import { loggableUrl } from '../http/loggable-url.js';
 import { AppError } from './app-error.js';
 import { ErrorCode } from './error-codes.js';
 import { findPostgresError, PG_UNIQUE_VIOLATION } from './postgres-error.js';
@@ -70,11 +71,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const requestId = request.id === undefined ? undefined : String(request.id);
 
     const { status, body } = this.map(exception);
+    const url = loggableUrl(request.url);
 
     if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
       this.logger.error(
-        { err: exception, requestId, method: request.method, url: request.url },
-        `${request.method ?? ''} ${request.url ?? ''} failed with ${status}`,
+        { err: exception, requestId, method: request.method, url },
+        `${request.method ?? ''} ${url ?? ''} failed with ${status}`,
       );
     }
 

@@ -111,6 +111,13 @@ const REFUND_STATES = {
   refunded: 'Refunded',
   rejected: 'Rejected',
 };
+const DELIVERY_STATES = {
+  assigned: 'Assigned',
+  in_transit: 'On the way',
+  delivered: 'Delivered',
+  failed: 'Not delivered',
+  cancelled: 'Cancelled',
+};
 const PRODUCT_STATES = {
   active: 'Active',
   draft: 'Draft',
@@ -129,6 +136,11 @@ const shareOf = (column: string) =>
   sql.raw(
     `coalesce(100 * ${column} / nullif(sum(${column}) over (), 0), 0)::float8 as share`,
   );
+
+/** Packages that left with a driver in the period, as `sh`. */
+const sentIn = (window: ReportWindow) =>
+  sql`coalesce(sh.dispatched_at, sh.created_at) >= ${timestamp(window.start)}
+    and coalesce(sh.dispatched_at, sh.created_at) < ${timestamp(window.end)}`;
 
 /** Categories and brands: the same figures for a different group. */
 function groupQuery(group: {
@@ -386,7 +398,7 @@ export const REPORT_TABLES: Record<ReportName, ReportDefinition> = {
       money('discount', 'Discount ETB', true, { exportOnly: true }),
       money('delivery', 'Delivery ETB', true, { exportOnly: true }),
       money('total', 'Total ETB'),
-      text('courier', 'Courier', { exportOnly: true }),
+      text('courier', 'Driver', { exportOnly: true }),
       text('tracking', 'Tracking', { exportOnly: true }),
       moment('deliveredAt', 'Delivered', { exportOnly: true }),
     ],
@@ -541,6 +553,126 @@ export const REPORT_TABLES: Record<ReportName, ReportDefinition> = {
           coalesce(sum(delivery_fee_etb) filter (where paid), 0) as delivery
         from od where current group by 1, 2
       ) z`,
+  },
+
+  drivers: {
+    title: 'Drivers',
+    byProduct: false,
+    permission: 'drivers.read',
+    sort: { key: 'delivered', dir: 'desc' },
+    columns: [
+      text('name', 'Driver'),
+      text('company', 'Company'),
+      text('phone', 'Phone', { exportOnly: true }),
+      text('vehicle', 'Vehicle', { exportOnly: true }),
+      text('plate', 'Plate', { exportOnly: true }),
+      number('delivered', 'Delivered'),
+      number('failed', 'Not delivered'),
+      number('sent', 'Packages taken'),
+      number('asked', 'Asked'),
+      number('accepted', 'Accepted'),
+      number('declined', 'Declined'),
+      number('noAnswer', 'No answer'),
+      number('withdrawn', 'Pulled out'),
+      { ...number('cancelled', 'Cancelled by staff'), exportOnly: true },
+      { key: 'rate', label: 'Accepts', kind: 'percent' },
+      number('answerMinutes', 'Minutes to answer', false),
+      moment('lastAt', 'Last delivery'),
+    ],
+    // Minutes count only answers through the link: a phone call is entered later.
+    query: ({ window }) => sql`
+      select d.id::text as key, d.id as "driverId", d.name, d.phone,
+        coalesce(dc.name, 'Self') as company, vt.name as vehicle, dv.plate,
+        a.asked, a.accepted, a.declined, a.unanswered as "noAnswer", a.withdrawn,
+        a.cancelled,
+        (100.0 * a.accepted / nullif(a.accepted + a.declined + a.unanswered + a.withdrawn, 0))::float8 as rate,
+        round((a.seconds / nullif(a.answers, 0) / 60)::numeric, 1)::float8 as "answerMinutes",
+        t.sent, t.delivered, t.failed, ${iso('t.last_at')} as "lastAt"
+      from drivers d
+      left join delivery_companies dc on dc.id = d.company_id
+      left join driver_vehicles dv on dv.driver_id = d.id
+      left join vehicle_types vt on vt.id = dv.vehicle_type_id
+      cross join lateral (
+        select sum(x.asked)::int as asked, sum(x.accepted)::int as accepted,
+          sum(x.declined)::int as declined, sum(x.unanswered)::int as unanswered,
+          sum(x.withdrawn)::int as withdrawn, sum(x.cancelled)::int as cancelled,
+          sum(x.answers) as answers, sum(x.seconds) as seconds
+        from (
+          select count(*) as asked,
+            count(*) filter (where dr.status = 'accepted') as accepted,
+            count(*) filter (where dr.status = 'declined') as declined,
+            count(*) filter (where dr.status = 'expired'
+              or (dr.status = 'waiting' and dr.expires_at <= now())) as unanswered,
+            count(*) filter (where dr.status = 'withdrawn') as withdrawn,
+            count(*) filter (where dr.status = 'cancelled') as cancelled,
+            count(*) filter (where dr.status in ('accepted', 'declined')
+              and dr.confirmed_by is null) as answers,
+            coalesce(sum(extract(epoch from dr.responded_at - dr.created_at))
+              filter (where dr.status in ('accepted', 'declined')
+                and dr.confirmed_by is null), 0) as seconds
+          from delivery_requests dr
+          where dr.driver_id = d.id
+            and dr.created_at >= ${timestamp(window.start)}
+            and dr.created_at < ${timestamp(window.end)}
+          union all
+          -- Requests deleted since then.
+          select coalesce(sum(rt.declined + rt.expired + rt.withdrawn + rt.cancelled), 0),
+            0, coalesce(sum(rt.declined), 0), coalesce(sum(rt.expired), 0),
+            coalesce(sum(rt.withdrawn), 0), coalesce(sum(rt.cancelled), 0),
+            coalesce(sum(rt.answers), 0), coalesce(sum(rt.answer_seconds), 0)
+          from driver_request_totals rt
+          where rt.driver_id = d.id
+            and rt.day between ${window.from}::date and ${window.to}::date
+        ) x
+      ) a
+      cross join lateral (
+        select count(*)::int as sent,
+          (count(*) filter (where sh.status = 'delivered'))::int as delivered,
+          (count(*) filter (where sh.status = 'failed'))::int as failed,
+          max(sh.delivered_at) as last_at
+        from shipments sh where sh.courier_id = d.id and ${sentIn(window)}
+      ) t
+      where a.asked > 0 or t.sent > 0`,
+  },
+
+  deliveries: {
+    title: 'Deliveries',
+    byProduct: false,
+    permission: 'orders.read',
+    sort: { key: 'sentAt', dir: 'desc' },
+    columns: [
+      moment('sentAt', 'Handed over'),
+      text('orderNumber', 'Order'),
+      text('driver', 'Driver'),
+      text('phone', 'Driver phone', { exportOnly: true }),
+      text('company', 'Company'),
+      text('state', 'State'),
+      moment('endedAt', 'Ended'),
+      { ...number('hours', 'Hours', false), exportOnly: true },
+      text('reason', 'Why not'),
+      { ...day('expectedOn', 'Delivery day'), exportOnly: true },
+      text('zone', 'Delivery zone'),
+      text('address', 'Address', { exportOnly: true }),
+      money('fee', 'Delivery fee ETB'),
+    ],
+    // The fee the customer paid for a delivery that was made, tests left out.
+    query: ({ window }) => sql`
+      select sh.id::text as key, ${iso('coalesce(sh.dispatched_at, sh.created_at)')} as "sentAt",
+        ho.order_number as "orderNumber", sh.courier_name as driver,
+        sh.courier_phone as phone,
+        coalesce(dr.company_name, case when dr.id is not null then 'Self' end) as company,
+        ho.delivery_zone_name as zone, ho.delivery_address as address,
+        sh.expected_on::text as "expectedOn",
+        ${words('sh.status::text', DELIVERY_STATES)} as state,
+        ${iso('coalesce(sh.delivered_at, sh.failed_at)')} as "endedAt",
+        round((extract(epoch from coalesce(sh.delivered_at, sh.failed_at)
+          - coalesce(sh.dispatched_at, sh.created_at)) / 3600)::numeric, 1)::float8 as hours,
+        sh.failure_reason as reason,
+        case when sh.status = 'delivered' and not ${isTest('ho')}
+          then ho.delivery_fee_etb end as fee
+      from shipments sh join orders ho on ho.id = sh.order_id
+      left join delivery_requests dr on dr.id = sh.delivery_request_id
+      where ${sentIn(window)}`,
   },
 
   discounts: {

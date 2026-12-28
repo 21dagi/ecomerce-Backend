@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { addisToday } from '../../src/common/time/addis-today.js';
 import {
   deliveryZones,
   orderItems,
@@ -9,6 +10,7 @@ import {
 } from '../../src/database/schema/index.js';
 import { createTestApp, type TestAppContext } from './create-test-app.js';
 import {
+  createDriver,
   createStaffUser,
   extractCookies,
   firstCookiePair,
@@ -213,9 +215,11 @@ describe('Order operations (e2e)', () => {
       .query({ orderNumber: placed.orderNumber, phone: '0911234567' })
       .expect(200);
     expect(found.body.orderNumber).toBe(placed.orderNumber);
-    expect(found.body.events.some((event: { type: string }) => event.type === 'note')).toBe(
-      false,
-    );
+    expect(
+      found.body.events.some(
+        (event: { type: string }) => event.type === 'note',
+      ),
+    ).toBe(false);
 
     await ctx.http
       .get('/orders/lookup')
@@ -369,83 +373,43 @@ describe('Order operations (e2e)', () => {
     expect(refunds.body.items).toHaveLength(1);
   });
 
-  it('refuses dispatch to an inactive courier and keeps failed shipment history', async () => {
+  it('sends an order out again after a failed delivery, and keeps the history', async () => {
     const { cookie, product, zone } = await catalogFixture();
-    const placed = await paidGuestOrder(product.id, zone.id);
-    await ctx.http
-      .post(`/admin/orders/${placed.orderNumber}/confirm`)
-      .set('Origin', ORIGIN)
-      .set('Cookie', cookie)
-      .expect(201);
-    await ctx.http
-      .post('/admin/orders/pack')
-      .set('Origin', ORIGIN)
-      .set('Cookie', cookie)
-      .send({ orderNumbers: [placed.orderNumber] })
-      .expect(201);
+    const { orderNumber } = await paidGuestOrder(product.id, zone.id);
+    const driverId = await createDriver(ctx.db);
+    const post = (path: string, body: object = {}, status = 201) =>
+      ctx.http
+        .post(path)
+        .set('Origin', ORIGIN)
+        .set('Cookie', cookie)
+        .send(body)
+        .expect(status);
+    const sendOut = async () => {
+      const asked = await post('/admin/delivery-requests', {
+        orderNumbers: [orderNumber],
+        driverId,
+        deliveryDate: addisToday(),
+      });
+      // Not before the driver has said yes.
+      await post(
+        '/admin/orders/hand-over',
+        { orderNumbers: [orderNumber] },
+        409,
+      );
+      await post(`/admin/delivery-requests/${asked.body.id}/confirm`, {}, 200);
+      await post('/admin/orders/hand-over', { orderNumbers: [orderNumber] });
+    };
+    await post(`/admin/orders/${orderNumber}/confirm`);
+    await post('/admin/orders/pack', { orderNumbers: [orderNumber] });
 
-    const created = await ctx.http
-      .post('/admin/couriers')
-      .set('Origin', ORIGIN)
-      .set('Cookie', cookie)
-      .send({
-        name: 'Night Rider',
-        phone: '0911111222',
-        vehicle: 'Motorbike',
-        active: false,
-      })
-      .expect(201);
-
-    const inactive = await ctx.http
-      .post('/admin/orders/dispatch')
-      .set('Origin', ORIGIN)
-      .set('Cookie', cookie)
-      .send({
-        orderNumbers: [placed.orderNumber],
-        courierId: created.body.courier.id,
-      })
-      .expect(409);
-    expect(inactive.body.error.code).toBe('COURIER_INACTIVE');
-
-    await ctx.http
-      .patch(`/admin/couriers/${created.body.courier.id}`)
-      .set('Origin', ORIGIN)
-      .set('Cookie', cookie)
-      .send({ active: true })
-      .expect(200);
-
-    await ctx.http
-      .post('/admin/orders/dispatch')
-      .set('Origin', ORIGIN)
-      .set('Cookie', cookie)
-      .send({
-        orderNumbers: [placed.orderNumber],
-        courierId: created.body.courier.id,
-        expectedOn: '2026-12-25',
-      })
-      .expect(201);
-
-    await ctx.http
-      .post(`/admin/orders/${placed.orderNumber}/not-delivered`)
-      .set('Origin', ORIGIN)
-      .set('Cookie', cookie)
-      .send({ reason: 'Customer not available' })
-      .expect(201);
-
+    await sendOut();
+    await post(`/admin/orders/${orderNumber}/not-delivered`, {
+      reason: 'Customer not available',
+    });
     const history = await ctx.db.select().from(shipments);
-    expect(history).toHaveLength(1);
-    expect(history[0]?.status).toBe('failed');
-    expect(history[0]?.isCurrent).toBe(false);
+    expect(history).toMatchObject([{ status: 'failed', isCurrent: false }]);
 
-    await ctx.http
-      .post('/admin/orders/dispatch')
-      .set('Origin', ORIGIN)
-      .set('Cookie', cookie)
-      .send({
-        orderNumbers: [placed.orderNumber],
-        courierId: created.body.courier.id,
-      })
-      .expect(201);
+    await sendOut();
     expect(await ctx.db.select().from(shipments)).toHaveLength(2);
   });
 
@@ -495,7 +459,9 @@ describe('Order operations (e2e)', () => {
       .query({ orderNumber: placed.orderNumber, phone: '+251911234567' })
       .expect(200);
     expect(
-      tracked.body.events.some((event: { type: string }) => event.type === 'note'),
+      tracked.body.events.some(
+        (event: { type: string }) => event.type === 'note',
+      ),
     ).toBe(false);
   });
 });

@@ -239,7 +239,9 @@ describe('Admin dashboard (e2e)', () => {
       proofsEtb: '1000.00',
       unpaid: 0,
       pack: 1,
-      send: 0,
+      needsDriver: 0,
+      handOver: 0,
+      pickup: 0,
       chats: { messages: 0, chats: 0 },
     });
     expect(body.stock).toMatchObject({ outCount: 1, lowCount: 1 });
@@ -294,6 +296,7 @@ describe('Admin dashboard (e2e)', () => {
       dispatch: 1,
       refunds: 0,
       messages: 0,
+      applications: 0,
     });
     const found = await get('/admin/search?q=hana', admin).expect(200);
     expect(found.body.orders).toHaveLength(2);

@@ -82,6 +82,10 @@ export const orderEventType = pgEnum('order_event_type', [
   'refunded',
   'edited',
   'note',
+  'driver-requested',
+  'driver-confirmed',
+  'driver-problem',
+  'driver-cancelled',
 ]);
 
 export const paymentMethod = pgEnum('payment_method', [
@@ -144,6 +148,32 @@ export const shipmentEventType = pgEnum('shipment_event_type', [
   'note',
 ]);
 
+/** Drivers and delivery companies. Staff entries start as `approved`. */
+export const applicationStatus = pgEnum('application_status', [
+  'pending',
+  'approved',
+  'rejected',
+]);
+
+export const vehicleField = pgEnum('vehicle_field', [
+  'brand',
+  'model',
+  'color',
+  'seats',
+  'load_capacity',
+  'engine_size',
+]);
+
+/** `withdrawn`: the driver accepted, then could not make it. */
+export const deliveryRequestStatus = pgEnum('delivery_request_status', [
+  'waiting',
+  'accepted',
+  'declined',
+  'expired',
+  'withdrawn',
+  'cancelled',
+]);
+
 export const discountKind = pgEnum('discount_kind', ['percent', 'fixed']);
 
 export const adStatus = pgEnum('ad_status', ['live', 'paused', 'draft']);
@@ -163,6 +193,10 @@ export const smsTemplateKind = pgEnum('sms_template_kind', [
   'order_placed',
   'payment_confirmed',
   'dispatched',
+  'driver_request',
+  'driver_cancelled',
+  'application_approved',
+  'application_rejected',
 ]);
 
 export const notificationKind = pgEnum('notification_kind', [
@@ -171,6 +205,7 @@ export const notificationKind = pgEnum('notification_kind', [
   'stock',
   'match',
   'system',
+  'driver',
 ]);
 
 export const mediaKind = pgEnum('media_kind', [
@@ -181,6 +216,7 @@ export const mediaKind = pgEnum('media_kind', [
   'receipt',
   'staff_avatar',
   'customer_avatar',
+  'driver_licence',
 ]);
 
 export const listingEventName = pgEnum('listing_event_name', [

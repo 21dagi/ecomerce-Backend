@@ -37,6 +37,8 @@ export const REPORT_NAMES = [
   'payments',
   'refunds',
   'zones',
+  'drivers',
+  'deliveries',
   'discounts',
   'campaigns',
   'searches',

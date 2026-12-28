@@ -117,6 +117,46 @@ describe('Phase 6 store APIs (e2e)', () => {
     expect(String(csv.text)).toContain('Order,Date,Status');
   });
 
+  it('changes the driver settings and refuses a message without the link', async () => {
+    const cookie = await staffCookie();
+    const patch = (body: object) =>
+      ctx.http
+        .patch('/admin/settings')
+        .set('Origin', ORIGIN)
+        .set('Cookie', cookie)
+        .send(body);
+    const first = await ctx.http
+      .get('/admin/settings')
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(first.body.settings).toMatchObject({
+      driverResponseMinutes: 60,
+      pickupAddress: '',
+    });
+    expect(first.body.settings.driverSms).toContain('{link}');
+    expect(first.body.driverLinkUrl).toBe(ORIGIN);
+
+    const saved = await patch({
+      driverSms: 'New delivery on {date}: {link}',
+      driverResponseMinutes: 30,
+      pickupAddress: ' Bole Medhanialem ',
+    }).expect(200);
+    expect(saved.body.settings).toMatchObject({
+      driverSms: 'New delivery on {date}: {link}',
+      driverResponseMinutes: 30,
+      pickupAddress: 'Bole Medhanialem',
+    });
+    const refused = await patch({ driverSms: 'Call us' }).expect(400);
+    expect(refused.body.error.details[0].path).toContain('driverSms');
+    await patch({ driverResponseMinutes: 0 }).expect(400);
+    await patch({ pickupAddress: '' }).expect(200);
+    const [row] = await ctx.db.select().from(storeSettings);
+    expect(row!.pickupAddress).toBeNull();
+    // Nothing about drivers is public.
+    const open = await ctx.http.get('/settings').expect(200);
+    expect(JSON.stringify(open.body)).not.toMatch(/driver|pickupAddress/);
+  });
+
   it('keeps staff and customer notification inboxes separate', async () => {
     const staffSession = await staffCookie();
     const register = await ctx.http

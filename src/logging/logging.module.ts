@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Module } from '@nestjs/common';
 import { LoggerModule, type Params } from 'nestjs-pino';
+import { loggableUrl } from '../common/http/loggable-url.js';
 import { ENV } from '../config/env.js';
 import type { Env } from '../config/env.schema.js';
 
@@ -51,7 +52,7 @@ function loggerParams(env: Env): Params {
         req: (req: SerializedRequest) => ({
           id: req.id,
           method: req.method,
-          url: req.url,
+          url: loggableUrl(req.url),
           ip: req.raw?.ip ?? req.remoteAddress,
         }),
         res: (res: SerializedResponse) => ({ statusCode: res.statusCode }),

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DeliveryRequestsModule } from '../delivery-requests/delivery-requests.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { InventoryModule } from '../inventory/inventory.module.js';
 import { PaymentsModule } from '../payments/payments.module.js';
@@ -12,7 +13,12 @@ import { PaymentsQueueController } from './payments.queue.controller.js';
 
 /** Stage changes, dispatch, tracking, events, and payment receipts. */
 @Module({
-  imports: [PaymentsModule, InventoryModule, IdentityModule],
+  imports: [
+    PaymentsModule,
+    InventoryModule,
+    IdentityModule,
+    DeliveryRequestsModule,
+  ],
   controllers: [
     OrdersPublicController,
     OrdersCustomerController,

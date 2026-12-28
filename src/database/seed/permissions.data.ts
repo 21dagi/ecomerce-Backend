@@ -30,7 +30,17 @@ export const PERMISSIONS = [
   { code: 'orders.deliver', name: 'Mark orders delivered', area: 'orders' },
   { code: 'orders.cancel', name: 'Cancel orders', area: 'orders' },
   { code: 'orders.edit', name: 'Edit order contact details', area: 'orders' },
-  { code: 'couriers.write', name: 'Manage couriers', area: 'orders' },
+  { code: 'drivers.read', name: 'View drivers and companies', area: 'orders' },
+  {
+    code: 'drivers.write',
+    name: 'Manage drivers and companies',
+    area: 'orders',
+  },
+  {
+    code: 'drivers.approve',
+    name: 'Approve driver applications',
+    area: 'orders',
+  },
   { code: 'zones.write', name: 'Manage delivery zones', area: 'orders' },
 
   // Payments
@@ -116,13 +126,14 @@ export const ROLES: readonly RoleDefinition[] = [
   {
     code: 'DISPATCH',
     name: 'Dispatch',
-    description: 'Packing, dispatch, delivery, couriers and delivery zones.',
+    description: 'Packing, dispatch, delivery, drivers and delivery zones.',
     permissions: [
       'orders.read',
       'orders.pack',
       'orders.dispatch',
       'orders.deliver',
-      'couriers.write',
+      'drivers.read',
+      'drivers.write',
       'zones.write',
       'dashboard.read',
     ],

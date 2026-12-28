@@ -1,7 +1,23 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import type { Queue } from 'bullmq';
-import { JOBS_QUEUE } from './modules/notifications/jobs.constants.js';
+import {
+  JOBS_QUEUE,
+  KEEP_JOBS,
+} from './modules/notifications/jobs.constants.js';
+
+const SECOND = 1_000;
+const HOUR = 3_600 * SECOND;
+
+const SCHEDULE = [
+  ['outbox.drain', 2 * SECOND],
+  ['stock-hold.sweep', 15 * SECOND],
+  ['delivery-request.sweep', 15 * SECOND],
+  ['reservation.sweep', 60 * SECOND],
+  ['stock-hold.reconcile', HOUR],
+  ['delivery-request.cleanup', HOUR],
+  ['licence.sweep', HOUR],
+] as const;
 
 @Injectable()
 export class WorkerScheduler implements OnModuleInit {
@@ -10,26 +26,13 @@ export class WorkerScheduler implements OnModuleInit {
   constructor(@InjectQueue(JOBS_QUEUE) private readonly queue: Queue) {}
 
   async onModuleInit(): Promise<void> {
-    await this.queue.upsertJobScheduler(
-      'outbox.drain',
-      { every: 2_000 },
-      { name: 'outbox.drain', data: {} },
-    );
-    await this.queue.upsertJobScheduler(
-      'reservation.sweep',
-      { every: 60_000 },
-      { name: 'reservation.sweep', data: {} },
-    );
-    await this.queue.upsertJobScheduler(
-      'stock-hold.sweep',
-      { every: 15_000 },
-      { name: 'stock-hold.sweep', data: {} },
-    );
-    await this.queue.upsertJobScheduler(
-      'stock-hold.reconcile',
-      { every: 60 * 60_000 },
-      { name: 'stock-hold.reconcile', data: {} },
-    );
-    this.logger.log('Scheduled outbox drain, reservation and hold sweeps');
+    for (const [name, every] of SCHEDULE) {
+      await this.queue.upsertJobScheduler(
+        name,
+        { every },
+        { name, data: {}, opts: KEEP_JOBS },
+      );
+    }
+    this.logger.log(`Scheduled ${SCHEDULE.map(([name]) => name).join(', ')}`);
   }
 }

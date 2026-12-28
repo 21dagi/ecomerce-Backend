@@ -17,7 +17,6 @@ import { CurrentStaff } from '../identity/access/current-principal.decorators.js
 import { RequestRefundBody } from '../payments/dto/refund.body.js';
 import { RefundsService } from '../payments/refunds.service.js';
 import { DeliverBody } from './dto/deliver.body.js';
-import { DispatchBody } from './dto/dispatch.body.js';
 import { EditDeliveryBody } from './dto/edit-delivery.body.js';
 import { NoteBody } from './dto/note.body.js';
 import { OrderNumberParam } from './dto/order-number.param.js';
@@ -65,7 +64,7 @@ export class OrdersAdminController {
       'Chapa reference',
       'Transaction',
       'Chapa fee ETB',
-      'Courier',
+      'Driver',
       'Tracking',
     ];
     const csv = [
@@ -111,14 +110,15 @@ export class OrdersAdminController {
     return this.orders.pack(body.orderNumbers, metaOf(staff, request));
   }
 
-  @Post('dispatch')
+  /** Packages leave with the drivers who confirmed them. */
+  @Post('hand-over')
   @StaffAuth('orders.dispatch')
-  dispatch(
-    @Body({ schema: DispatchBody }) body: DispatchBody,
+  handOver(
+    @Body({ schema: OrderNumbersBody }) body: OrderNumbersBody,
     @CurrentStaff() staff: StaffPrincipal,
     @Req() request: NodeRequest,
   ) {
-    return this.orders.dispatch(body, metaOf(staff, request));
+    return this.orders.handOver(body.orderNumbers, metaOf(staff, request));
   }
 
   @Get(':orderNumber')

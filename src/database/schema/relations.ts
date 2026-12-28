@@ -407,6 +407,10 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.orders.id,
       to: r.shipments.orderId,
     }),
+    deliveryRequestOrders: r.many.deliveryRequestOrders({
+      from: r.orders.id,
+      to: r.deliveryRequestOrders.orderId,
+    }),
     refunds: r.many.refunds({ from: r.orders.id, to: r.refunds.orderId }),
     reservations: r.many.stockReservations({
       from: r.orders.id,
@@ -455,10 +459,85 @@ export const relations = defineRelations(schema, (r) => ({
       optional: false,
     }),
   },
-  couriers: {
+  deliveryCompanies: {
+    drivers: r.many.drivers({
+      from: r.deliveryCompanies.id,
+      to: r.drivers.companyId,
+    }),
+    applicant: r.one.customers({
+      from: r.deliveryCompanies.applicantCustomerId,
+      to: r.customers.id,
+    }),
+  },
+  drivers: {
+    company: r.one.deliveryCompanies({
+      from: r.drivers.companyId,
+      to: r.deliveryCompanies.id,
+    }),
+    vehicleDetails: r.one.driverVehicles({
+      from: r.drivers.id,
+      to: r.driverVehicles.driverId,
+    }),
+    licence: r.one.mediaFiles({
+      from: r.drivers.licenceMediaId,
+      to: r.mediaFiles.id,
+    }),
+    applicant: r.one.customers({
+      from: r.drivers.applicantCustomerId,
+      to: r.customers.id,
+    }),
+    requests: r.many.deliveryRequests({
+      from: r.drivers.id,
+      to: r.deliveryRequests.driverId,
+    }),
     shipments: r.many.shipments({
-      from: r.couriers.id,
+      from: r.drivers.id,
       to: r.shipments.courierId,
+    }),
+  },
+  driverVehicles: {
+    driver: r.one.drivers({
+      from: r.driverVehicles.driverId,
+      to: r.drivers.id,
+      optional: false,
+    }),
+    type: r.one.vehicleTypes({
+      from: r.driverVehicles.vehicleTypeId,
+      to: r.vehicleTypes.id,
+      optional: false,
+    }),
+  },
+  vehicleTypes: {
+    options: r.many.vehicleOptions({
+      from: r.vehicleTypes.id,
+      to: r.vehicleOptions.vehicleTypeId,
+    }),
+  },
+  deliveryRequests: {
+    driver: r.one.drivers({
+      from: r.deliveryRequests.driverId,
+      to: r.drivers.id,
+      optional: false,
+    }),
+    orders: r.many.deliveryRequestOrders({
+      from: r.deliveryRequests.id,
+      to: r.deliveryRequestOrders.requestId,
+    }),
+    messages: r.many.smsMessages({
+      from: r.deliveryRequests.id,
+      to: r.smsMessages.deliveryRequestId,
+    }),
+  },
+  deliveryRequestOrders: {
+    request: r.one.deliveryRequests({
+      from: r.deliveryRequestOrders.requestId,
+      to: r.deliveryRequests.id,
+      optional: false,
+    }),
+    order: r.one.orders({
+      from: r.deliveryRequestOrders.orderId,
+      to: r.orders.id,
+      optional: false,
     }),
   },
   shipments: {
@@ -467,9 +546,13 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.orders.id,
       optional: false,
     }),
-    courier: r.one.couriers({
+    courier: r.one.drivers({
       from: r.shipments.courierId,
-      to: r.couriers.id,
+      to: r.drivers.id,
+    }),
+    deliveryRequest: r.one.deliveryRequests({
+      from: r.shipments.deliveryRequestId,
+      to: r.deliveryRequests.id,
     }),
     events: r.many.shipmentEvents({
       from: r.shipments.id,

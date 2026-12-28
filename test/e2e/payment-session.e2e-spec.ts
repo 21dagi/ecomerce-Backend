@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { desc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { addisToday } from '../../src/common/time/addis-today.js';
 import {
   categories,
   deliveryZones,
@@ -16,6 +17,7 @@ import { ChapaClient } from '../../src/modules/payments/chapa.client.js';
 import { PaymentSessionService } from '../../src/modules/payments/payment-session.service.js';
 import { createTestApp, type TestAppContext } from './create-test-app.js';
 import {
+  createDriver,
   createStaffUser,
   extractCookies,
   firstCookiePair,
@@ -688,15 +690,17 @@ describe('Payment before or after delivery (e2e)', () => {
       await post(admin, '/admin/orders/pack', {
         orderNumbers: [orderNumber],
       }).expect(201);
-      const courier = await post(admin, '/admin/couriers', {
-        name: 'Night Rider',
-        phone: '0911111222',
-        vehicle: 'Motorbike',
-        active: true,
-      }).expect(201);
-      await post(admin, '/admin/orders/dispatch', {
+      const asked = await post(admin, '/admin/delivery-requests', {
         orderNumbers: [orderNumber],
-        courierId: courier.body.courier.id,
+        driverId: await createDriver(ctx.db),
+        deliveryDate: addisToday(),
+      }).expect(201);
+      await post(
+        admin,
+        `/admin/delivery-requests/${asked.body.id}/confirm`,
+      ).expect(200);
+      await post(admin, '/admin/orders/hand-over', {
+        orderNumbers: [orderNumber],
       }).expect(201);
       return { orderNumber, admin };
     }
