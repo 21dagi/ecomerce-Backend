@@ -16,6 +16,8 @@ export const CreateCategoryBody = z.object({
   featuredHref: optionalText(300),
   sortOrder: z.number().int().min(0).max(10_000).optional(),
   status: z.enum(['active', 'hidden']).optional(),
+  /** Same limits as the store default in settings. */
+  paymentMinutes: z.number().int().min(30).max(10_080).nullable().optional(),
   attributeIds: z.array(z.uuid()).max(80).optional(),
   requiredOverrides: z
     .record(z.uuid(), z.boolean().nullable())

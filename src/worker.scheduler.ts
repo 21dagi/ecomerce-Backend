@@ -20,6 +20,16 @@ export class WorkerScheduler implements OnModuleInit {
       { every: 60_000 },
       { name: 'reservation.sweep', data: {} },
     );
-    this.logger.log('Scheduled outbox drain and reservation sweep');
+    await this.queue.upsertJobScheduler(
+      'stock-hold.sweep',
+      { every: 15_000 },
+      { name: 'stock-hold.sweep', data: {} },
+    );
+    await this.queue.upsertJobScheduler(
+      'stock-hold.reconcile',
+      { every: 60 * 60_000 },
+      { name: 'stock-hold.reconcile', data: {} },
+    );
+    this.logger.log('Scheduled outbox drain, reservation and hold sweeps');
   }
 }

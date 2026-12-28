@@ -61,19 +61,84 @@ export class OutboxDrainService {
         { orderId, kind: 'order' },
         { jobId: `sms.send-order.placed-${orderId}` },
       );
-      const expiresAt =
-        typeof payload.expiresAt === 'string'
-          ? Date.parse(payload.expiresAt)
-          : Date.now();
-      const delay = Math.max(0, expiresAt - Date.now());
-      await this.queue.add(
-        'reservation.expire',
-        { orderId },
-        { jobId: `reservation.expire-${orderId}`, delay },
-      );
+      if (typeof payload.expiresAt === 'string') {
+        const delay = Math.max(0, Date.parse(payload.expiresAt) - Date.now());
+        await this.queue.add(
+          'reservation.expire',
+          { orderId },
+          { jobId: `reservation.expire-${orderId}`, delay },
+        );
+      }
+      if (payload.paymentTiming !== 'post') {
+        await this.notifyCustomerForOrder(orderId, {
+          kind: 'payment',
+          title: 'Order confirmed, payment pending',
+          page: 'pay',
+        });
+        return;
+      }
+      await this.notifyStaffForOrder(payload, {
+        kind: 'order',
+        title: 'New pay on delivery order',
+      });
       await this.notifyCustomerForOrder(orderId, {
         kind: 'order',
-        title: 'Order received',
+        title: 'Order confirmed, pay when you receive it',
+      });
+      return;
+    }
+    if (topic === 'order.expired' && payload.paymentTiming === 'post') {
+      await this.notifyStaffForOrder(payload, {
+        kind: 'order',
+        title: 'Order cancelled, it was not confirmed in time',
+      });
+      await this.notifyCustomerForOrder(orderId, {
+        kind: 'order',
+        title: 'Order cancelled, we could not confirm it in time',
+        page: 'pay',
+      });
+      return;
+    }
+    if (topic === 'order.expired') {
+      await this.notifyCustomerForOrder(orderId, {
+        kind: 'order',
+        title: 'Order expired, it was not paid in time',
+        page: 'pay',
+      });
+      return;
+    }
+    if (topic === 'payment.proof') {
+      await this.notifyStaffForOrder(payload, {
+        kind: 'payment',
+        title: 'Bank receipt to check',
+        href: '/admin/orders/payments',
+      });
+      return;
+    }
+    if (topic === 'payment.rejected') {
+      await this.notifyCustomerForOrder(orderId, {
+        kind: 'payment',
+        title: 'Bank receipt not accepted, please pay again',
+        page: 'pay',
+      });
+      return;
+    }
+    if (topic === 'payment.late') {
+      await this.notifyStaffForOrder(payload, {
+        kind: 'payment',
+        title: 'Paid after cancellation, refund needed',
+      });
+      await this.notifyCustomerForOrder(orderId, {
+        kind: 'payment',
+        title: 'Payment came after the order was cancelled, we will refund you',
+        page: 'pay',
+      });
+      return;
+    }
+    if (topic === 'payment.duplicate') {
+      await this.notifyStaffForOrder(payload, {
+        kind: 'payment',
+        title: 'Paid twice, refund the second payment',
       });
       return;
     }
@@ -83,20 +148,16 @@ export class OutboxDrainService {
         { orderId, kind: 'payment' },
         { jobId: `sms.send-payment.verified-${orderId}` },
       );
-      const orderNumber =
-        typeof payload.orderNumber === 'string' ? payload.orderNumber : '';
-      await this.notifications.notifyStaff({
-        kind: 'payment',
-        title: 'Payment ready to confirm',
-        body: orderNumber,
-        href: orderNumber ? `/admin/orders/${orderNumber}` : '/admin/orders/payments',
-        entity: 'payment',
-        entityId: typeof payload.paymentId === 'string' ? payload.paymentId : undefined,
-      });
+      // Cash is recorded by staff at handover, so there is nothing to confirm.
+      if (payload.cash !== true) {
+        await this.notifyStaffForOrder(payload, {
+          kind: 'payment',
+          title: 'Payment ready to confirm',
+        });
+      }
       await this.notifyCustomerForOrder(orderId, {
         kind: 'payment',
         title: 'Payment confirmed',
-        orderNumber,
       });
       return;
     }
@@ -121,9 +182,37 @@ export class OutboxDrainService {
     }
   }
 
+  private async notifyStaffForOrder(
+    payload: Record<string, unknown>,
+    input: { kind: 'order' | 'payment'; title: string; href?: string },
+  ) {
+    const text = (key: string) => {
+      const value = payload[key];
+      return typeof value === 'string' ? value : '';
+    };
+    const orderNumber = text('orderNumber');
+    await this.notifications.notifyStaff({
+      kind: input.kind,
+      title: input.title,
+      body: orderNumber,
+      href:
+        input.href ??
+        (orderNumber ? `/admin/orders/${orderNumber}` : '/admin/orders'),
+      entity: input.kind,
+      entityId:
+        (input.kind === 'payment' ? text('paymentId') : text('orderId')) ||
+        undefined,
+    });
+  }
+
   private async notifyCustomerForOrder(
     orderId: string,
-    input: { kind: 'order' | 'payment'; title: string; orderNumber?: string },
+    input: {
+      kind: 'order' | 'payment';
+      title: string;
+      /** `pay` opens the payment step, which also explains expired orders. */
+      page?: 'track' | 'pay';
+    },
   ) {
     if (!orderId) return;
     const [order] = await this.db
@@ -136,12 +225,12 @@ export class OutboxDrainService {
       .where(eq(orders.id, orderId))
       .limit(1);
     if (!order?.customerId) return;
-    const orderNumber = input.orderNumber || order.orderNumber;
+    const query = `?order=${encodeURIComponent(order.orderNumber)}`;
     await this.notifications.notifyCustomer(order.customerId, {
       kind: input.kind,
       title: input.title,
-      body: orderNumber,
-      href: `/market/track?order=${encodeURIComponent(orderNumber)}`,
+      body: order.orderNumber,
+      href: `/market/${input.page === 'pay' ? 'checkout' : 'track'}${query}`,
       entity: 'order',
       entityId: order.id,
     });

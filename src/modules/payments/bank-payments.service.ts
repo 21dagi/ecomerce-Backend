@@ -4,6 +4,8 @@ import { ErrorCode } from '../../common/errors/error-codes.js';
 import { normalizeEtPhone } from '../../common/phone/normalize-et-phone.js';
 import { writeAudit } from '../../common/audit/write-audit.js';
 import { MediaService } from '../media/media.service.js';
+import type { Transaction } from '../../database/database.client.js';
+import type { orders } from '../../database/schema/index.js';
 import type { StaffWriteMeta } from '../orders/orders.types.js';
 import { InventoryService } from '../inventory/inventory.service.js';
 import type {
@@ -11,6 +13,7 @@ import type {
   StartReceiptBody,
   SubmitReferenceBody,
 } from './dto/bank.body.js';
+import { paymentSessionState } from './payment-session.js';
 import { PaymentsRepository } from './payments.repository.js';
 import { PaymentsService } from './payments.service.js';
 
@@ -34,6 +37,7 @@ export class BankPaymentsService {
     await this.assertNoProof(payment.id);
     const media = await this.media.confirmPrivateReceipt(body.mediaId, payment.id);
     await this.payments.transaction(async (tx) => {
+      await this.startReview(tx, order.id, payment.id);
       await this.payments.attachReceipt(tx, payment.id, media.id);
       await this.payments.insertBankReceipt(tx, {
         paymentId: payment.id,
@@ -52,6 +56,7 @@ export class BankPaymentsService {
     const { order, payment } = await this.requireBank(orderNumber, body.phone);
     await this.assertNoProof(payment.id);
     await this.payments.transaction(async (tx) => {
+      await this.startReview(tx, order.id, payment.id);
       await this.payments.insertBankReceipt(tx, {
         paymentId: payment.id,
         orderId: order.id,
@@ -98,10 +103,13 @@ export class BankPaymentsService {
     if (!payment.receiptMediaId && !receipt?.transferReference) {
       throw new AppError(ErrorCode.BAD_REQUEST, HttpStatus.BAD_REQUEST, 'Submit a receipt or transaction ID before approving.');
     }
-    await this.settlement.settleOffline(payment.id, {
+    const settled = await this.settlement.settleOffline(payment.id, {
       gatewayMethod: 'bank_transfer',
       staffUserId: meta.staffUserId,
     });
+    if (!settled) {
+      throw new AppError(ErrorCode.CONFLICT, HttpStatus.CONFLICT, 'This order changed. Refresh and check it again.');
+    }
     await this.payments.transaction(async (tx) => {
       await writeAudit(tx, {
         staffUserId: meta.staffUserId,
@@ -125,11 +133,24 @@ export class BankPaymentsService {
     if (payment.method !== 'BANK_TRANSFER' || payment.status !== 'awaiting_verification') {
       throw new AppError(ErrorCode.CONFLICT, HttpStatus.CONFLICT, 'This receipt cannot be rejected.');
     }
+    const storeMinutes = await this.payments.reservationMinutes();
     await this.payments.transaction(async (tx) => {
-      const reservations = await this.payments.listHeldReservations(tx, payment.orderId);
-      for (const reservation of reservations) {
-        await this.inventory.releaseReservation(tx, reservation);
+      const order = await this.payments.lockOrder(tx, payment.orderId);
+      const current = await this.payments.lockPayment(tx, payment.id);
+      if (order?.stage !== 'new' || current?.status !== 'awaiting_verification') {
+        throw new AppError(ErrorCode.CONFLICT, HttpStatus.CONFLICT, 'This receipt cannot be rejected.');
       }
+      // The clock was paused during the review, so the customer gets a full
+      // payment window to try again. The stock stays held until it ends.
+      const minutes = order.paymentMinutes ?? storeMinutes;
+      const deadline = new Date(Date.now() + minutes * 60_000);
+      await this.payments.setPaymentDeadline(tx, order.id, deadline);
+      await this.inventory.setHoldDeadline(tx, order.id, deadline);
+      await this.payments.insertOutbox(tx, 'payment.rejected', {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        paymentId: payment.id,
+      });
       await this.payments.markBankRejected(tx, payment.id, {
         reason,
         staffUserId: meta.staffUserId,
@@ -150,6 +171,23 @@ export class BankPaymentsService {
       });
     });
     return { rejected: true };
+  }
+
+  /** Proof is in: stop the payment clock until staff have looked at it. */
+  private async startReview(tx: Transaction, orderId: string, paymentId: string) {
+    const order = await this.payments.lockOrder(tx, orderId);
+    const latest = await this.payments.latestPaymentTx(tx, orderId);
+    if (!order || latest?.id !== paymentId) {
+      throw new AppError(ErrorCode.CONFLICT, HttpStatus.CONFLICT, 'This payment changed. Refresh and try again.');
+    }
+    assertProofAllowed(order);
+    await this.payments.markAwaitingVerification(tx, paymentId, orderId);
+    await this.inventory.setHoldDeadline(tx, orderId, null);
+    await this.payments.insertOutbox(tx, 'payment.proof', {
+      orderId,
+      orderNumber: order.orderNumber,
+      paymentId,
+    });
   }
 
   private async assertNoProof(paymentId: string) {
@@ -176,9 +214,7 @@ export class BankPaymentsService {
     if (!payment || payment.method !== 'BANK_TRANSFER') {
       throw new AppError(ErrorCode.BAD_REQUEST, HttpStatus.BAD_REQUEST, 'This order is not a bank transfer.');
     }
-    if (payment.status !== 'awaiting_verification') {
-      throw new AppError(ErrorCode.CONFLICT, HttpStatus.CONFLICT, 'This payment is not waiting for a receipt.');
-    }
+    assertProofAllowed(order);
     return { order, payment };
   }
 
@@ -189,4 +225,14 @@ export class BankPaymentsService {
     }
     return payment;
   }
+}
+
+/** `checking` covers older orders that were waiting before any proof was sent. */
+function assertProofAllowed(order: typeof orders.$inferSelect): void {
+  const state = paymentSessionState(order);
+  if (state === 'payable' || state === 'checking') return;
+  if (state === 'expired') {
+    throw new AppError(ErrorCode.PAYMENT_SESSION_EXPIRED, HttpStatus.CONFLICT, 'The time to pay for this order has ended.');
+  }
+  throw new AppError(ErrorCode.CONFLICT, HttpStatus.CONFLICT, 'This payment is not waiting for a receipt.');
 }

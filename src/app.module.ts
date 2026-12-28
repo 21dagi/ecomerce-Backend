@@ -27,6 +27,7 @@ import { ReviewsModule } from './modules/reviews/reviews.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
+import { StockHoldsModule } from './modules/stock-holds/stock-holds.module.js';
 import { SupportChatModule } from './modules/support-chat/support-chat.module.js';
 import { WarrantyModule } from './modules/warranty/warranty.module.js';
 import { WishlistModule } from './modules/wishlist/wishlist.module.js';
@@ -60,6 +61,7 @@ import { StorageModule } from './storage/storage.module.js';
     CatalogModule,
     SearchModule,
     InventoryModule,
+    StockHoldsModule,
     CartModule,
     DeliveryModule,
     MarketingModule,

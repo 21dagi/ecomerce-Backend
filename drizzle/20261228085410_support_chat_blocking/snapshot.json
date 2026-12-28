@@ -1,0 +1,192 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4d4e1ab8-9294-4779-869d-2dc44348bef4",
+  "prevIds": [
+    "b17436cc-8618-44fe-987c-869cc2c00e2f"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "support_chat_threads",
+        "staff_read_at"
+      ],
+      "writes": [
+        "s|col|public.support_chat_threads.staff_read_at",
+        "n|col|public.support_chat_threads.staff_read_at",
+        "e|col|public.support_chat_threads.staff_read_at"
+      ],
+      "reads": [
+        "n|tbl|public.support_chat_threads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "support_chat_threads",
+        "customer_read_at"
+      ],
+      "writes": [
+        "s|col|public.support_chat_threads.customer_read_at",
+        "n|col|public.support_chat_threads.customer_read_at",
+        "e|col|public.support_chat_threads.customer_read_at"
+      ],
+      "reads": [
+        "n|tbl|public.support_chat_threads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "support_chat_threads",
+        "blocked_at"
+      ],
+      "writes": [
+        "s|col|public.support_chat_threads.blocked_at",
+        "n|col|public.support_chat_threads.blocked_at",
+        "e|col|public.support_chat_threads.blocked_at"
+      ],
+      "reads": [
+        "n|tbl|public.support_chat_threads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "support_chat_threads",
+        "blocked_by"
+      ],
+      "writes": [
+        "s|col|public.support_chat_threads.blocked_by",
+        "n|col|public.support_chat_threads.blocked_by",
+        "e|col|public.support_chat_threads.blocked_by"
+      ],
+      "reads": [
+        "n|tbl|public.support_chat_threads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "support_chat_threads"
+      ],
+      "writes": [
+        "s|fk|public.support_chat_threads.support_chat_threads_blocked_by_staff_users_id_fkey",
+        "n|fk|public.support_chat_threads.support_chat_threads_blocked_by_staff_users_id_fkey",
+        "e|fk|public.support_chat_threads.support_chat_threads_blocked_by_staff_users_id_fkey",
+        "n|con|public.support_chat_threads.support_chat_threads_blocked_by_staff_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.support_chat_threads",
+        "n|sch|public",
+        "n|tbl|public.staff_users",
+        "n|sch|public",
+        "n|col|public.support_chat_threads.blocked_by",
+        "n|col|public.staff_users.id",
+        "e|uniqueness|public.staff_users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "support_chat_threads",
+        "name": "staff_read_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "support_chat_threads",
+        "name": "customer_read_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "support_chat_threads",
+        "name": "blocked_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "support_chat_threads",
+        "name": "blocked_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "support_chat_threads",
+        "name": "support_chat_threads_blocked_by_staff_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "blocked_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

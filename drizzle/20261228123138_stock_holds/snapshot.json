@@ -1,0 +1,451 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d3544a8b-2800-4291-9a40-0c5ac03ff23b",
+  "prevIds": [
+    "4d4e1ab8-9294-4779-869d-2dc44348bef4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stock_reservations",
+        "customer_id"
+      ],
+      "writes": [
+        "s|col|public.stock_reservations.customer_id",
+        "n|col|public.stock_reservations.customer_id",
+        "e|col|public.stock_reservations.customer_id"
+      ],
+      "reads": [
+        "n|tbl|public.stock_reservations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "store_settings",
+        "checkout_hold_minutes"
+      ],
+      "writes": [
+        "s|col|public.store_settings.checkout_hold_minutes",
+        "n|col|public.store_settings.checkout_hold_minutes",
+        "e|col|public.store_settings.checkout_hold_minutes"
+      ],
+      "reads": [
+        "n|tbl|public.store_settings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "store_settings",
+        "max_unpaid_orders"
+      ],
+      "writes": [
+        "s|col|public.store_settings.max_unpaid_orders",
+        "n|col|public.store_settings.max_unpaid_orders",
+        "e|col|public.store_settings.max_unpaid_orders"
+      ],
+      "reads": [
+        "n|tbl|public.store_settings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stock_reservations",
+        "order_id"
+      ],
+      "writes": [
+        "s|colprop|public.stock_reservations.order_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.stock_reservations",
+        "n|sch|public",
+        "n|col|public.stock_reservations.order_id"
+      ],
+      "sqlHash": "1bb7c49ad64c5c99"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stock_reservations",
+        "order_item_id"
+      ],
+      "writes": [
+        "s|colprop|public.stock_reservations.order_item_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.stock_reservations",
+        "n|sch|public",
+        "n|col|public.stock_reservations.order_item_id"
+      ],
+      "sqlHash": "52411bcd76670eb4"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_reservations",
+        "stock_reservations_customer_id_status_index"
+      ],
+      "writes": [
+        "s|idx|public.stock_reservations_customer_id_status_index",
+        "n|idx|public.stock_reservations_customer_id_status_index",
+        "e|idx|public.stock_reservations_customer_id_status_index",
+        "n|rel|public.stock_reservations_customer_id_status_index"
+      ],
+      "reads": [
+        "n|tbl|public.stock_reservations",
+        "n|sch|public",
+        "n|col|public.stock_reservations.customer_id",
+        "n|col|public.stock_reservations.status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_reservations",
+        "stock_reservations_checkout_product_key"
+      ],
+      "writes": [
+        "s|idx|public.stock_reservations_checkout_product_key",
+        "n|idx|public.stock_reservations_checkout_product_key",
+        "e|idx|public.stock_reservations_checkout_product_key",
+        "n|rel|public.stock_reservations_checkout_product_key"
+      ],
+      "reads": [
+        "n|tbl|public.stock_reservations",
+        "n|sch|public",
+        "n|col|public.stock_reservations.customer_id",
+        "n|col|public.stock_reservations.product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stock_reservations",
+        "stock_reservations_checkout_variant_key"
+      ],
+      "writes": [
+        "s|idx|public.stock_reservations_checkout_variant_key",
+        "n|idx|public.stock_reservations_checkout_variant_key",
+        "e|idx|public.stock_reservations_checkout_variant_key",
+        "n|rel|public.stock_reservations_checkout_variant_key"
+      ],
+      "reads": [
+        "n|tbl|public.stock_reservations",
+        "n|sch|public",
+        "n|col|public.stock_reservations.customer_id",
+        "n|col|public.stock_reservations.variant_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_reservations"
+      ],
+      "writes": [
+        "s|fk|public.stock_reservations.stock_reservations_customer_id_customers_id_fkey",
+        "n|fk|public.stock_reservations.stock_reservations_customer_id_customers_id_fkey",
+        "e|fk|public.stock_reservations.stock_reservations_customer_id_customers_id_fkey",
+        "n|con|public.stock_reservations.stock_reservations_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stock_reservations",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.stock_reservations.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_reservations"
+      ],
+      "writes": [
+        "s|ck|public.stock_reservations.stock_reservations_owner_check",
+        "n|ck|public.stock_reservations.stock_reservations_owner_check",
+        "e|ck|public.stock_reservations.stock_reservations_owner_check",
+        "n|con|public.stock_reservations.stock_reservations_owner_check"
+      ],
+      "reads": [
+        "n|tbl|public.stock_reservations",
+        "n|sch|public",
+        "n|col|public.stock_reservations.order_id",
+        "n|col|public.stock_reservations.order_item_id",
+        "n|col|public.stock_reservations.customer_id",
+        "n|col|public.stock_reservations.expires_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "store_settings"
+      ],
+      "writes": [
+        "s|ck|public.store_settings.store_settings_checkout_hold_minutes_check",
+        "n|ck|public.store_settings.store_settings_checkout_hold_minutes_check",
+        "e|ck|public.store_settings.store_settings_checkout_hold_minutes_check",
+        "n|con|public.store_settings.store_settings_checkout_hold_minutes_check"
+      ],
+      "reads": [
+        "n|tbl|public.store_settings",
+        "n|sch|public",
+        "n|col|public.store_settings.checkout_hold_minutes"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "store_settings"
+      ],
+      "writes": [
+        "s|ck|public.store_settings.store_settings_max_unpaid_orders_check",
+        "n|ck|public.store_settings.store_settings_max_unpaid_orders_check",
+        "e|ck|public.store_settings.store_settings_max_unpaid_orders_check",
+        "n|con|public.store_settings.store_settings_max_unpaid_orders_check"
+      ],
+      "reads": [
+        "n|tbl|public.store_settings",
+        "n|sch|public",
+        "n|col|public.store_settings.max_unpaid_orders"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_reservations",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "store_settings",
+        "name": "checkout_hold_minutes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "store_settings",
+        "name": "max_unpaid_orders",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "3",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_reservations",
+        "name": "stock_reservations_customer_id_status_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_reservations",
+        "name": "stock_reservations_checkout_product_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"order_id\" is null and \"variant_id\" is null and \"status\" = 'held'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_reservations",
+        "name": "stock_reservations_checkout_variant_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "variant_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"order_id\" is null and \"variant_id\" is not null and \"status\" = 'held'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_reservations",
+        "name": "stock_reservations_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_reservations",
+        "name": "stock_reservations_owner_check",
+        "value": "(\"order_id\" is not null and \"order_item_id\" is not null) or (\"order_id\" is null and \"order_item_id\" is null and \"customer_id\" is not null and \"expires_at\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "store_settings",
+        "name": "store_settings_checkout_hold_minutes_check",
+        "value": "checkout_hold_minutes > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "store_settings",
+        "name": "store_settings_max_unpaid_orders_check",
+        "value": "max_unpaid_orders > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"stock_reservations\",\"order_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"stock_reservations\",\"order_item_id\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

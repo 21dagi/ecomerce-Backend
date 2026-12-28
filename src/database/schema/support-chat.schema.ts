@@ -14,6 +14,12 @@ export const supportChatThreads = table(
     }),
     displayName: text().notNull().default('Guest'),
     lastMessageAt: timestamptz().notNull().defaultNow(),
+    /** Messages up to here were seen. Later ones count as unread. */
+    staffReadAt: timestamptz(),
+    customerReadAt: timestamptz(),
+    /** Set while the customer may not write to support. */
+    blockedAt: timestamptz(),
+    blockedBy: uuid().references(() => staffUsers.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

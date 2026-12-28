@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { IdentityModule } from '../identity/identity.module.js';
+import { StockHoldsModule } from '../stock-holds/stock-holds.module.js';
 import { CartCache } from './cart.cache.js';
 import { CartController } from './cart.controller.js';
 import { CartOwnerService } from './cart-owner.service.js';
@@ -9,7 +10,7 @@ import { GuestCartCookie } from './guest-cart.cookie.js';
 
 /** Guest Redis carts, signed-in Postgres carts, and merge on login. */
 @Module({
-  imports: [IdentityModule],
+  imports: [IdentityModule, StockHoldsModule],
   controllers: [CartController],
   providers: [
     CartCache,

@@ -18,7 +18,6 @@ import {
   refunds,
   shipmentEvents,
   shipments,
-  stockReservations,
 } from '../../database/schema/index.js';
 
 @Injectable()
@@ -29,8 +28,9 @@ export class OrdersRepository {
     return this.db.transaction(fn);
   }
 
-  listOrders() {
-    return this.db.select().from(orders).orderBy(desc(orders.placedAt));
+  listOrders(limit?: number) {
+    const query = this.db.select().from(orders).orderBy(desc(orders.placedAt));
+    return limit === undefined ? query : query.limit(limit);
   }
 
   listCustomerOrders(customerId: string) {
@@ -163,20 +163,30 @@ export class OrdersRepository {
     return row ?? null;
   }
 
-  heldReservations(tx: Transaction, orderId: string) {
-    return tx
-      .select()
-      .from(stockReservations)
+  /** Ends attempts still open on an order that will not be paid. */
+  async failOpenPayments(tx: Transaction, orderId: string, reason: string) {
+    await tx
+      .update(payments)
+      .set({
+        status: 'failed',
+        failedAt: new Date(),
+        failureReason: reason,
+        updatedAt: new Date(),
+      })
       .where(
         and(
-          eq(stockReservations.orderId, orderId),
-          eq(stockReservations.status, 'held'),
+          eq(payments.orderId, orderId),
+          inArray(payments.status, ['pending', 'awaiting_verification']),
         ),
       );
   }
 
   itemsTx(tx: Transaction, orderId: string) {
-    return tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+    return tx
+      .select()
+      .from(orderItems)
+      .where(eq(orderItems.orderId, orderId))
+      .orderBy(orderItems.productId, orderItems.variantId);
   }
 
   async insertEvent(
@@ -248,10 +258,7 @@ export class OrdersRepository {
     await tx.insert(paymentChecks).values(values);
   }
 
-  async insertShipment(
-    tx: Transaction,
-    values: typeof shipments.$inferInsert,
-  ) {
+  async insertShipment(tx: Transaction, values: typeof shipments.$inferInsert) {
     const [row] = await tx.insert(shipments).values(values).returning();
     return row!;
   }
@@ -297,7 +304,11 @@ export class OrdersRepository {
       .select()
       .from(payments)
       .where(eq(payments.orderId, orderId))
-      .orderBy(desc(payments.createdAt))
+      // The attempt that paid, if any. A later one may have been abandoned.
+      .orderBy(
+        desc(sql`${payments.status} = 'success'`),
+        desc(payments.createdAt),
+      )
       .limit(1);
     return row ?? null;
   }

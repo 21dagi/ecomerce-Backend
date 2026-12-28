@@ -168,6 +168,51 @@ export class InventoryService {
     return this.inventory.releaseReservation(tx, reservation);
   }
 
+  /**
+   * Deducts everything the order still holds. The caller must have locked the
+   * order row, so a payment, a confirm and an expiry cannot use the same hold.
+   */
+  async consumeForOrder(
+    tx: Transaction,
+    order: { id: string; orderNumber: string },
+  ): Promise<void> {
+    for (const hold of await this.inventory.heldForOrder(tx, order.id)) {
+      const taken = await this.inventory.consumeReservation(
+        tx,
+        hold,
+        order.orderNumber,
+        order.id,
+      );
+      if (taken && hold.orderItemId) {
+        await this.inventory.markStockTaken(
+          tx,
+          hold.orderItemId,
+          hold.quantity,
+        );
+      }
+    }
+  }
+
+  /**
+   * Frees everything the order still holds. Same locking rule as
+   * `consumeForOrder`. Returns the products to `announce` after commit.
+   */
+  async releaseForOrder(tx: Transaction, orderId: string): Promise<string[]> {
+    const held = await this.inventory.heldForOrder(tx, orderId);
+    for (const hold of held) {
+      await this.inventory.releaseReservation(tx, hold);
+    }
+    return held.map((hold) => hold.productId);
+  }
+
+  holdDeadline(tx: Transaction, orderId: string) {
+    return this.inventory.holdDeadline(tx, orderId);
+  }
+
+  setHoldDeadline(tx: Transaction, orderId: string, expiresAt: Date | null) {
+    return this.inventory.setHoldDeadline(tx, orderId, expiresAt);
+  }
+
   returnStock(
     tx: Transaction,
     input: {
@@ -188,12 +233,20 @@ export class InventoryService {
     );
   }
 
-  availableQty(
-    tx: Transaction,
-    productId: string,
-    variantId: string | null,
-  ) {
+  availableQty(tx: Transaction, productId: string, variantId: string | null) {
     return this.inventory.availableQty(tx, productId, variantId);
+  }
+
+  /** Stock on sale changed. Call after commit, so the shop cannot cache the old number. */
+  announce(productIds: Iterable<string>) {
+    for (const id of new Set(productIds)) {
+      const event: CatalogChangedEvent = {
+        entity: 'product',
+        id,
+        action: 'updated',
+      };
+      this.events.emit(CATALOG_CHANGED, event);
+    }
   }
 
   emit(locked: LockedStock) {

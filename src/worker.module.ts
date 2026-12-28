@@ -6,12 +6,16 @@ import { ENV } from './config/env.js';
 import type { Env } from './config/env.schema.js';
 import { DatabaseModule } from './database/database.module.js';
 import { LoggingModule } from './logging/logging.module.js';
+import { CatalogCacheModule } from './modules/catalog/catalog-cache.module.js';
 import { InventoryModule } from './modules/inventory/inventory.module.js';
 import { JobsProcessor } from './modules/notifications/jobs.processor.js';
 import { JOBS_QUEUE } from './modules/notifications/jobs.constants.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { OutboxDrainService } from './modules/notifications/outbox.drain.service.js';
+import { PaymentsModule } from './modules/payments/payments.module.js';
+import { StockHoldsModule } from './modules/stock-holds/stock-holds.module.js';
 import { RedisModule } from './redis/redis.module.js';
+import { StorageModule } from './storage/storage.module.js';
 import { WorkerScheduler } from './worker.scheduler.js';
 
 @Module({
@@ -20,9 +24,13 @@ import { WorkerScheduler } from './worker.scheduler.js';
     LoggingModule,
     DatabaseModule,
     RedisModule,
+    StorageModule,
     EventEmitterModule.forRoot(),
+    CatalogCacheModule,
     InventoryModule,
+    StockHoldsModule,
     NotificationsModule,
+    PaymentsModule,
     BullModule.forRootAsync({
       inject: [ENV],
       useFactory: (env: Env) => ({

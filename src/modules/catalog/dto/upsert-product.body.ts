@@ -75,6 +75,7 @@ export const CreateProductBody = z.object({
   stockQty: z.number().int().min(0).optional(),
   lowStockAt: z.number().int().min(0).optional(),
   allowBackorder: z.boolean().optional(),
+  prepayOnly: z.boolean().optional(),
   warrantyMonths: z.number().int().min(0).optional(),
   weightKg: dimensionField,
   lengthCm: dimensionField,

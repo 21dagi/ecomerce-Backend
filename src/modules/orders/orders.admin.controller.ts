@@ -23,6 +23,7 @@ import { NoteBody } from './dto/note.body.js';
 import { OrderNumberParam } from './dto/order-number.param.js';
 import { OrderNumbersBody } from './dto/order-numbers.body.js';
 import { ReasonBody } from './dto/reason.body.js';
+import { timingLabel } from './orders.mapper.js';
 import { OrdersReadService } from './orders-read.service.js';
 import { OrdersService } from './orders.service.js';
 
@@ -59,6 +60,7 @@ export class OrdersAdminController {
       'Delivery ETB',
       'Total ETB',
       'Payment method',
+      'Payment timing',
       'Payment status',
       'Chapa reference',
       'Transaction',
@@ -86,6 +88,7 @@ export class OrdersAdminController {
           order.deliveryFeeEtb,
           order.totalEtb,
           order.paymentMethod,
+          timingLabel(order.paymentTiming),
           order.paymentStatus,
           csvCell(order.payment.reference),
           csvCell(order.txRef),
@@ -143,6 +146,16 @@ export class OrdersAdminController {
     @Req() request: NodeRequest,
   ) {
     return this.orders.deliver(orderNumber, body, metaOf(staff, request));
+  }
+
+  @Post(':orderNumber/collect')
+  @StaffAuth('payments.approve')
+  collect(
+    @Param('orderNumber', { schema: OrderNumberParam }) orderNumber: string,
+    @CurrentStaff() staff: StaffPrincipal,
+    @Req() request: NodeRequest,
+  ) {
+    return this.orders.collect(orderNumber, metaOf(staff, request));
   }
 
   @Post(':orderNumber/not-delivered')

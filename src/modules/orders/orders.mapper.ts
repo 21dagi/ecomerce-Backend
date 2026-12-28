@@ -1,5 +1,9 @@
 import { moneyNumber, toMoney } from '../../common/money/etb.js';
-import { isChapaGatewayMethod } from '../payments/gateway-method.js';
+import {
+  confirmDeadline,
+  paymentDeadline,
+  paymentSessionState,
+} from '../payments/payment-session.js';
 import type {
   chapaTransactions,
   orderEvents,
@@ -93,12 +97,16 @@ export function mapOrder(input: {
       payment_method:
         snapshot?.paymentMethod ??
         payment?.gatewayMethod ??
-        (isChapaGatewayMethod(order.paymentMethod)
-          ? 'test'
-          : order.paymentMethod.toLowerCase()),
+        order.paymentMethod.toLowerCase(),
     },
     paymentStatus: order.paymentStatus,
     paymentMethod: order.paymentMethod,
+    paymentTiming: order.paymentTiming,
+    paymentState: paymentSessionState(order),
+    ...paymentDeadline(order),
+    ...confirmDeadline(order),
+    cashCollectedAt: order.codCollectedAt?.toISOString() ?? null,
+    cancelReason: order.cancelReason ?? '',
     paymentId: payment?.id ?? null,
     stage: order.stage,
     shipment: input.shipment
@@ -131,6 +139,10 @@ export function mapOrder(input: {
         detail: event.detail ?? '',
       })),
   };
+}
+
+export function timingLabel(timing: 'pre' | 'post'): string {
+  return timing === 'post' ? 'On delivery' : 'Before delivery';
 }
 
 export function currentShipment(rows: ShipmentRow[]): ShipmentRow | null {

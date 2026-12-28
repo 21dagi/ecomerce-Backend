@@ -4,15 +4,18 @@ import { ErrorCode } from '../../common/errors/error-codes.js';
 import { compareMoney } from '../../common/money/etb.js';
 import { normalizeEtPhone } from '../../common/phone/normalize-et-phone.js';
 import type { Transaction } from '../../database/database.client.js';
+import type { orders } from '../../database/schema/index.js';
 import { InventoryService } from '../inventory/inventory.service.js';
 import { chapaAmount } from '../payments/chapa-amount.js';
 import { isChapaGatewayMethod } from '../payments/gateway-method.js';
+import { PaymentsService } from '../payments/payments.service.js';
 import { RefundsService } from '../payments/refunds.service.js';
 import type { DeliverBody } from './dto/deliver.body.js';
 import type { DispatchBody } from './dto/dispatch.body.js';
 import type { EditDeliveryBody } from './dto/edit-delivery.body.js';
 import {
   canCancel,
+  canCollectCash,
   canConfirm,
   canDeliver,
   canDispatch,
@@ -24,6 +27,8 @@ import { OrdersReadService } from './orders-read.service.js';
 import { OrdersRepository } from './orders.repository.js';
 import type { StaffWriteMeta } from './orders.types.js';
 
+type LockedOrder = typeof orders.$inferSelect;
+
 @Injectable()
 export class OrdersService {
   constructor(
@@ -31,6 +36,7 @@ export class OrdersService {
     private readonly reads: OrdersReadService,
     private readonly inventory: InventoryService,
     private readonly refunds: RefundsService,
+    private readonly payments: PaymentsService,
   ) {}
 
   async confirm(orderNumber: string, meta: StaffWriteMeta) {
@@ -40,12 +46,15 @@ export class OrdersService {
         !canConfirm({
           stage: order.stage,
           paymentStatus: order.paymentStatus,
-          paymentMethod: order.paymentMethod,
+          paymentTiming: order.paymentTiming,
         })
       ) {
         throw stageError('This order cannot be confirmed.');
       }
-      if (isChapaGatewayMethod(order.paymentMethod)) {
+      if (order.paymentTiming === 'post') {
+        // Staff accept to deliver before payment, so the units leave stock now.
+        await this.inventory.consumeForOrder(tx, order);
+      } else if (isChapaGatewayMethod(order.paymentMethod)) {
         await this.runConfirmChecks(tx, order, meta);
       }
       await this.orders.updateOrder(tx, order.id, {
@@ -55,7 +64,10 @@ export class OrdersService {
       await this.orders.insertEvent(tx, {
         orderId: order.id,
         type: 'confirmed',
-        detail: 'Payment confirmed',
+        detail:
+          order.paymentStatus === 'success'
+            ? 'Payment confirmed'
+            : 'Order accepted, payment on delivery',
         staffUserId: meta.staffUserId,
       });
       await this.orders.insertAudit(tx, {
@@ -193,7 +205,7 @@ export class OrdersService {
   }
 
   async deliver(orderNumber: string, body: DeliverBody, meta: StaffWriteMeta) {
-    await this.orders.transaction(async (tx) => {
+    const paymentId = await this.orders.transaction(async (tx) => {
       const order = await this.requireLocked(tx, orderNumber);
       if (!canDeliver(order.stage, order.fulfillmentType)) {
         throw stageError('This order cannot be marked delivered.');
@@ -217,12 +229,6 @@ export class OrdersService {
       await this.orders.updateOrder(tx, order.id, {
         stage: 'delivered',
         deliveredAt: new Date(),
-        ...(order.paymentMethod === 'COD' && body.cashCollected !== false
-          ? {
-              codCollectedAt: new Date(),
-              codCollectedBy: meta.staffUserId,
-            }
-          : {}),
       });
       await this.orders.insertEvent(tx, {
         orderId: order.id,
@@ -239,8 +245,55 @@ export class OrdersService {
         after: { stage: 'delivered' },
         ip: meta.ip,
       });
+      if (order.paymentTiming !== 'post' || body.cashCollected === false) {
+        return null;
+      }
+      return this.recordCash(tx, order, meta);
     });
+    if (paymentId) this.payments.announceSettled(paymentId);
     return this.reads.getAdmin(orderNumber);
+  }
+
+  /** Records cash that was not collected, or not recorded, at handover. */
+  async collect(orderNumber: string, meta: StaffWriteMeta) {
+    const paymentId = await this.orders.transaction(async (tx) => {
+      const order = await this.requireLocked(tx, orderNumber);
+      if (!canCollectCash(order)) {
+        throw stageError('There is no cash to record for this order.');
+      }
+      return this.recordCash(tx, order, meta);
+    });
+    if (paymentId) this.payments.announceSettled(paymentId);
+    return this.reads.getAdmin(orderNumber);
+  }
+
+  private async recordCash(
+    tx: Transaction,
+    order: LockedOrder,
+    meta: StaffWriteMeta,
+  ): Promise<string | null> {
+    if (!order.codCollectedAt) {
+      await this.orders.updateOrder(tx, order.id, {
+        codCollectedAt: new Date(),
+        codCollectedBy: meta.staffUserId,
+      });
+    }
+    const paymentId = await this.payments.settleCash(
+      tx,
+      order,
+      meta.staffUserId,
+    );
+    if (!paymentId) return null;
+    await this.orders.insertAudit(tx, {
+      staffUserId: meta.staffUserId,
+      action: 'order.collect',
+      entity: 'order',
+      entityId: order.id,
+      before: { paymentStatus: order.paymentStatus },
+      after: { paymentStatus: 'success', amountEtb: order.totalEtb },
+      ip: meta.ip,
+    });
+    return paymentId;
   }
 
   async notDelivered(
@@ -300,39 +353,41 @@ export class OrdersService {
   }
 
   async cancel(orderNumber: string, reason: string, meta: StaffWriteMeta) {
-    await this.orders.transaction(async (tx) => {
+    const freed = await this.orders.transaction(async (tx) => {
       const order = await this.requireLocked(tx, orderNumber);
       if (!canCancel(order.stage)) {
         throw stageError('This order cannot be cancelled.');
       }
-      if (order.paymentStatus === 'success') {
-        const items = await this.orders.itemsTx(tx, order.id);
-        for (const item of items) {
-          if (item.stockTaken <= 0) continue;
-          await this.inventory.returnStock(
-            tx,
-            {
-              productId: item.productId,
-              variantId: item.variantId,
-              quantity: item.stockTaken,
-            },
-            order.orderNumber,
-            order.id,
-            meta.staffUserId,
-          );
-        }
-        await this.orders.clearStockTaken(tx, order.id);
+      // Units already taken and units still held are separate facts from
+      // payment: a pay on delivery order can be deducted and still unpaid.
+      const items = await this.orders.itemsTx(tx, order.id);
+      for (const item of items) {
+        if (item.stockTaken <= 0) continue;
+        await this.inventory.returnStock(
+          tx,
+          {
+            productId: item.productId,
+            variantId: item.variantId,
+            quantity: item.stockTaken,
+          },
+          order.orderNumber,
+          order.id,
+          meta.staffUserId,
+        );
+      }
+      await this.orders.clearStockTaken(tx, order.id);
+      const released = await this.inventory.releaseForOrder(tx, order.id);
+      const paid = order.paymentStatus === 'success';
+      if (paid) {
         await this.refunds.requestFullOnCancel(tx, orderNumber, reason, meta);
       } else {
-        const held = await this.orders.heldReservations(tx, order.id);
-        for (const reservation of held) {
-          await this.inventory.releaseReservation(tx, reservation);
-        }
+        await this.orders.failOpenPayments(tx, order.id, 'Order cancelled');
       }
       await this.orders.updateOrder(tx, order.id, {
         stage: 'cancelled',
         cancelledAt: new Date(),
         cancelReason: reason,
+        ...(paid ? {} : { paymentStatus: 'failed' as const }),
       });
       await this.orders.insertEvent(tx, {
         orderId: order.id,
@@ -349,7 +404,9 @@ export class OrdersService {
         after: { stage: 'cancelled' },
         ip: meta.ip,
       });
+      return [...released, ...items.map((item) => item.productId)];
     });
+    this.inventory.announce(freed);
     return this.reads.getAdmin(orderNumber);
   }
 

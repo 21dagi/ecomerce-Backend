@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2425324c-0cf2-4462-a75f-9e7d8b89167e",
+  "prevIds": [
+    "d3544a8b-2800-4291-9a40-0c5ac03ff23b"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "store_settings",
+        "checkout_hold_minutes"
+      ],
+      "writes": [
+        "s|colprop|public.store_settings.checkout_hold_minutes.default"
+      ],
+      "reads": [
+        "n|tbl|public.store_settings",
+        "n|sch|public",
+        "n|col|public.store_settings.checkout_hold_minutes"
+      ],
+      "sqlHash": "c3ee4e2557905d8a"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"store_settings\",\"checkout_hold_minutes\"]",
+      "set": {
+        "default": "15"
+      }
+    }
+  ]
+}

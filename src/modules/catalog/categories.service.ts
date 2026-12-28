@@ -48,6 +48,7 @@ export type AdminCategory = {
   status: 'active' | 'hidden';
   attributeIds: string[];
   requiredOverrides: Record<string, boolean | null>;
+  paymentMinutes: number | null;
   productCount: number;
   updatedAt: string;
 };
@@ -106,13 +107,17 @@ export class CategoriesService {
     private readonly events: EventEmitter2,
   ) {}
 
-  async listAdmin(): Promise<{ items: AdminCategory[] }> {
+  async listAdmin(): Promise<{
+    items: AdminCategory[];
+    storePaymentMinutes: number;
+  }> {
     const rows = await this.categories.listAdmin();
     const images = await this.categories.featuredImageMap(
       rows.map((row) => row.id),
     );
     return {
       items: rows.map((row) => toAdminCategory(row, images.get(row.id))),
+      storePaymentMinutes: await this.categories.storePaymentMinutes(),
     };
   }
 
@@ -236,6 +241,7 @@ export class CategoriesService {
           featuredTitle: emptyToNull(body.featuredTitle),
           featuredHref: emptyToNull(body.featuredHref),
           status: body.status ?? 'active',
+          paymentMinutes: body.paymentMinutes ?? null,
           sortOrder: body.sortOrder ?? (await this.categories.nextSortOrder()),
         },
         attributeIds,
@@ -310,6 +316,10 @@ export class CategoriesService {
               : emptyToNull(body.featuredHref),
           sortOrder: body.sortOrder ?? current.sortOrder,
           status: body.status ?? current.status,
+          paymentMinutes:
+            body.paymentMinutes === undefined
+              ? current.paymentMinutes
+              : body.paymentMinutes,
         },
         attributeIds,
         meta,
@@ -489,6 +499,7 @@ function toAdminCategory(
     status: row.status,
     attributeIds: row.attributeIds,
     requiredOverrides: row.requiredOverrides,
+    paymentMinutes: row.paymentMinutes,
     productCount: row.productCount,
     updatedAt: row.updatedAt.toISOString(),
   };

@@ -101,6 +101,8 @@ export const categories = table(
     featuredHref: text(),
     status: termStatus().notNull().default('active'),
     sortOrder: integer().notNull().default(0),
+    /** Time to finish an order. Null uses the parent category, then the store. */
+    paymentMinutes: integer(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -108,6 +110,7 @@ export const categories = table(
     index().on(t.parentId),
     index().on(t.status, t.sortOrder),
     check('categories_not_own_parent', sql`${t.parentId} <> ${t.id}`),
+    check('categories_payment_minutes_check', sql`${t.paymentMinutes} > 0`),
   ],
 );
 
@@ -227,6 +230,8 @@ export const products = table(
     reservedQty: integer().notNull().default(0),
     lowStockAt: integer().notNull().default(3),
     allowBackorder: boolean().notNull().default(false),
+    /** True: checkout refuses pay on delivery for any order with this product. */
+    prepayOnly: boolean().notNull().default(false),
     warrantyMonths: integer().notNull().default(0),
     weightKg: numeric({ precision: 8, scale: 3, mode: 'string' }),
     lengthCm: numeric({ precision: 8, scale: 2, mode: 'string' }),

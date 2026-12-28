@@ -1,5 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { heroAds, notifications, storeSettings } from '../../src/database/schema/index.js';
+import {
+  heroAds,
+  notifications,
+  storeSettings,
+} from '../../src/database/schema/index.js';
 import { createTestApp, type TestAppContext } from './create-test-app.js';
 import {
   createStaffUser,
@@ -100,7 +104,10 @@ describe('Phase 6 store APIs (e2e)', () => {
     await ctx.http.get('/admin/settings').set('Cookie', cookie).expect(200);
     await ctx.http.get('/admin/ads').set('Cookie', cookie).expect(200);
     await ctx.http.get('/admin/discounts').set('Cookie', cookie).expect(200);
-    await ctx.http.get('/admin/reports/sales').set('Cookie', cookie).expect(200);
+    await ctx.http
+      .get('/admin/reports/overview')
+      .set('Cookie', cookie)
+      .expect(200);
     await ctx.http.get('/admin/activity').set('Cookie', cookie).expect(200);
 
     const csv = await ctx.http
@@ -168,8 +175,16 @@ describe('Phase 6 store APIs (e2e)', () => {
       .get('/admin/notifications')
       .set('Cookie', staffSession)
       .expect(200);
-    expect(staffList.body.items.some((item: { title: string }) => item.title === 'Payment ready to confirm')).toBe(true);
-    expect(staffList.body.items.some((item: { title: string }) => item.title === 'Order received')).toBe(false);
+    expect(
+      staffList.body.items.some(
+        (item: { title: string }) => item.title === 'Payment ready to confirm',
+      ),
+    ).toBe(true);
+    expect(
+      staffList.body.items.some(
+        (item: { title: string }) => item.title === 'Order received',
+      ),
+    ).toBe(false);
 
     const marked = await ctx.http
       .post(`/me/notifications/${customerList.body.items[0].id}/read`)

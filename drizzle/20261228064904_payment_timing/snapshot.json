@@ -1,0 +1,161 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b71a79dc-1841-4dd0-939f-d92fdba89e73",
+  "prevIds": [
+    "ea90e63f-822b-419c-a92c-deabab33d6d6"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "payment_timing"
+      ],
+      "writes": [
+        "s|enum|public.payment_timing",
+        "n|enum|public.payment_timing",
+        "e|enum|public.payment_timing",
+        "n|type|public.payment_timing"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "prepay_only"
+      ],
+      "writes": [
+        "s|col|public.products.prepay_only",
+        "n|col|public.products.prepay_only",
+        "e|col|public.products.prepay_only"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "payment_timing"
+      ],
+      "writes": [
+        "s|col|public.orders.payment_timing",
+        "n|col|public.orders.payment_timing",
+        "e|col|public.orders.payment_timing"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|enum|public.payment_timing"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stock_reservations",
+        "expires_at"
+      ],
+      "writes": [
+        "s|colprop|public.stock_reservations.expires_at.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.stock_reservations",
+        "n|sch|public",
+        "n|col|public.stock_reservations.expires_at"
+      ],
+      "sqlHash": "7191c4b912e60e07"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "store_settings",
+        "reservation_minutes"
+      ],
+      "writes": [
+        "s|colprop|public.store_settings.reservation_minutes.default"
+      ],
+      "reads": [
+        "n|tbl|public.store_settings",
+        "n|sch|public",
+        "n|col|public.store_settings.reservation_minutes"
+      ],
+      "sqlHash": "6935ab6d0e09b2dc"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payment_timing",
+        "values": [
+          "pre",
+          "post"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "prepay_only",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "payment_timing",
+        "type": "payment_timing",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pre'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"stock_reservations\",\"expires_at\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"store_settings\",\"reservation_minutes\"]",
+      "set": {
+        "default": "360"
+      }
+    }
+  ]
+}

@@ -8,7 +8,9 @@ import {
   dailyCategorySalesRollups,
   mediaFiles,
   products,
+  storeSettings,
 } from '../../database/schema/index.js';
+import { DEFAULT_RESERVATION_MINUTES } from '../payments/payment-session.js';
 import { recordCatalogWrite, type CatalogWriteMeta } from './catalog-write.js';
 
 export type CategoryRow = typeof categories.$inferSelect;
@@ -36,6 +38,14 @@ export class CategoriesRepository {
       attributeIds: attributes.get(row.id)?.attributeIds ?? [],
       requiredOverrides: attributes.get(row.id)?.requiredOverrides ?? {},
     }));
+  }
+
+  async storePaymentMinutes(): Promise<number> {
+    const [row] = await this.db
+      .select({ minutes: storeSettings.reservationMinutes })
+      .from(storeSettings)
+      .limit(1);
+    return row?.minutes ?? DEFAULT_RESERVATION_MINUTES;
   }
 
   async listPublic() {
@@ -339,6 +349,7 @@ function categorySnapshot(
     slug: row.slug,
     parentId: row.parentId,
     status: row.status,
+    paymentMinutes: row.paymentMinutes,
     attributeIds,
   };
 }

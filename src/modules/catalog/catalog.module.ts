@@ -9,8 +9,7 @@ import { BrandsAdminController } from './brands.admin.controller.js';
 import { BrandsRepository } from './brands.repository.js';
 import { BrandsService } from './brands.service.js';
 import { CatalogBindService } from './catalog-bind.service.js';
-import { CatalogCache } from './catalog.cache.js';
-import { CatalogListeners } from './catalog.listeners.js';
+import { CatalogCacheModule } from './catalog-cache.module.js';
 import { CatalogPublicController } from './catalog.public.controller.js';
 import { HotDealsPublicController } from './hot-deals.public.controller.js';
 import { HotDealsRepository } from './hot-deals.repository.js';
@@ -28,7 +27,7 @@ import { ProductsService } from './products.service.js';
 
 /** Brands, categories, attributes, products, variants and catalog cache invalidation. */
 @Module({
-  imports: [MediaModule, InventoryModule, SearchModule],
+  imports: [CatalogCacheModule, MediaModule, InventoryModule, SearchModule],
   controllers: [
     CatalogPublicController,
     HotDealsPublicController,
@@ -39,8 +38,6 @@ import { ProductsService } from './products.service.js';
     ProductsAdminController,
   ],
   providers: [
-    CatalogCache,
-    CatalogListeners,
     BrandsRepository,
     BrandsService,
     CategoriesRepository,

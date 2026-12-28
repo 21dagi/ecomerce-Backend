@@ -40,7 +40,7 @@ export class SmsService {
     const template =
       kind === 'order_placed'
         ? (settings?.orderSms ??
-          'Gibe: order {order} received. We will confirm your Chapa payment shortly.')
+          'Gibe: order {order} received. {payment}')
         : kind === 'payment_confirmed'
           ? (settings?.paymentSms ??
             'Gibe: payment for order {order} is confirmed. Thank you.')
@@ -62,6 +62,7 @@ export class SmsService {
 
     const body = template
       .replaceAll('{order}', order.orderNumber)
+      .replaceAll('{payment}', paymentLine(order))
       .replaceAll('{courier}', courier)
       .replaceAll('{phone}', courierPhone);
     const provider = this.env.SMS_PROVIDER ?? settings?.smsProvider ?? 'log';
@@ -80,4 +81,32 @@ export class SmsService {
       error: this.env.SMS_API_KEY ? null : 'SMS_API_KEY is not set',
     });
   }
+}
+
+/** The `{payment}` part of the order text: what the customer has to do next. */
+export function paymentLine(
+  order: Pick<
+    typeof orders.$inferSelect,
+    'paymentTiming' | 'paymentStatus' | 'reservationExpiresAt'
+  >,
+  now = Date.now(),
+): string {
+  if (order.paymentStatus === 'success') return 'Your payment is received.';
+  if (order.paymentTiming === 'post') return 'Pay when you receive it.';
+  if (order.paymentStatus === 'awaiting_verification') {
+    return 'We are checking your payment.';
+  }
+  const minutes = Math.floor(
+    ((order.reservationExpiresAt?.getTime() ?? 0) - now) / 60_000,
+  );
+  if (minutes <= 0) return 'Open your order to see its payment status.';
+  // The text goes out seconds after checkout, so 5 h 59 min reads as 6 hours.
+  const hours = Math.round(minutes / 60);
+  const left =
+    minutes >= 90
+      ? `${hours} hours`
+      : minutes >= 55
+        ? '1 hour'
+        : `${minutes} minutes`;
+  return `Pay within ${left} to keep your items.`;
 }

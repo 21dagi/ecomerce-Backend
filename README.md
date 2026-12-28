@@ -16,7 +16,7 @@ The specs are in [`../docs/`](../docs/README.md). The build plan is in [`../docs
 cp .env.example .env          # dev defaults that match docker-compose.yml
 docker compose up -d          # Postgres, Redis, MinIO (+ one-shot bucket setup)
 pnpm install
-pnpm db:migrate               # create the 93 tables
+pnpm db:migrate               # create the 96 tables
 SEED_SUPER_ADMIN_EMAIL=you@example.com SEED_SUPER_ADMIN_PASSWORD='your own, 12+ chars' pnpm db:seed
 pnpm start:dev                # http://localhost:4000
 curl localhost:4000/health/ready
@@ -65,7 +65,7 @@ The official `minio/minio` image was withdrawn in 2025. `pgsty/minio` is a commu
 
 ## Database
 
-The schema follows [`../docs/db/`](../docs/db/README.md): 93 tables and 32 enums in `src/database/schema/`, one file per docs chapter. Generated SQL lives in `drizzle/` and is committed.
+The schema follows [`../docs/db/`](../docs/db/README.md): 96 tables and 32 enums in `src/database/schema/`, one file per docs chapter. Generated SQL lives in `drizzle/` and is committed.
 
 To change the schema, edit `src/database/schema/*.schema.ts`, run `pnpm db:generate`, read the new `drizzle/*/migration.sql`, then `pnpm db:migrate`. Never use `drizzle-kit push`.
 

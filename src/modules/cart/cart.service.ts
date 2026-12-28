@@ -4,6 +4,8 @@ import type { NodeRequest, NodeResponse } from '@nestjs/platform-node';
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-codes.js';
 import { addMoney, toMoney } from '../../common/money/etb.js';
+import { stockKey } from '../stock-holds/stock-hold.rules.js';
+import { StockHoldService } from '../stock-holds/stock-hold.service.js';
 import { CartCache } from './cart.cache.js';
 import { CartOwnerService } from './cart-owner.service.js';
 import { CartRepository } from './cart.repository.js';
@@ -13,12 +15,18 @@ import type {
   PricedCartLine,
   SellableOffer,
   StoredCartLine,
+  UnavailableCartLine,
 } from './cart.types.js';
 import type { AddCartItemBody } from './dto/add-cart-item.body.js';
 import type { PatchCartItemBody } from './dto/patch-cart-item.body.js';
 import { GuestCartCookie } from './guest-cart.cookie.js';
 
-const EMPTY_CART: PricedCart = { items: [], subtotalEtb: '0.00' };
+const EMPTY_CART: PricedCart = {
+  items: [],
+  unavailable: [],
+  subtotalEtb: '0.00',
+  paymentMinutes: null,
+};
 
 @Injectable()
 export class CartService {
@@ -27,12 +35,10 @@ export class CartService {
     private readonly carts: CartRepository,
     private readonly cache: CartCache,
     private readonly guestCookies: GuestCartCookie,
+    private readonly holds: StockHoldService,
   ) {}
 
-  async get(
-    request: NodeRequest,
-    response: NodeResponse,
-  ): Promise<PricedCart> {
+  async get(request: NodeRequest, response: NodeResponse): Promise<PricedCart> {
     const owner = await this.owners.resolve(request, response, {
       createGuest: false,
     });
@@ -46,7 +52,11 @@ export class CartService {
     body: AddCartItemBody,
   ): Promise<PricedCart> {
     const owner = await this.requireOwner(request, response);
-    const offer = await this.requireOffer(body.productId, body.variantId ?? null);
+    const offer = await this.requireOffer(
+      owner,
+      body.productId,
+      body.variantId ?? null,
+    );
     const lines = await this.loadLines(owner);
     const existing = lines.find(
       (line) =>
@@ -65,7 +75,7 @@ export class CartService {
         quantity: nextQty,
       });
     }
-    return this.priceOwner(owner, true);
+    return this.priceOwner(owner);
   }
 
   async patch(
@@ -75,7 +85,9 @@ export class CartService {
     body: PatchCartItemBody,
   ): Promise<PricedCart> {
     const owner = await this.requireOwner(request, response);
-    const line = (await this.loadLines(owner)).find((item) => item.id === lineId);
+    const line = (await this.loadLines(owner)).find(
+      (item) => item.id === lineId,
+    );
     if (!line) {
       throw new AppError(
         ErrorCode.NOT_FOUND,
@@ -85,12 +97,16 @@ export class CartService {
     }
     if (body.quantity === 0) {
       await this.deleteLine(owner, lineId);
-      return this.priceOwner(owner, true);
+      return this.priceOwner(owner);
     }
-    const offer = await this.requireOffer(line.productId, line.variantId);
+    const offer = await this.requireOffer(
+      owner,
+      line.productId,
+      line.variantId,
+    );
     this.assertStock(offer, body.quantity);
     await this.writeQuantity(owner, lineId, body.quantity);
-    return this.priceOwner(owner, true);
+    return this.priceOwner(owner);
   }
 
   async remove(
@@ -100,7 +116,7 @@ export class CartService {
   ): Promise<PricedCart> {
     const owner = await this.requireOwner(request, response);
     await this.deleteLine(owner, lineId);
-    return this.priceOwner(owner, true);
+    return this.priceOwner(owner);
   }
 
   async clear(
@@ -114,7 +130,7 @@ export class CartService {
     if (owner.kind === 'customer') {
       const cart = await this.carts.findCustomerCart(owner.customerId);
       if (cart) await this.carts.clearCustomerCart(cart.id);
-      await this.cache.invalidateCustomer(owner.customerId);
+      await this.holds.trimToCart(owner.customerId);
     } else {
       await this.cache.setGuest(owner.tokenHash, {
         guestId: owner.guestId,
@@ -136,13 +152,12 @@ export class CartService {
   }
 
   async pricedForOwner(owner: CartOwner): Promise<PricedCart> {
-    return this.priceOwner(owner, true);
+    return this.priceOwner(owner);
   }
 
   async clearCustomer(customerId: string): Promise<void> {
     const cart = await this.carts.findCustomerCart(customerId);
     if (cart) await this.carts.clearCustomerCart(cart.id);
-    await this.cache.invalidateCustomer(customerId);
   }
 
   async clearOwner(owner: CartOwner): Promise<void> {
@@ -154,6 +169,10 @@ export class CartService {
       guestId: owner.guestId,
       items: [],
     });
+  }
+
+  paymentMinutes(productIds: string[]): Promise<number> {
+    return this.holds.paymentMinutes(productIds);
   }
 
   findOffer(productId: string, variantId: string | null) {
@@ -218,7 +237,6 @@ export class CartService {
         });
       }
     }
-    await this.cache.invalidateCustomer(customerId);
   }
 
   private async requireOwner(
@@ -239,6 +257,7 @@ export class CartService {
   }
 
   private async requireOffer(
+    owner: CartOwner,
     productId: string,
     variantId: string | null,
   ): Promise<SellableOffer> {
@@ -257,10 +276,19 @@ export class CartService {
         'That product is not available.',
       );
     }
-    if (!found.offer.allowBackorder && found.offer.availableQty < 1) {
-      throw stockUnavailable(found.offer.availableQty);
+    const own = await this.ownUnits(owner);
+    const offer = withOwnUnits(found.offer, own);
+    if (!offer.allowBackorder && offer.availableQty < 1) {
+      throw stockUnavailable(offer.availableQty);
     }
-    return found.offer;
+    return offer;
+  }
+
+  /** Units this buyer already holds at checkout are not taken from them. */
+  private async ownUnits(owner: CartOwner): Promise<Map<string, number>> {
+    return owner.kind === 'customer'
+      ? this.holds.heldByCustomer(owner.customerId)
+      : new Map();
   }
 
   private cappedQuantity(offer: SellableOffer, quantity: number): number {
@@ -292,7 +320,6 @@ export class CartService {
         variantId: line.variantId,
         quantity: line.quantity,
       });
-      await this.cache.invalidateCustomer(owner.customerId);
       return;
     }
     const record = (await this.cache.getGuest(owner.tokenHash)) ?? {
@@ -310,7 +337,7 @@ export class CartService {
   ) {
     if (owner.kind === 'customer') {
       await this.carts.updateCustomerLine(lineId, quantity);
-      await this.cache.invalidateCustomer(owner.customerId);
+      await this.holds.trimToCart(owner.customerId);
       return;
     }
     const record = await this.cache.getGuest(owner.tokenHash);
@@ -325,7 +352,7 @@ export class CartService {
     if (owner.kind === 'customer') {
       const cart = await this.carts.findCustomerCart(owner.customerId);
       if (cart) await this.carts.deleteCustomerLine(cart.id, lineId);
-      await this.cache.invalidateCustomer(owner.customerId);
+      await this.holds.trimToCart(owner.customerId);
       return;
     }
     const record = await this.cache.getGuest(owner.tokenHash);
@@ -334,25 +361,52 @@ export class CartService {
     await this.cache.setGuest(owner.tokenHash, record);
   }
 
-  private async priceOwner(
-    owner: CartOwner,
-    skipCache = false,
-  ): Promise<PricedCart> {
-    if (owner.kind === 'customer' && !skipCache) {
-      const cached = await this.cache.getCustomerPriced(owner.customerId);
-      if (cached) return cached;
-    }
+  private async describeMissing(
+    lines: StoredCartLine[],
+    offers: Map<string, SellableOffer>,
+  ): Promise<UnavailableCartLine[]> {
+    const products = await this.carts.describeProducts(
+      lines.map((line) => line.productId),
+    );
+    return lines.flatMap((line) => {
+      const product = products.find((item) => item.id === line.productId);
+      if (!product) return [];
+      return [
+        {
+          id: line.id,
+          productId: line.productId,
+          variantId: line.variantId,
+          quantity: line.quantity,
+          name: product.name,
+          slug: product.slug,
+          image: product.image,
+          gone: !offers.has(line.id),
+        },
+      ];
+    });
+  }
+
+  private async priceOwner(owner: CartOwner): Promise<PricedCart> {
     const lines = await this.loadLines(owner);
     const offers = await this.carts.findOffers(lines);
+    const own = await this.ownUnits(owner);
     const items: PricedCartLine[] = [];
+    const missing: StoredCartLine[] = [];
     let subtotalEtb = '0.00';
     for (const line of lines) {
-      const offer = offers.get(line.id);
-      if (!offer) continue;
+      const found = offers.get(line.id);
+      if (!found) {
+        missing.push(line);
+        continue;
+      }
+      const offer = withOwnUnits(found, own);
       const quantity = offer.allowBackorder
         ? line.quantity
         : Math.min(line.quantity, Math.max(offer.availableQty, 0));
-      if (quantity < 1) continue;
+      if (quantity < 1) {
+        missing.push(line);
+        continue;
+      }
       const lineTotalEtb = mulMoney(offer.unitPriceEtb, quantity);
       items.push({
         id: line.id,
@@ -367,15 +421,29 @@ export class CartService {
         brand: offer.brand,
         sku: offer.sku,
         image: offer.image,
+        prepayOnly: offer.prepayOnly,
       });
       subtotalEtb = addMoney(subtotalEtb, lineTotalEtb);
     }
-    const priced = { items, subtotalEtb: toMoney(subtotalEtb) };
-    if (owner.kind === 'customer') {
-      await this.cache.setCustomerPriced(owner.customerId, priced);
-    }
-    return priced;
+    return {
+      items,
+      unavailable: await this.describeMissing(missing, offers),
+      subtotalEtb: toMoney(subtotalEtb),
+      paymentMinutes: items.length
+        ? await this.paymentMinutes(items.map((item) => item.productId))
+        : null,
+    };
   }
+}
+
+function withOwnUnits(
+  offer: SellableOffer,
+  own: Map<string, number>,
+): SellableOffer {
+  const held = own.get(stockKey(offer)) ?? 0;
+  return held > 0
+    ? { ...offer, availableQty: offer.availableQty + held }
+    : offer;
 }
 
 function stockUnavailable(available: number): AppError {

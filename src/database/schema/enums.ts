@@ -92,6 +92,9 @@ export const paymentMethod = pgEnum('payment_method', [
   'COD',
 ]);
 
+/** `pre`: paid before the shop prepares it. `post`: paid at handover. */
+export const paymentTiming = pgEnum('payment_timing', ['pre', 'post']);
+
 export const paymentStatus = pgEnum('payment_status', [
   'pending',
   'success',

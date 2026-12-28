@@ -1,0 +1,110 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "fc17800b-cf4c-4a37-8af1-26b3ce6d9b5e",
+  "prevIds": [
+    "b71a79dc-1841-4dd0-939f-d92fdba89e73"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "categories",
+        "payment_minutes"
+      ],
+      "writes": [
+        "s|col|public.categories.payment_minutes",
+        "n|col|public.categories.payment_minutes",
+        "e|col|public.categories.payment_minutes"
+      ],
+      "reads": [
+        "n|tbl|public.categories",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "payment_minutes"
+      ],
+      "writes": [
+        "s|col|public.orders.payment_minutes",
+        "n|col|public.orders.payment_minutes",
+        "e|col|public.orders.payment_minutes"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "categories"
+      ],
+      "writes": [
+        "s|ck|public.categories.categories_payment_minutes_check",
+        "n|ck|public.categories.categories_payment_minutes_check",
+        "e|ck|public.categories.categories_payment_minutes_check",
+        "n|con|public.categories.categories_payment_minutes_check"
+      ],
+      "reads": [
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "n|col|public.categories.payment_minutes"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "payment_minutes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "payment_minutes",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "categories",
+        "name": "categories_payment_minutes_check",
+        "value": "\"payment_minutes\" > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

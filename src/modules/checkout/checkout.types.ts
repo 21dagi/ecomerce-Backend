@@ -1,3 +1,5 @@
+import type { PaymentTiming } from '../payments/payment-session.js';
+
 export type CheckoutResult = {
   orderNumber: string;
   txRef: string;
@@ -5,6 +7,9 @@ export type CheckoutResult = {
   totalEtb: string;
   paymentStatus: string;
   paymentMethod: 'CHAPA' | 'TELEBIRR' | 'CBE' | 'BANK_TRANSFER' | 'COD';
+  paymentTiming: PaymentTiming;
+  paymentDueAt: string | null;
+  paymentSecondsLeft: number | null;
 };
 
 export type CheckoutLine = {
@@ -18,4 +23,5 @@ export type CheckoutLine = {
   compareEtb: string;
   lineTotalEtb: string;
   allowBackorder: boolean;
+  prepayOnly: boolean;
 };

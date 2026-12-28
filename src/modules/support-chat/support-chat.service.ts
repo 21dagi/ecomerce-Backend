@@ -1,248 +1,173 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { asc, desc, eq } from 'drizzle-orm';
-import type { NodeRequest, NodeResponse } from '@nestjs/platform-node';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-codes.js';
-import type { Database } from '../../database/database.client.js';
-import { DB } from '../../database/database.tokens.js';
-import {
-  customers,
-  supportChatMessages,
-  supportChatThreads,
-} from '../../database/schema/index.js';
-import { SessionCookie } from '../identity/session/session-cookie.js';
-import { SessionService } from '../identity/session/session.service.js';
-import type { SupportChatMessageBody } from './dto/support-chat.body.js';
-import { SupportChatCookie } from './support-chat.cookie.js';
+import type { SupportChatListQuery } from './dto/support-chat.body.js';
+import { SupportChatRepository } from './support-chat.repository.js';
 
-const WELCOME =
-  'Hello, this is Gibe Support. Tell us what you need and we will reply here.';
+type Thread = NonNullable<
+  Awaited<ReturnType<SupportChatRepository['findById']>>
+>;
 
+/** One chat per signed-in customer, answered by any staff member. */
 @Injectable()
 export class SupportChatService {
-  constructor(
-    @Inject(DB) private readonly db: Database,
-    private readonly sessions: SessionService,
-    private readonly sessionCookies: SessionCookie,
-    private readonly chatCookies: SupportChatCookie,
-  ) {}
+  constructor(private readonly chats: SupportChatRepository) {}
 
-  async getThread(request: NodeRequest, response: NodeResponse) {
-    const thread = await this.resolveThread(request, response);
-    return this.threadPayload(thread.id);
-  }
+  // Customer side
 
-  async sendCustomerMessage(
-    request: NodeRequest,
-    response: NodeResponse,
-    body: SupportChatMessageBody,
-  ) {
-    const thread = await this.resolveThread(request, response);
-    await this.insertMessage(thread.id, 'customer', body.body, null);
-    return this.threadPayload(thread.id);
-  }
-
-  async listThreads() {
-    const rows = await this.db
-      .select({
-        id: supportChatThreads.id,
-        displayName: supportChatThreads.displayName,
-        customerId: supportChatThreads.customerId,
-        customerPhone: customers.phone,
-        lastMessageAt: supportChatThreads.lastMessageAt,
-        createdAt: supportChatThreads.createdAt,
-      })
-      .from(supportChatThreads)
-      .leftJoin(customers, eq(customers.id, supportChatThreads.customerId))
-      .orderBy(desc(supportChatThreads.lastMessageAt));
-
-    const items = await Promise.all(
-      rows.map(async (row) => {
-        const [last] = await this.db
-          .select({
-            body: supportChatMessages.body,
-            sender: supportChatMessages.sender,
-          })
-          .from(supportChatMessages)
-          .where(eq(supportChatMessages.threadId, row.id))
-          .orderBy(desc(supportChatMessages.createdAt))
-          .limit(1);
-        return {
-          id: row.id,
-          displayName: row.displayName,
-          customerId: row.customerId,
-          phone: row.customerPhone ?? '',
-          lastMessage: last?.body ?? '',
-          lastSender: last?.sender ?? 'staff',
-          lastMessageAt: row.lastMessageAt.toISOString(),
-          createdAt: row.createdAt.toISOString(),
-        };
-      }),
-    );
-    return { items };
-  }
-
-  async getAdminThread(id: string) {
-    await this.requireThread(id);
-    return this.threadPayload(id);
-  }
-
-  async sendStaffMessage(id: string, body: SupportChatMessageBody, staffUserId: string) {
-    await this.requireThread(id);
-    await this.insertMessage(id, 'staff', body.body, staffUserId);
-    return this.threadPayload(id);
-  }
-
-  private async resolveThread(request: NodeRequest, response: NodeResponse) {
-    const session = await this.sessions.load(
-      'customer',
-      this.sessionCookies.read(request, 'customer'),
-    );
-    const cookieThreadId = this.chatCookies.readThreadId(request);
-
-    if (session) {
-      const customerId = session.record.userId;
-      const [owned] = await this.db
-        .select()
-        .from(supportChatThreads)
-        .where(eq(supportChatThreads.customerId, customerId))
-        .limit(1);
-      if (owned) {
-        this.chatCookies.write(response, owned.id);
-        return owned;
-      }
-
-      if (cookieThreadId) {
-        const guest = await this.findThread(cookieThreadId);
-        if (guest && !guest.customerId) {
-          const name = await this.customerName(customerId);
-          const [attached] = await this.db
-            .update(supportChatThreads)
-            .set({
-              customerId,
-              displayName: name,
-              updatedAt: new Date(),
-            })
-            .where(eq(supportChatThreads.id, guest.id))
-            .returning();
-          this.chatCookies.write(response, attached!.id);
-          return attached!;
-        }
-      }
-
-      const created = await this.createThread({
-        customerId,
-        displayName: await this.customerName(customerId),
-      });
-      this.chatCookies.write(response, created.id);
-      return created;
+  async forCustomer(customerId: string, guestThreadId: string | null) {
+    if (guestThreadId) {
+      await this.chats.adoptGuestThread(guestThreadId, customerId);
     }
+    return this.customerPayload(await this.chats.findByCustomer(customerId));
+  }
 
-    if (cookieThreadId) {
-      const existing = await this.findThread(cookieThreadId);
-      if (existing) {
-        this.chatCookies.write(response, existing.id);
-        return existing;
+  async sendAsCustomer(customerId: string, body: string) {
+    await this.chats.transaction(async (tx) => {
+      const thread = await this.chats.ensureThread(tx, customerId);
+      // Checked under the lock, so nothing slips in while staff block.
+      if (thread.blockedAt) {
+        throw new AppError(
+          ErrorCode.SUPPORT_CHAT_BLOCKED,
+          HttpStatus.FORBIDDEN,
+          'You can no longer send messages to support from this account.',
+        );
       }
-    }
-
-    const created = await this.createThread({ displayName: 'Guest' });
-    this.chatCookies.write(response, created.id);
-    return created;
-  }
-
-  private async createThread(input: {
-    customerId?: string;
-    displayName: string;
-  }) {
-    const [thread] = await this.db.transaction(async (tx) => {
-      const created = await tx
-        .insert(supportChatThreads)
-        .values({
-          customerId: input.customerId ?? null,
-          displayName: input.displayName,
-        })
-        .returning();
-      await tx.insert(supportChatMessages).values({
-        threadId: created[0]!.id,
-        sender: 'staff',
-        body: WELCOME,
-      });
-      return created;
+      await this.chats.insertMessage(tx, thread.id, 'customer', body, null);
     });
-    return thread!;
+    return this.customerPayload(await this.chats.findByCustomer(customerId));
   }
 
-  private async insertMessage(
-    threadId: string,
-    sender: 'customer' | 'staff',
-    body: string,
-    staffUserId: string | null,
-  ) {
-    const now = new Date();
-    await this.db.transaction(async (tx) => {
-      await tx.insert(supportChatMessages).values({
-        threadId,
-        sender,
-        body,
-        staffUserId,
-      });
-      await tx
-        .update(supportChatThreads)
-        .set({ lastMessageAt: now, updatedAt: now })
-        .where(eq(supportChatThreads.id, threadId));
-    });
+  async readAsCustomer(customerId: string, messageId: string) {
+    const thread = await this.chats.findByCustomer(customerId);
+    if (thread) await this.chats.markRead(thread.id, 'customer', messageId);
   }
 
-  private async threadPayload(threadId: string) {
-    const thread = await this.requireThread(threadId);
-    const messages = await this.db
-      .select()
-      .from(supportChatMessages)
-      .where(eq(supportChatMessages.threadId, threadId))
-      .orderBy(asc(supportChatMessages.createdAt));
+  async customerUnread(customerId: string) {
+    return { unread: await this.chats.customerUnread(customerId) };
+  }
+
+  // Staff side
+
+  async list(query: SupportChatListQuery) {
+    const [rows, unread, blocked] = await Promise.all([
+      this.chats.list(query),
+      this.chats.staffUnread(),
+      this.chats.blockedCount(),
+    ]);
     return {
-      thread: {
-        id: thread.id,
-        displayName: thread.displayName,
-        lastMessageAt: thread.lastMessageAt.toISOString(),
-      },
-      messages: messages.map((row) => ({
-        id: row.id,
-        sender: row.sender as 'customer' | 'staff',
-        body: row.body,
-        createdAt: row.createdAt.toISOString(),
+      items: rows.map((row) => ({
+        ...row,
+        phone: row.phone ?? '',
+        email: row.email ?? '',
+        avatarUrl: row.avatarUrl ?? '',
+        lastMessage: row.lastMessage ?? '',
+        lastMessageAt: row.lastMessageAt.toISOString(),
+        blockedAt: row.blockedAt?.toISOString() ?? null,
       })),
+      unreadMessages: unread.messages,
+      blockedCount: blocked,
     };
   }
 
-  private async findThread(id: string) {
-    const [row] = await this.db
-      .select()
-      .from(supportChatThreads)
-      .where(eq(supportChatThreads.id, id))
-      .limit(1);
-    return row ?? null;
+  async staffUnread() {
+    const { messages, chats } = await this.chats.staffUnread();
+    return { messages, chats };
   }
 
-  private async requireThread(id: string) {
-    const row = await this.findThread(id);
-    if (!row) {
+  async forStaff(id: string, showOrders: boolean) {
+    const thread = await this.require(id);
+    const [messages, customer, orders] = await Promise.all([
+      this.messages(id),
+      this.chats.customer(thread.customerId!),
+      showOrders ? this.chats.customerOrders(thread.customerId!) : null,
+    ]);
+    return {
+      id,
+      blockedAt: thread.blockedAt?.toISOString() ?? null,
+      customerReadAt: thread.customerReadAt?.toISOString() ?? null,
+      messages,
+      customer: {
+        id: customer!.id,
+        name: customer!.name,
+        phone: customer!.phone ?? '',
+        email: customer!.email ?? '',
+        avatarUrl: customer!.avatarUrl ?? '',
+        joinedAt: customer!.joinedAt.toISOString(),
+      },
+      orders: orders && {
+        ...orders,
+        recent: orders.recent.map((order) => ({
+          ...order,
+          placedAt: order.placedAt.toISOString(),
+        })),
+      },
+    };
+  }
+
+  async reply(id: string, body: string, staffUserId: string) {
+    await this.require(id);
+    await this.chats.transaction(async (tx) => {
+      const thread = await this.chats.lock(tx, id);
+      if (thread!.blockedAt) {
+        throw new AppError(
+          ErrorCode.CONFLICT,
+          HttpStatus.CONFLICT,
+          'This customer is blocked. Unblock them to reply.',
+        );
+      }
+      await this.chats.insertMessage(tx, id, 'staff', body, staffUserId);
+    });
+    return { messages: await this.messages(id) };
+  }
+
+  async readAsStaff(id: string, messageId: string) {
+    await this.require(id);
+    await this.chats.markRead(id, 'staff', messageId);
+  }
+
+  async setBlocked(
+    id: string,
+    blocked: boolean,
+    staffUserId: string,
+    ip: string | null,
+  ) {
+    await this.require(id);
+    await this.chats.transaction(async (tx) => {
+      const thread = await this.chats.lock(tx, id);
+      if (Boolean(thread!.blockedAt) === blocked) return;
+      await this.chats.setBlocked(tx, thread!, blocked, staffUserId, ip);
+    });
+  }
+
+  private async customerPayload(thread: Thread | null) {
+    return {
+      blocked: Boolean(thread?.blockedAt),
+      staffReadAt: thread?.staffReadAt?.toISOString() ?? null,
+      messages: thread ? await this.messages(thread.id) : [],
+    };
+  }
+
+  private async messages(threadId: string) {
+    const rows = await this.chats.messages(threadId);
+    return rows.map((row) => ({
+      id: row.id,
+      sender: row.sender as 'customer' | 'staff',
+      body: row.body,
+      createdAt: row.createdAt.toISOString(),
+    }));
+  }
+
+  /** Chats without an account are from before sign-in was required. */
+  private async require(id: string) {
+    const thread = await this.chats.findById(id);
+    if (!thread?.customerId) {
       throw new AppError(
         ErrorCode.NOT_FOUND,
         HttpStatus.NOT_FOUND,
         'That chat was not found.',
       );
     }
-    return row;
-  }
-
-  private async customerName(customerId: string) {
-    const [row] = await this.db
-      .select({ fullName: customers.fullName })
-      .from(customers)
-      .where(eq(customers.id, customerId))
-      .limit(1);
-    return row?.fullName?.trim() || 'Customer';
+    return thread;
   }
 }

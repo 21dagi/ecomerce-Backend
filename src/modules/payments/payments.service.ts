@@ -7,15 +7,28 @@ import { compareMoney } from '../../common/money/etb.js';
 import { chapaAmount } from './chapa-amount.js';
 import { ENV } from '../../config/env.js';
 import type { Env } from '../../config/env.schema.js';
-import { CartService } from '../cart/cart.service.js';
+import type { Transaction } from '../../database/database.client.js';
+import type { orders, payments } from '../../database/schema/index.js';
 import { InventoryService } from '../inventory/inventory.service.js';
 import { ChapaClient } from './chapa.client.js';
 import type { ChapaSnapshot } from './chapa.types.js';
 import { isChapaGatewayMethod } from './gateway-method.js';
 import { PaymentsRepository } from './payments.repository.js';
+import { RefundsService } from './refunds.service.js';
 
 export const PAYMENT_VERIFIED = 'payment.verified';
 export const PAYMENT_FAILED = 'payment.failed';
+const DUPLICATE_REASON = 'Duplicate payment, refund it in Chapa';
+
+type OrderRow = typeof orders.$inferSelect;
+type PaymentRow = typeof payments.$inferSelect;
+type SettleInput = {
+  gatewayReference: string | null;
+  gatewayMethod: string | null;
+  mode: 'test' | 'live' | null;
+  staffUserId?: string;
+  cash?: boolean;
+};
 
 @Injectable()
 export class PaymentsService {
@@ -27,12 +40,8 @@ export class PaymentsService {
     private readonly payments: PaymentsRepository,
     private readonly inventory: InventoryService,
     private readonly events: EventEmitter2,
-    private readonly carts: CartService,
+    private readonly refunds: RefundsService,
   ) {}
-
-  async markAwaiting(paymentId: string, orderId: string) {
-    await this.payments.markAwaitingVerification(paymentId, orderId);
-  }
 
   localEnabled(): boolean {
     return this.chapa.localEnabled();
@@ -132,7 +141,7 @@ export class PaymentsService {
         'That payment was not found.',
       );
     }
-    if (isChapaGatewayMethod(payment.method) && payment.status === 'pending') {
+    if (isChapaGatewayMethod(payment.method) && payment.status !== 'success') {
       await this.verifyPending(payment.txRef, 'callback');
     }
     return this.receiptPayload(orderNumber);
@@ -155,7 +164,12 @@ export class PaymentsService {
         'That order was not found.',
       );
     }
-    return this.receipt(order.orderNumber);
+    if (isChapaGatewayMethod(payment.method) && payment.status !== 'success') {
+      // Also for a failed attempt: the order may have expired while the
+      // customer was paying, and that money must be recorded.
+      await this.verifyPending(txRef, 'callback');
+    }
+    return this.receiptPayload(order.orderNumber, payment.id);
   }
 
   async verifyPending(
@@ -165,6 +179,8 @@ export class PaymentsService {
     const payment = await this.payments.findPaymentByTxRef(txRef);
     if (!payment) return null;
     if (payment.status === 'success') return payment;
+    // Never opened at Chapa, so there is nothing to ask about.
+    if (!payment.checkoutUrl) return payment;
 
     const verified = await this.chapa.verify(txRef);
     await this.payments.insertChapaSnapshot({
@@ -286,11 +302,13 @@ export class PaymentsService {
     return { ok: true };
   }
 
-  private async receiptPayload(orderNumber: string) {
+  private async receiptPayload(orderNumber: string, paymentId?: string) {
     const order = await this.payments.findOrderByNumber(orderNumber);
-    const payment = order
-      ? await this.payments.findLatestPayment(order.id)
-      : null;
+    const payment = paymentId
+      ? await this.payments.findPaymentById(paymentId)
+      : order
+        ? await this.payments.findLatestPayment(order.id)
+        : null;
     if (!order || !payment) {
       throw new AppError(
         ErrorCode.NOT_FOUND,
@@ -324,14 +342,10 @@ export class PaymentsService {
     snapshot: ChapaSnapshot,
     txRef: string,
   ) {
-    await this.payments.transaction(async (tx) => {
-      const payment = await this.payments.lockPayment(tx, paymentId);
-      if (!payment) return;
-      if (payment.status === 'success') return;
-
-      const order = await this.payments.findOrderByIdTx(tx, payment.orderId);
-      if (!order) return;
-      if (order.stage === 'cancelled') return;
+    const settled = await this.payments.transaction(async (tx) => {
+      const locked = await this.lockForSettlement(tx, paymentId);
+      if (!locked) return false;
+      const { order, payment } = locked;
 
       const amount = snapshot.amount == null ? '' : String(snapshot.amount);
       const amountEtb = chapaAmount(snapshot.amount) ?? '';
@@ -373,127 +387,172 @@ export class PaymentsService {
         this.logger.warn(
           `Payment ${payment.txRef} verify did not pass all checks`,
         );
-        return;
+        return false;
       }
 
-      const reservations = await this.payments.listReservations(
-        tx,
-        payment.orderId,
-      );
-      for (const reservation of reservations) {
-        if (reservation.status === 'consumed') continue;
-        if (reservation.status === 'held') {
-          await this.inventory.consumeReservation(
-            tx,
-            reservation,
-            order.orderNumber,
-            order.id,
-          );
-          await this.payments.markStockTaken(
-            tx,
-            reservation.orderItemId,
-            reservation.quantity,
-          );
-        }
-      }
-
-      await this.payments.markPaymentSuccess(tx, payment.id, {
+      const proof = {
         gatewayReference: reference,
         gatewayMethod: snapshot.payment_method ?? null,
-        mode: snapshot.mode === 'live' ? 'live' : 'test',
-      });
-      await this.payments.markOrderPaid(tx, order.id);
-
-      if (order.discountId && compareMoney(order.discountEtb, '0.00') > 0) {
-        await this.payments.redeemDiscount(tx, {
-          discountId: order.discountId,
-          orderId: order.id,
-          customerId: order.customerId,
-          phone: order.phone,
-          amountEtb: order.discountEtb,
-        });
+        mode: snapshot.mode === 'live' ? ('live' as const) : ('test' as const),
+      };
+      if (order.paymentStatus === 'success') {
+        await this.recordDuplicate(tx, order, payment, reference);
+        return false;
       }
-
-      await this.payments.insertOutbox(tx, 'payment.verified', {
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-        paymentId: payment.id,
-      });
+      if (order.stage === 'cancelled') {
+        await this.recordLatePayment(tx, order, payment, proof);
+        return false;
+      }
+      await this.settle(tx, order, payment, proof);
+      return true;
     });
-    const paid = await this.payments.findPaymentById(paymentId);
-    if (paid?.status === 'success') {
-      const order = await this.payments.findOrderById(paid.orderId);
-      if (order?.customerId) await this.carts.clearCustomer(order.customerId);
-    }
-    this.events.emit(PAYMENT_VERIFIED, { paymentId });
+    if (settled) this.events.emit(PAYMENT_VERIFIED, { paymentId });
   }
 
-  /** COD at checkout, or an approved bank receipt: consume reservations once. */
+  /** An approved bank receipt. Safe to call twice. */
   async settleOffline(
     paymentId: string,
     input: { gatewayMethod: string; staffUserId?: string },
-  ) {
-    await this.payments.transaction(async (tx) => {
-      const payment = await this.payments.lockPayment(tx, paymentId);
-      if (!payment || payment.status === 'success') return;
-      const order = await this.payments.findOrderByIdTx(tx, payment.orderId);
-      if (!order || order.stage === 'cancelled') return;
-
-      const reservations = await this.payments.listReservations(
-        tx,
-        payment.orderId,
-      );
-      for (const reservation of reservations) {
-        if (reservation.status === 'consumed') continue;
-        if (reservation.status === 'held') {
-          await this.inventory.consumeReservation(
-            tx,
-            reservation,
-            order.orderNumber,
-            order.id,
-          );
-          await this.payments.markStockTaken(
-            tx,
-            reservation.orderItemId,
-            reservation.quantity,
-          );
-        }
+  ): Promise<boolean> {
+    const settled = await this.payments.transaction(async (tx) => {
+      const locked = await this.lockForSettlement(tx, paymentId);
+      if (!locked) return false;
+      const { order, payment } = locked;
+      if (order.stage === 'cancelled' || order.paymentStatus === 'success') {
+        return false;
       }
-
-      await this.payments.markPaymentSuccess(tx, payment.id, {
+      await this.settle(tx, order, payment, {
         gatewayReference: payment.txRef,
         gatewayMethod: input.gatewayMethod,
         mode: null,
+        staffUserId: input.staffUserId,
       });
-      if (input.staffUserId) {
-        await this.payments.markVerifiedBy(tx, payment.id, input.staffUserId);
-      }
-      await this.payments.markOrderPaid(tx, order.id);
-
-      if (order.discountId && compareMoney(order.discountEtb, '0.00') > 0) {
-        await this.payments.redeemDiscount(tx, {
-          discountId: order.discountId,
-          orderId: order.id,
-          customerId: order.customerId,
-          phone: order.phone,
-          amountEtb: order.discountEtb,
-        });
-      }
-
-      await this.payments.insertOutbox(tx, 'payment.verified', {
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-        paymentId: payment.id,
-      });
+      return true;
     });
+    if (settled) this.events.emit(PAYMENT_VERIFIED, { paymentId });
+    return settled;
+  }
+
+  /**
+   * Cash handed over for a pay on delivery order. Runs in the caller's
+   * transaction, which must already hold the order lock.
+   */
+  async settleCash(
+    tx: Transaction,
+    order: OrderRow,
+    staffUserId: string,
+  ): Promise<string | null> {
+    const payment = await this.payments.latestPaymentTx(tx, order.id);
+    if (!payment || order.paymentStatus === 'success') return null;
+    await this.settle(tx, order, payment, {
+      gatewayReference: payment.txRef,
+      gatewayMethod: 'cod',
+      mode: null,
+      staffUserId,
+      cash: true,
+    });
+    return payment.id;
+  }
+
+  /** Tells the rest of the app about a payment settled in the caller's transaction. */
+  announceSettled(paymentId: string): void {
     this.events.emit(PAYMENT_VERIFIED, { paymentId });
+  }
+
+  /**
+   * Locks the order first and the payment second, the same order every other
+   * writer uses, so payment, expiry, confirm and cancel cannot interleave.
+   * Null when there is nothing left to settle.
+   */
+  private async lockForSettlement(tx: Transaction, paymentId: string) {
+    const orderId = await this.payments.orderIdOf(tx, paymentId);
+    if (!orderId) return null;
+    const order = await this.payments.lockOrder(tx, orderId);
+    const payment = await this.payments.lockPayment(tx, paymentId);
+    if (!order || !payment || payment.status === 'success') return null;
+    return { order, payment };
+  }
+
+  private async settle(
+    tx: Transaction,
+    order: OrderRow,
+    payment: PaymentRow,
+    input: SettleInput,
+  ) {
+    await this.inventory.consumeForOrder(tx, order);
+    await this.payments.markPaymentSuccess(tx, payment.id, input);
+    if (input.staffUserId) {
+      await this.payments.markVerifiedBy(tx, payment.id, input.staffUserId);
+    }
+    await this.payments.markOrderPaid(tx, order.id, payment.method);
+    if (order.discountId && compareMoney(order.discountEtb, '0.00') > 0) {
+      await this.payments.redeemDiscount(tx, {
+        discountId: order.discountId,
+        orderId: order.id,
+        customerId: order.customerId,
+        phone: order.phone,
+        amountEtb: order.discountEtb,
+      });
+    }
+    await this.payments.insertOutbox(tx, 'payment.verified', {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      paymentId: payment.id,
+      ...(input.cash ? { cash: true } : {}),
+    });
+  }
+
+  /**
+   * The money arrived after the order was cancelled, usually because its time
+   * ended while the customer was still on Chapa. The stock may be sold, so the
+   * order stays cancelled and the full amount goes to the refund queue.
+   */
+  private async recordLatePayment(
+    tx: Transaction,
+    order: OrderRow,
+    payment: PaymentRow,
+    input: SettleInput,
+  ) {
+    await this.payments.markPaymentSuccess(tx, payment.id, input);
+    await this.payments.setOrderPaymentStatus(tx, order.id, 'success');
+    await this.refunds.requestForLatePayment(tx, order, payment);
+    await this.payments.insertOutbox(tx, 'payment.late', {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      paymentId: payment.id,
+    });
+  }
+
+  /** The order was already paid by another attempt. Staff must return this one. */
+  private async recordDuplicate(
+    tx: Transaction,
+    order: OrderRow,
+    payment: PaymentRow,
+    reference: string | null,
+  ) {
+    if (payment.failureReason === DUPLICATE_REASON) return;
+    await this.payments.markDuplicate(tx, payment.id, DUPLICATE_REASON);
+    await this.payments.insertPrivateNote(
+      tx,
+      order.id,
+      `Paid twice. Refund Chapa payment ${reference ?? payment.txRef} in the Chapa dashboard.`,
+    );
+    await this.payments.insertOutbox(tx, 'payment.duplicate', {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      paymentId: payment.id,
+    });
   }
 
   private async applyFailure(paymentId: string, reason: string) {
     await this.payments.transaction(async (tx) => {
-      const payment = await this.payments.lockPayment(tx, paymentId);
-      if (!payment || payment.status !== 'pending') return;
+      const locked = await this.lockForSettlement(tx, paymentId);
+      if (!locked || locked.payment.status !== 'pending') return;
+      const { payment } = locked;
       await this.payments.markPaymentFailed(tx, payment.id, reason);
+      // An older attempt failing must not hide a newer one in progress.
+      const latest = await this.payments.latestPaymentTx(tx, payment.orderId);
+      if (latest?.id !== payment.id) return;
       await this.payments.markOrderPaymentFailed(tx, payment.orderId);
       await this.payments.insertOutbox(tx, 'payment.failed', {
         orderId: payment.orderId,

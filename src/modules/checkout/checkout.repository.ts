@@ -19,8 +19,6 @@ import {
   payments,
   productVariants,
   products,
-  stockReservations,
-  storeSettings,
 } from '../../database/schema/index.js';
 import type { CheckoutLine } from './checkout.types.js';
 
@@ -32,14 +30,6 @@ export class CheckoutRepository {
 
   transaction<T>(fn: (tx: Transaction) => Promise<T>): Promise<T> {
     return this.db.transaction(fn);
-  }
-
-  async reservationMinutes(): Promise<number> {
-    const [row] = await this.db
-      .select({ minutes: storeSettings.reservationMinutes })
-      .from(storeSettings)
-      .limit(1);
-    return row?.minutes ?? 30;
   }
 
   async findCustomerById(id: string) {
@@ -131,6 +121,7 @@ export class CheckoutRepository {
         compareEtb: toMoney(product.compareEtb),
         lineTotalEtb: '0.00',
         allowBackorder: product.allowBackorder,
+        prepayOnly: product.prepayOnly,
       };
     }
 
@@ -146,6 +137,7 @@ export class CheckoutRepository {
       compareEtb: toMoney(product.compareEtb),
       lineTotalEtb: '0.00',
       allowBackorder: product.allowBackorder,
+      prepayOnly: product.prepayOnly,
     };
   }
 
@@ -214,13 +206,6 @@ export class CheckoutRepository {
       type: 'placed',
       detail: 'Order placed',
     });
-  }
-
-  async insertReservation(
-    tx: Transaction,
-    values: typeof stockReservations.$inferInsert,
-  ) {
-    await tx.insert(stockReservations).values(values);
   }
 
   async insertOutbox(

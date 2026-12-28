@@ -13,12 +13,15 @@ export function applyTestEnv(): void {
   const baseDb =
     process.env.DATABASE_URL ?? 'postgres://gibe:gibe@localhost:5432/gibe';
   const dbUrl = new URL(baseDb);
-  dbUrl.pathname = '/gibe_test';
+  // E2E_SHARD lets several runs share one Postgres and Redis at the same time.
+  // Create `gibe_test_<shard>` first. Redis has 16 databases, so use 2 to 15.
+  const shard = process.env.E2E_SHARD;
+  dbUrl.pathname = shard ? `/gibe_test_${shard}` : '/gibe_test';
   process.env.DATABASE_URL = dbUrl.toString();
 
   const baseRedis = process.env.REDIS_URL ?? 'redis://localhost:6379';
   const redisUrl = new URL(baseRedis);
-  redisUrl.pathname = '/1';
+  redisUrl.pathname = `/${shard ?? 1}`;
   process.env.REDIS_URL = redisUrl.toString();
 
   // Minimum valid Argon2id cost so E2E auth suites stay fast.

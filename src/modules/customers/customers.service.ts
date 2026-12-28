@@ -13,13 +13,17 @@ import {
   orders,
 } from '../../database/schema/index.js';
 import type { StaffWriteMeta } from '../orders/orders.types.js';
+import { StockHoldService } from '../stock-holds/stock-hold.service.js';
 import type { PatchCustomerBody } from './dto/patch-customer.body.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 @Injectable()
 export class CustomersService {
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly holds: StockHoldService,
+  ) {}
 
   async list(q?: string) {
     const needle = q?.trim();
@@ -153,6 +157,8 @@ export class CustomersService {
         ip: meta.ip,
       });
     });
+    // A blocked customer cannot order, so nothing is kept for them.
+    if (body.blocked) await this.holds.release(existing.id, meta);
     return this.get(existing.id);
   }
 

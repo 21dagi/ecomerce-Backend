@@ -5,6 +5,7 @@ import type { Database, Transaction } from '../../database/database.client.js';
 import { DB } from '../../database/database.tokens.js';
 import {
   auditLogs,
+  orderItems,
   outboxEvents,
   productVariants,
   products,
@@ -107,6 +108,7 @@ export class InventoryRepository {
     note: string | null,
     staffUserId: string,
     ip: string | null,
+    receiptId: string | null = null,
   ): Promise<LockedStock> {
     const delta = quantity - locked.stockQty;
     if (locked.variantId) {
@@ -131,6 +133,7 @@ export class InventoryRepository {
         quantityAfter: quantity,
         reason,
         note,
+        receiptId,
         staffUserId,
       });
     }
@@ -168,7 +171,11 @@ export class InventoryRepository {
       quantity: number;
       allowBackorder: boolean;
     },
-  ): Promise<{ reservedQty: number; stockQty: number; availableQty: number } | null> {
+  ): Promise<{
+    reservedQty: number;
+    stockQty: number;
+    availableQty: number;
+  } | null> {
     if (input.variantId) {
       const result = await tx.execute<{
         reserved_qty: number;
@@ -195,7 +202,9 @@ export class InventoryRepository {
               RETURNING reserved_qty, stock_qty
             `,
       );
-      const row = sqlRows<{ reserved_qty: number; stock_qty: number }>(result)[0];
+      const row = sqlRows<{ reserved_qty: number; stock_qty: number }>(
+        result,
+      )[0];
       if (!row) return null;
       return {
         reservedQty: Number(row.reserved_qty),
@@ -235,7 +244,10 @@ export class InventoryRepository {
     return {
       reservedQty: Number(row.reserved_qty),
       stockQty: Number(row.stock_qty),
-      availableQty: Math.max(0, Number(row.stock_qty) - Number(row.reserved_qty)),
+      availableQty: Math.max(
+        0,
+        Number(row.stock_qty) - Number(row.reserved_qty),
+      ),
     };
   }
 
@@ -341,6 +353,52 @@ export class InventoryRepository {
         ),
       );
     return { ...locked, reservedQty: nextReserved };
+  }
+
+  heldForOrder(tx: Transaction, orderId: string) {
+    return tx
+      .select()
+      .from(stockReservations)
+      .where(
+        and(
+          eq(stockReservations.orderId, orderId),
+          eq(stockReservations.status, 'held'),
+        ),
+      )
+      .orderBy(stockReservations.productId, stockReservations.variantId);
+  }
+
+  async markStockTaken(tx: Transaction, orderItemId: string, quantity: number) {
+    await tx
+      .update(orderItems)
+      .set({ stockTaken: quantity })
+      .where(eq(orderItems.id, orderItemId));
+  }
+
+  /** The earliest deadline among the units still held. Null when there is none. */
+  async holdDeadline(tx: Transaction, orderId: string): Promise<Date | null> {
+    const held = await this.heldForOrder(tx, orderId);
+    const times = held.flatMap((row) =>
+      row.expiresAt ? [row.expiresAt.getTime()] : [],
+    );
+    return times.length > 0 ? new Date(Math.min(...times)) : null;
+  }
+
+  /** Moves every hold of the order to a new deadline. Null means no deadline. */
+  async setHoldDeadline(
+    tx: Transaction,
+    orderId: string,
+    expiresAt: Date | null,
+  ) {
+    await tx
+      .update(stockReservations)
+      .set({ expiresAt, updatedAt: new Date() })
+      .where(
+        and(
+          eq(stockReservations.orderId, orderId),
+          eq(stockReservations.status, 'held'),
+        ),
+      );
   }
 
   async returnStock(

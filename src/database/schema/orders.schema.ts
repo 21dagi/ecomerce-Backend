@@ -21,6 +21,7 @@ import {
   orderStage,
   paymentMethod,
   paymentStatus,
+  paymentTiming,
   shipmentEventType,
   shipmentStatus,
 } from './enums.js';
@@ -79,7 +80,11 @@ export const orders = table(
     stage: orderStage().notNull().default('new'),
     paymentStatus: paymentStatus().notNull().default('pending'),
     paymentMethod: paymentMethod().notNull(),
+    paymentTiming: paymentTiming().notNull().default('pre'),
+    /** Until when a `pre` order can be paid, or staff can confirm a `post` order. */
     reservationExpiresAt: timestamptz(),
+    /** The time this order was given. Later category changes do not touch it. */
+    paymentMinutes: integer(),
     codCollectedAt: timestamptz(),
     codCollectedBy: uuid().references(() => staffUsers.id),
     placedAt: timestamptz().notNull().defaultNow(),

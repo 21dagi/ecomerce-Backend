@@ -11,10 +11,10 @@ export type FulfillmentType = 'Delivery' | 'In-store pickup';
 export function canConfirm(input: {
   stage: OrderStage;
   paymentStatus: string;
-  paymentMethod: string;
+  paymentTiming: 'pre' | 'post';
 }): boolean {
   if (input.stage !== 'new') return false;
-  return input.paymentStatus === 'success' || input.paymentMethod === 'COD';
+  return input.paymentStatus === 'success' || input.paymentTiming === 'post';
 }
 
 export function canPack(stage: OrderStage): boolean {
@@ -60,9 +60,24 @@ export function canRequestRefund(input: {
   return input.stage !== 'new' && input.stage !== 'cancelled';
 }
 
+/** Cash of a pay on delivery order that staff handed over but did not record. */
+export function canCollectCash(input: {
+  stage: OrderStage;
+  paymentStatus: string;
+  paymentTiming: 'pre' | 'post';
+}): boolean {
+  return (
+    input.stage === 'delivered' &&
+    input.paymentTiming === 'post' &&
+    input.paymentStatus !== 'success'
+  );
+}
+
 export function isTrackable(input: {
   paymentStatus: string;
+  paymentTiming: 'pre' | 'post';
   stage: OrderStage;
 }): boolean {
-  return input.paymentStatus === 'success' && input.stage !== 'cancelled';
+  if (input.stage === 'cancelled') return false;
+  return input.paymentStatus === 'success' || input.paymentTiming === 'post';
 }

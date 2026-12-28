@@ -44,7 +44,12 @@ export const storeSettings = table(
     dispatchSms: text().notNull(),
     telegramUrl: text(),
     whatsappUrl: text(),
-    reservationMinutes: integer().notNull().default(30),
+    /** How long a pay-first order keeps its stock while it waits for payment. */
+    reservationMinutes: integer().notNull().default(360),
+    /** How long checkout keeps the stock before the order is confirmed. Null: the time to pay. */
+    checkoutHoldMinutes: integer().default(15),
+    /** Unfinished orders one customer can have, so nobody can lock the shop. */
+    maxUnpaidOrders: integer().notNull().default(3),
     currency: text().notNull().default('ETB'),
     timezone: text().notNull().default('Africa/Addis_Ababa'),
     updatedBy: uuid().references(() => staffUsers.id),
@@ -56,6 +61,11 @@ export const storeSettings = table(
       'store_settings_reservation_minutes_check',
       sql`reservation_minutes > 0`,
     ),
+    check(
+      'store_settings_checkout_hold_minutes_check',
+      sql`checkout_hold_minutes > 0`,
+    ),
+    check('store_settings_max_unpaid_orders_check', sql`max_unpaid_orders > 0`),
   ],
 );
 

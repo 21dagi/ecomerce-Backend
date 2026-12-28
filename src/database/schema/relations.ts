@@ -291,17 +291,23 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.productVariants.id,
     }),
     order: r.one.orders({ from: r.stockMovements.orderId, to: r.orders.id }),
+    receipt: r.one.stockReceipts({
+      from: r.stockMovements.receiptId,
+      to: r.stockReceipts.id,
+    }),
   },
   stockReservations: {
     order: r.one.orders({
       from: r.stockReservations.orderId,
       to: r.orders.id,
-      optional: false,
     }),
     orderItem: r.one.orderItems({
       from: r.stockReservations.orderItemId,
       to: r.orderItems.id,
-      optional: false,
+    }),
+    customer: r.one.customers({
+      from: r.stockReservations.customerId,
+      to: r.customers.id,
     }),
     product: r.one.products({
       from: r.stockReservations.productId,

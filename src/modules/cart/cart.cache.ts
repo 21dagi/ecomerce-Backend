@@ -2,10 +2,9 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import { describeError } from '../../common/errors/describe-error.js';
 import { REDIS } from '../../redis/redis.tokens.js';
-import type { GuestCartRecord, PricedCart } from './cart.types.js';
+import type { GuestCartRecord } from './cart.types.js';
 
 const GUEST_TTL_SECONDS = 14 * 24 * 60 * 60;
-const CUSTOMER_PRICED_TTL_SECONDS = 5;
 
 @Injectable()
 export class CartCache {
@@ -49,41 +48,6 @@ export class CartCache {
       await this.redis.del(this.guestKey(tokenHash));
     } catch (error) {
       this.logger.warn(`Guest cart delete failed: ${describeError(error)}`);
-    }
-  }
-
-  async getCustomerPriced(customerId: string): Promise<PricedCart | null> {
-    try {
-      const raw = await this.redis.get(`cart:customer:${customerId}`);
-      return raw ? (JSON.parse(raw) as PricedCart) : null;
-    } catch (error) {
-      this.logger.warn(`Customer cart cache read failed: ${describeError(error)}`);
-      return null;
-    }
-  }
-
-  async setCustomerPriced(customerId: string, cart: PricedCart): Promise<void> {
-    try {
-      await this.redis.set(
-        `cart:customer:${customerId}`,
-        JSON.stringify(cart),
-        'EX',
-        CUSTOMER_PRICED_TTL_SECONDS,
-      );
-    } catch (error) {
-      this.logger.warn(
-        `Customer cart cache write failed: ${describeError(error)}`,
-      );
-    }
-  }
-
-  async invalidateCustomer(customerId: string): Promise<void> {
-    try {
-      await this.redis.del(`cart:customer:${customerId}`);
-    } catch (error) {
-      this.logger.warn(
-        `Customer cart cache invalidate failed: ${describeError(error)}`,
-      );
     }
   }
 }

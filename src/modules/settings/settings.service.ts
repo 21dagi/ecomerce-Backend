@@ -48,6 +48,15 @@ export class SettingsService {
           ...(body.dispatchSms !== undefined ? { dispatchSms: body.dispatchSms } : {}),
           ...(body.telegram !== undefined ? { telegramUrl: body.telegram || null } : {}),
           ...(body.whatsapp !== undefined ? { whatsappUrl: body.whatsapp || null } : {}),
+          ...(body.reservationMinutes !== undefined
+            ? { reservationMinutes: body.reservationMinutes }
+            : {}),
+          ...(body.checkoutHoldMinutes !== undefined
+            ? { checkoutHoldMinutes: body.checkoutHoldMinutes }
+            : {}),
+          ...(body.maxUnpaidOrders !== undefined
+            ? { maxUnpaidOrders: body.maxUnpaidOrders }
+            : {}),
           updatedBy: meta.staffUserId,
           updatedAt: new Date(),
         })
@@ -93,5 +102,7 @@ function mapSettings(row: typeof storeSettings.$inferSelect) {
     telegram: row.telegramUrl ?? '',
     whatsapp: row.whatsappUrl ?? '',
     reservationMinutes: row.reservationMinutes,
+    checkoutHoldMinutes: row.checkoutHoldMinutes,
+    maxUnpaidOrders: row.maxUnpaidOrders,
   };
 }

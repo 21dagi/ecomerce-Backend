@@ -76,7 +76,7 @@ const DELIVERY_ZONES = [
     name: 'Sidist Kilo pickup desk',
     feeEtb: '0.00',
     estimatedDays: 0,
-    codAllowed: false,
+    codAllowed: true,
     isPickup: true,
   },
 ] as const;
@@ -103,12 +103,12 @@ const STORE_SETTINGS = {
   pickupNote: 'Sidist Kilo pickup desk',
   smsProvider: 'AfroMessage',
   orderSms:
-    'Gibe: order {order} received. We will confirm your Chapa payment shortly.',
+    'Gibe: order {order} received. {payment}',
   paymentSms: 'Gibe: payment for order {order} is confirmed. Thank you.',
   dispatchSms: 'Gibe: order {order} is on the way with {courier}, {phone}.',
   telegramUrl: 'https://t.me/gibemarket',
   whatsappUrl: 'https://wa.me/251911000000',
-  reservationMinutes: 30,
+  reservationMinutes: 360,
   currency: 'ETB',
   timezone: STORE_TIMEZONE,
 } as const;

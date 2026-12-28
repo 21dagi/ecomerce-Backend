@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { addMoney, toMoney } from '../../common/money/etb.js';
 import type { Database } from '../../database/database.client.js';
 import { DB } from '../../database/database.tokens.js';
@@ -165,6 +165,7 @@ export class CartRepository {
         stockQty: products.stockQty,
         reservedQty: products.reservedQty,
         allowBackorder: products.allowBackorder,
+        prepayOnly: products.prepayOnly,
         brandName: brands.name,
         brandStatus: brands.status,
         categoryStatus: categories.status,
@@ -213,6 +214,7 @@ export class CartRepository {
           unitPriceEtb: addMoney(row.priceEtb, variant.extraEtb),
           availableQty: Math.max(0, variant.stockQty - variant.reservedQty),
           allowBackorder: row.allowBackorder,
+          prepayOnly: row.prepayOnly,
         },
       };
     }
@@ -230,6 +232,7 @@ export class CartRepository {
         unitPriceEtb: toMoney(row.priceEtb),
         availableQty: Math.max(0, row.stockQty - row.reservedQty),
         allowBackorder: row.allowBackorder,
+        prepayOnly: row.prepayOnly,
       },
     };
   }
@@ -241,6 +244,25 @@ export class CartRepository {
       if (found.kind === 'ok') offers.set(line.id, found.offer);
     }
     return offers;
+  }
+
+  /** Name and picture of products a cart still lists but the shop cannot sell now. */
+  async describeProducts(productIds: string[]) {
+    if (productIds.length === 0) return [];
+    const rows = await this.db
+      .select({
+        id: products.id,
+        name: products.name,
+        slug: products.slug,
+      })
+      .from(products)
+      .where(inArray(products.id, productIds));
+    return Promise.all(
+      rows.map(async (row) => ({
+        ...row,
+        image: await this.firstImage(row.id),
+      })),
+    );
   }
 
   private async firstImage(productId: string): Promise<string> {

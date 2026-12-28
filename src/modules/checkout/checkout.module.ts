@@ -4,6 +4,7 @@ import { DeliveryModule } from '../delivery/delivery.module.js';
 import { InventoryModule } from '../inventory/inventory.module.js';
 import { MarketingModule } from '../marketing/marketing.module.js';
 import { PaymentsModule } from '../payments/payments.module.js';
+import { StockHoldsModule } from '../stock-holds/stock-holds.module.js';
 import { CheckoutController } from './checkout.controller.js';
 import { CheckoutIdempotency } from './checkout.idempotency.js';
 import { CheckoutRepository } from './checkout.repository.js';
@@ -17,6 +18,7 @@ import { CheckoutService } from './checkout.service.js';
     InventoryModule,
     MarketingModule,
     PaymentsModule,
+    StockHoldsModule,
   ],
   controllers: [CheckoutController],
   providers: [CheckoutRepository, CheckoutIdempotency, CheckoutService],

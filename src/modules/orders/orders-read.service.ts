@@ -21,6 +21,12 @@ export class OrdersReadService {
     return { items: await this.hydrate(rows, true) };
   }
 
+  /** The newest orders, without loading the details of all the others. */
+  async listRecent(limit: number): Promise<{ items: MappedOrder[] }> {
+    const rows = await this.orders.listOrders(limit);
+    return { items: await this.hydrate(rows, true) };
+  }
+
   async getAdmin(orderNumber: string): Promise<MappedOrder> {
     const order = await this.orders.findByNumber(orderNumber);
     if (!order) throw notFound();
@@ -50,6 +56,7 @@ export class OrdersReadService {
     if (
       !isTrackable({
         paymentStatus: order.paymentStatus,
+        paymentTiming: order.paymentTiming,
         stage: order.stage,
       })
     ) {
@@ -73,6 +80,7 @@ export class OrdersReadService {
     if (
       !isTrackable({
         paymentStatus: order.paymentStatus,
+        paymentTiming: order.paymentTiming,
         stage: order.stage,
       })
     ) {

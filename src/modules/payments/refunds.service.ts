@@ -61,6 +61,33 @@ export class RefundsService {
     );
   }
 
+  /** Money that arrived for an order already cancelled. No staff member asked for it. */
+  async requestForLatePayment(
+    tx: Transaction,
+    order: { id: string },
+    payment: { id: string; amountEtb: string },
+  ) {
+    if (await this.refunds.findAnyForOrder(tx, order.id)) return;
+    const reason = 'Paid after the order was cancelled';
+    const created = await this.refunds.insert(tx, {
+      orderId: order.id,
+      paymentId: payment.id,
+      amountEtb: toMoney(payment.amountEtb),
+      reason,
+    });
+    await this.refunds.insertRefundEvent(tx, {
+      refundId: created.id,
+      type: 'requested',
+      detail: reason,
+    });
+    await this.refunds.insertOrderEvent(tx, {
+      orderId: order.id,
+      type: 'refund-requested',
+      detail: reason,
+      staffUserId: null,
+    });
+  }
+
   async complete(id: string, chapaRefundId: string, meta: StaffWriteMeta) {
     return this.refunds.transaction(async (tx) => {
       const refund = await this.refunds.findByIdTx(tx, id);

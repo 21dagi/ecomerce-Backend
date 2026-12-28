@@ -238,7 +238,7 @@ describe('Checkout, stock and Chapa (e2e)', () => {
       .digest('hex');
   }
 
-  it('places a signed-in order, reserves stock, and keeps the cart until payment succeeds', async () => {
+  it('places a signed-in order, reserves stock, and empties the cart', async () => {
     const { product, zone } = await catalogFixture();
     const guest = await guestWithItem(product.id);
     const placed = await placeCheckout(guest.cookie, zone.id, {
@@ -259,7 +259,7 @@ describe('Checkout, stock and Chapa (e2e)', () => {
       .get('/cart')
       .set('Cookie', guest.cookie)
       .expect(200);
-    expect(cart.body.items).toHaveLength(1);
+    expect(cart.body.items).toHaveLength(0);
 
     const [productRow] = await ctx.db
       .select()
@@ -418,6 +418,10 @@ describe('Checkout, stock and Chapa (e2e)', () => {
       .from(payments)
       .where(eq(payments.txRef, placed.body.txRef));
     expect(payment?.status).toBe('failed');
+
+    const [order] = await ctx.db.select().from(orders);
+    expect(order?.stage).toBe('cancelled');
+    expect(order?.cancelReason).toBe('Payment time ended');
   });
 
   it('keeps discount used_count unchanged until payment succeeds', async () => {

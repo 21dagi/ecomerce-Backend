@@ -7,15 +7,22 @@ const expectedItem = z.object({
   unitPriceEtb: z.string().trim().min(1),
 });
 
-export const CheckoutBody = z.object({
+export const CheckoutBody = z
+  .object({
   name: z.string().trim().min(1).max(120),
   phone: z.string().trim().min(9).max(20),
   zoneId: z.uuid(),
   address: z.string().trim().max(240).optional(),
   discountCode: z.string().trim().max(40).optional(),
+  /**
+   * `pre`: pay within the payment window. `post`: pay at handover.
+   * Left out, it follows the method: `post` for COD, otherwise `pre`.
+   */
+  paymentTiming: z.enum(['pre', 'post']).optional(),
+  /** Left out for `pre`, the order is placed now and paid from its own page. */
   paymentMethod: z
     .enum(['CHAPA', 'TELEBIRR', 'CBE', 'BANK_TRANSFER', 'COD'])
-    .default('CHAPA'),
+    .optional(),
   locale: z.enum(['en', 'am', 'om']).optional(),
   expectedItems: z.array(expectedItem).max(100).optional(),
   attribution: z
@@ -27,6 +34,20 @@ export const CheckoutBody = z.object({
       landing: z.string().trim().max(500).optional(),
     })
     .optional(),
-});
+})
+  .superRefine((body, ctx) => {
+    const { paymentTiming: timing, paymentMethod: method } = body;
+    if (!timing || !method) return;
+    if ((timing === 'post') !== (method === 'COD')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['paymentMethod'],
+        message:
+          timing === 'post'
+            ? 'Pay on delivery orders are paid in cash.'
+            : 'Choose an online or bank payment method.',
+      });
+    }
+  });
 
 export type CheckoutBody = z.output<typeof CheckoutBody>;

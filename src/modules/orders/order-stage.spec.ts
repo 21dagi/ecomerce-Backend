@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canCollectCash,
   canCancel,
   canConfirm,
   canDeliver,
@@ -17,28 +18,28 @@ describe('order stage rules', () => {
       canConfirm({
         stage: 'new',
         paymentStatus: 'success',
-        paymentMethod: 'CHAPA',
+        paymentTiming: 'pre',
       }),
     ).toBe(true);
     expect(
       canConfirm({
         stage: 'new',
         paymentStatus: 'pending',
-        paymentMethod: 'CHAPA',
+        paymentTiming: 'pre',
       }),
     ).toBe(false);
     expect(
       canConfirm({
         stage: 'confirmed',
         paymentStatus: 'success',
-        paymentMethod: 'CHAPA',
+        paymentTiming: 'pre',
       }),
     ).toBe(false);
     expect(
       canConfirm({
         stage: 'new',
         paymentStatus: 'pending',
-        paymentMethod: 'COD',
+        paymentTiming: 'post',
       }),
     ).toBe(true);
   });
@@ -62,6 +63,18 @@ describe('order stage rules', () => {
     expect(canEditDelivery('delivered')).toBe(false);
   });
 
+  it('records cash only for delivered, unpaid pay on delivery orders', () => {
+    const order = {
+      stage: 'delivered',
+      paymentStatus: 'pending',
+      paymentTiming: 'post',
+    } as const;
+    expect(canCollectCash(order)).toBe(true);
+    expect(canCollectCash({ ...order, stage: 'dispatched' })).toBe(false);
+    expect(canCollectCash({ ...order, paymentStatus: 'success' })).toBe(false);
+    expect(canCollectCash({ ...order, paymentTiming: 'pre' })).toBe(false);
+  });
+
   it('refunds paid confirmed orders and tracks paid non-cancelled orders', () => {
     expect(
       canRequestRefund({
@@ -77,12 +90,11 @@ describe('order stage rules', () => {
         hasOpenOrCompletedRefund: false,
       }),
     ).toBe(false);
-    expect(isTrackable({ paymentStatus: 'success', stage: 'packed' })).toBe(
-      true,
-    );
-    expect(isTrackable({ paymentStatus: 'success', stage: 'cancelled' })).toBe(
-      false,
-    );
-    expect(isTrackable({ paymentStatus: 'pending', stage: 'new' })).toBe(false);
+    const paid = { paymentStatus: 'success', paymentTiming: 'pre' } as const;
+    expect(isTrackable({ ...paid, stage: 'packed' })).toBe(true);
+    expect(isTrackable({ ...paid, stage: 'cancelled' })).toBe(false);
+    const unpaid = { paymentStatus: 'pending', stage: 'new' } as const;
+    expect(isTrackable({ ...unpaid, paymentTiming: 'pre' })).toBe(false);
+    expect(isTrackable({ ...unpaid, paymentTiming: 'post' })).toBe(true);
   });
 });

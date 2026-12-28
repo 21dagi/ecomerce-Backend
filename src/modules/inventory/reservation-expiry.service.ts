@@ -4,12 +4,22 @@ import { sqlRows } from '../../common/http/sql-rows.js';
 import type { Database } from '../../database/database.client.js';
 import { DB } from '../../database/database.tokens.js';
 import {
+  orderEvents,
   orders,
+  outboxEvents,
   payments,
-  stockReservations,
 } from '../../database/schema/index.js';
+import {
+  CUSTOMER_CANCELLED_REASON,
+  expiredReason,
+} from '../payments/payment-session.js';
 import { InventoryService } from './inventory.service.js';
 
+/**
+ * Ends orders whose time has run out or that the customer gives up: unpaid,
+ * or pay on delivery and not yet confirmed by staff. The held units go back on sale and the order is
+ * cancelled. Paid orders and bank proof under review are never touched.
+ */
 @Injectable()
 export class ReservationExpiryService {
   private readonly logger = new Logger(ReservationExpiryService.name);
@@ -19,119 +29,113 @@ export class ReservationExpiryService {
     private readonly inventory: InventoryService,
   ) {}
 
-  async expireOrder(orderId: string): Promise<number> {
-    return this.db.transaction(async (tx) => {
-      const held = await tx
-        .select()
-        .from(stockReservations)
-        .where(
-          and(
-            eq(stockReservations.orderId, orderId),
-            eq(stockReservations.status, 'held'),
-          ),
-        );
-      const due = held.filter((row) => row.expiresAt.getTime() <= Date.now());
-      return this.releaseHeld(tx, due);
-    });
+  /** Orders past their deadline, oldest first. */
+  async dueOrderIds(limit = 50): Promise<string[]> {
+    const result = await this.db.execute(sql`
+      SELECT o.id
+      FROM orders o
+      JOIN stock_reservations r ON r.order_id = o.id
+      WHERE r.status = 'held'
+        AND r.expires_at <= now()
+        AND o.stage = 'new'
+        AND o.payment_status IN ('pending', 'failed')
+      GROUP BY o.id
+      ORDER BY min(r.expires_at)
+      LIMIT ${limit}
+    `);
+    return sqlRows<{ id: string }>(result).map((row) => row.id);
   }
 
+  /** One transaction per order, so one bad order cannot block the others. */
   async sweep(limit = 50): Promise<number> {
-    return this.db.transaction(async (tx) => {
-      const result = await tx.execute(sql`
-        SELECT id, order_id, order_item_id, product_id, variant_id, quantity, expires_at, status
-        FROM stock_reservations
-        WHERE status = 'held' AND expires_at < now()
-        ORDER BY expires_at
-        LIMIT ${limit}
-        FOR UPDATE SKIP LOCKED
-      `);
-      const rows = sqlRows<{
-        id: string;
-        order_id: string;
-        order_item_id: string;
-        product_id: string;
-        variant_id: string | null;
-        quantity: number;
-      }>(result).map((row) => ({
-        id: row.id,
-        orderId: row.order_id,
-        orderItemId: row.order_item_id,
-        productId: row.product_id,
-        variantId: row.variant_id,
-        quantity: Number(row.quantity),
-        status: 'held' as const,
-      }));
-      return this.releaseHeld(tx, rows);
-    });
+    let expired = 0;
+    for (const orderId of await this.dueOrderIds(limit)) {
+      if (await this.expireOrder(orderId)) expired += 1;
+    }
+    return expired;
   }
 
-  private async releaseHeld(
-    tx: Parameters<Parameters<Database['transaction']>[0]>[0],
-    held: Array<{
-      id: string;
-      orderId: string;
-      productId: string;
-      variantId: string | null;
-      quantity: number;
-      expiresAt?: Date;
-      status?: string;
-    }>,
-  ): Promise<number> {
-    let released = 0;
-    const orderIds = new Set<string>();
-    const now = Date.now();
-    for (const reservation of held) {
-      if (reservation.expiresAt && reservation.expiresAt.getTime() > now) {
-        continue;
-      }
+  /** Returns false when the order was paid, changed, or still has time. */
+  expireOrder(orderId: string): Promise<boolean> {
+    return this.end(orderId, 'expired');
+  }
+
+  /** The customer gives up an order they did not pay for. */
+  cancelUnpaid(orderId: string): Promise<boolean> {
+    return this.end(orderId, 'customer');
+  }
+
+  private async end(
+    orderId: string,
+    cause: 'expired' | 'customer',
+  ): Promise<boolean> {
+    const freed = await this.db.transaction(async (tx) => {
       const [order] = await tx
         .select()
         .from(orders)
-        .where(eq(orders.id, reservation.orderId))
-        .limit(1);
+        .where(eq(orders.id, orderId))
+        .limit(1)
+        .for('update');
       if (
-        order?.paymentStatus === 'success' ||
-        order?.paymentStatus === 'awaiting_verification'
+        !order ||
+        order.stage !== 'new' ||
+        (order.paymentStatus !== 'pending' && order.paymentStatus !== 'failed')
       ) {
-        continue;
+        return null;
       }
-      await this.inventory.releaseReservation(tx, reservation);
-      released += 1;
-      orderIds.add(reservation.orderId);
-    }
+      if (cause === 'expired') {
+        // The deadline can move while a job waits, so it is read again here.
+        const deadline = await this.inventory.holdDeadline(tx, order.id);
+        if (!deadline || deadline.getTime() > Date.now()) return null;
+      }
 
-    for (const orderId of orderIds) {
-      const stillHeld = await tx
-        .select({ id: stockReservations.id })
-        .from(stockReservations)
-        .where(
-          and(
-            eq(stockReservations.orderId, orderId),
-            eq(stockReservations.status, 'held'),
-          ),
-        )
-        .limit(1);
-      if (stillHeld.length > 0) continue;
+      const products = await this.inventory.releaseForOrder(tx, order.id);
+      const now = new Date();
+      const reason =
+        cause === 'expired'
+          ? expiredReason(order.paymentTiming)
+          : CUSTOMER_CANCELLED_REASON;
       await tx
         .update(payments)
         .set({
           status: 'failed',
-          failedAt: new Date(),
-          failureReason: 'Reservation expired',
-          updatedAt: new Date(),
+          failedAt: now,
+          failureReason: reason,
+          updatedAt: now,
         })
-        .where(and(eq(payments.orderId, orderId), eq(payments.status, 'pending')));
+        .where(
+          and(eq(payments.orderId, order.id), eq(payments.status, 'pending')),
+        );
       await tx
         .update(orders)
-        .set({ paymentStatus: 'failed', updatedAt: new Date() })
-        .where(
-          and(eq(orders.id, orderId), eq(orders.paymentStatus, 'pending')),
-        );
-    }
-
-    if (released > 0) {
-      this.logger.log(`Released ${released} expired reservations`);
-    }
-    return released;
+        .set({
+          stage: 'cancelled',
+          paymentStatus: 'failed',
+          cancelledAt: now,
+          cancelReason: reason,
+          updatedAt: now,
+        })
+        .where(eq(orders.id, order.id));
+      await tx.insert(orderEvents).values({
+        orderId: order.id,
+        type: 'cancelled',
+        detail: reason,
+      });
+      if (cause === 'expired') {
+        await tx.insert(outboxEvents).values({
+          topic: 'order.expired',
+          payload: {
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            paymentTiming: order.paymentTiming,
+          },
+        });
+      }
+      return products;
+    });
+    if (!freed) return false;
+    this.inventory.announce(freed);
+    this.logger.log(`Order ${orderId} ended: ${cause}`);
+    return true;
   }
 }

@@ -1,11 +1,12 @@
 import { Module } from '@nestjs/common';
-import { CartModule } from '../cart/cart.module.js';
 import { InventoryModule } from '../inventory/inventory.module.js';
 import { MediaModule } from '../media/media.module.js';
 import { BankPaymentsController } from './bank-payments.controller.js';
 import { BankPaymentsService } from './bank-payments.service.js';
 import { ChapaClient } from './chapa.client.js';
 import { ChapaWebhookController } from './chapa.webhook.controller.js';
+import { PaymentSessionController } from './payment-session.controller.js';
+import { PaymentSessionService } from './payment-session.service.js';
 import { PaymentsRepository } from './payments.repository.js';
 import { PaymentsService } from './payments.service.js';
 import { RefundsAdminController } from './refunds.admin.controller.js';
@@ -14,21 +15,29 @@ import { RefundsService } from './refunds.service.js';
 
 /** Chapa start, verify, webhook HMAC, bank receipts, COD, refunds. */
 @Module({
-  imports: [InventoryModule, MediaModule, CartModule],
+  imports: [InventoryModule, MediaModule],
   controllers: [
     ChapaWebhookController,
     RefundsAdminController,
     BankPaymentsController,
+    PaymentSessionController,
   ],
   providers: [
     ChapaClient,
     PaymentsRepository,
     PaymentsService,
     BankPaymentsService,
+    PaymentSessionService,
     RefundsRepository,
     RefundsService,
   ],
-  exports: [PaymentsService, PaymentsRepository, ChapaClient, RefundsService],
+  exports: [
+    PaymentsService,
+    PaymentSessionService,
+    PaymentsRepository,
+    ChapaClient,
+    RefundsService,
+  ],
 })
 export class PaymentsModule {}
 

@@ -7,6 +7,7 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lte,
   ne,
@@ -123,6 +124,7 @@ export type ProductAdmin = {
   reservedQty: number;
   lowStockAt: number;
   allowBackorder: boolean;
+  prepayOnly: boolean;
   warrantyMonths: number;
   weightKg: string | null;
   lengthCm: string | null;
@@ -157,6 +159,7 @@ export type ProductWrite = {
   stockQty: number;
   lowStockAt: number;
   allowBackorder: boolean;
+  prepayOnly: boolean;
   warrantyMonths: number;
   weightKg: string | null;
   lengthCm: string | null;
@@ -583,7 +586,18 @@ export class ProductsRepository {
       .from(orderItems)
       .where(eq(orderItems.variantId, id))
       .limit(1);
-    return Boolean(order);
+    if (order) return true;
+    const [received] = await tx
+      .select({ id: stockMovements.id })
+      .from(stockMovements)
+      .where(
+        and(
+          eq(stockMovements.variantId, id),
+          isNotNull(stockMovements.receiptId),
+        ),
+      )
+      .limit(1);
+    return Boolean(received);
   }
 
   async lockForPricing(
@@ -695,6 +709,17 @@ export class ProductsRepository {
         .select({ productId: dailyProductSalesRollups.productId })
         .from(dailyProductSalesRollups)
         .where(eq(dailyProductSalesRollups.productId, id))
+        .limit(1),
+      // A restock receipt must keep pointing at what was received.
+      this.db
+        .select({ id: stockMovements.id })
+        .from(stockMovements)
+        .where(
+          and(
+            eq(stockMovements.productId, id),
+            isNotNull(stockMovements.receiptId),
+          ),
+        )
         .limit(1),
     ];
     const results = await Promise.all(checks);
@@ -822,10 +847,7 @@ export class ProductsRepository {
         productRatingStats,
         eq(productRatingStats.productId, products.id),
       )
-      .leftJoin(
-        productSalesStats,
-        eq(productSalesStats.productId, products.id),
-      )
+      .leftJoin(productSalesStats, eq(productSalesStats.productId, products.id))
       .where(where)
       .orderBy(...order)
       .limit(limit)
@@ -874,9 +896,7 @@ export class ProductsRepository {
     });
   }
 
-  async listPublicFilters(
-    category?: string,
-  ): Promise<PublicFilterAttribute[]> {
+  async listPublicFilters(category?: string): Promise<PublicFilterAttribute[]> {
     const joined = await this.db
       .select({
         productId: products.id,
@@ -968,7 +988,8 @@ export class ProductsRepository {
       const value = row.value.trim();
       if (!value || /^\d{1,4}$/.test(value)) continue;
       const byValue =
-        valuesByAttribute.get(row.attributeId) ?? new Map<string, Set<string>>();
+        valuesByAttribute.get(row.attributeId) ??
+        new Map<string, Set<string>>();
       const productIdsForValue = byValue.get(value) ?? new Set<string>();
       productIdsForValue.add(row.productId);
       byValue.set(value, productIdsForValue);
@@ -1004,10 +1025,15 @@ export class ProductsRepository {
     for (const row of extras) {
       const label = row.label.trim();
       const value = row.value.trim();
-      if (!label || !value || label.toLowerCase() === 'sku' || /^\d{1,4}$/.test(value)) continue;
+      if (
+        !label ||
+        !value ||
+        label.toLowerCase() === 'sku' ||
+        /^\d{1,4}$/.test(value)
+      )
+        continue;
       if (knownNames.has(label.toLowerCase())) continue;
-      const byValue =
-        extraByLabel.get(label) ?? new Map<string, Set<string>>();
+      const byValue = extraByLabel.get(label) ?? new Map<string, Set<string>>();
       const productIdsForValue = byValue.get(value) ?? new Set<string>();
       productIdsForValue.add(row.productId);
       byValue.set(value, productIdsForValue);
@@ -1133,7 +1159,11 @@ export class ProductsRepository {
           candidatePrice: Number(item.priceEtb),
         }),
       }))
-      .sort((left, right) => right.score - left.score || left.item.name.localeCompare(right.item.name))
+      .sort(
+        (left, right) =>
+          right.score - left.score ||
+          left.item.name.localeCompare(right.item.name),
+      )
       .slice(0, limit)
       .map((entry) => entry.item);
   }
@@ -1146,9 +1176,7 @@ export class ProductsRepository {
     const rows = await this.db
       .select({ id: categories.id })
       .from(categories)
-      .where(
-        or(eq(categories.id, rootId), eq(categories.parentId, rootId)),
-      );
+      .where(or(eq(categories.id, rootId), eq(categories.parentId, rootId)));
     const ids = rows.map((row) => row.id);
     return ids.length ? ids : [categoryId];
   }
@@ -1307,10 +1335,7 @@ export class ProductsRepository {
         productRatingStats,
         eq(productRatingStats.productId, products.id),
       )
-      .leftJoin(
-        productSalesStats,
-        eq(productSalesStats.productId, products.id),
-      )
+      .leftJoin(productSalesStats, eq(productSalesStats.productId, products.id))
       .where(eq(products.status, 'active'));
 
     const buckets = new Map<
@@ -1598,6 +1623,7 @@ export class ProductsRepository {
         reservedQty: row.reservedQty,
         lowStockAt: row.lowStockAt,
         allowBackorder: row.allowBackorder,
+        prepayOnly: row.prepayOnly,
         warrantyMonths: row.warrantyMonths,
         weightKg: row.weightKg,
         lengthCm: row.lengthCm,
@@ -1690,8 +1716,9 @@ function relatedScore(input: {
   if (input.sameBrand) score += 24;
   const sourceTokens = new Set<string>();
   for (const [label, value] of input.sourceSpecs) {
-    if (label === "sku" || label === "brand" || label === "category") continue;
-    for (const token of specTokens(`${label} ${value}`)) sourceTokens.add(token);
+    if (label === 'sku' || label === 'brand' || label === 'category') continue;
+    for (const token of specTokens(`${label} ${value}`))
+      sourceTokens.add(token);
     const candidateValue = input.candidateSpecs.get(label);
     if (!candidateValue) continue;
     if (candidateValue === value) {
@@ -1704,14 +1731,15 @@ function relatedScore(input: {
     score += shared ? 8 + shared * 4 : 4;
   }
   for (const [label, value] of input.candidateSpecs) {
-    if (label === "sku" || label === "brand" || label === "category") continue;
+    if (label === 'sku' || label === 'brand' || label === 'category') continue;
     if (input.sourceSpecs.has(label)) continue;
     for (const token of specTokens(`${label} ${value}`)) {
       if (sourceTokens.has(token)) score += 6;
     }
   }
   if (input.sourcePrice > 0 && input.candidatePrice > 0) {
-    const gap = Math.abs(input.sourcePrice - input.candidatePrice) / input.sourcePrice;
+    const gap =
+      Math.abs(input.sourcePrice - input.candidatePrice) / input.sourcePrice;
     score += Math.max(0, Math.round(18 - gap * 16));
   }
   return score;
