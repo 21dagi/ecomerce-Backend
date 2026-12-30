@@ -919,6 +919,7 @@ describe('Delivery requests (e2e)', () => {
       pickup: 1,
       onTheWay: 1,
       applications: 0,
+      feedback: 0,
     });
     // The same orders, as their own pages show them.
     const states = await Promise.all(
@@ -1182,12 +1183,12 @@ describe('Delivery requests (e2e)', () => {
     const [used, unused] = [await upload(), await upload()];
     await addDriver('Abebe', { licenceId: used });
     const media = ctx.app.get(MediaService);
-    await media.sweepUnusedLicences();
+    await media.sweepUnusedUploads();
     expect(await ctx.db.select().from(mediaFiles)).toHaveLength(2);
 
-    const link = await media.signedLicence(unused);
+    const link = await media.signedPrivateUpload('driver_licence', unused);
     expect((await fetch(link.url)).status).toBe(200);
-    await media.sweepUnusedLicences(new Date(Date.now() + 25 * 3_600_000));
+    await media.sweepUnusedUploads(new Date(Date.now() + 25 * 3_600_000));
     expect(await ctx.db.select().from(mediaFiles)).toMatchObject([
       { id: used },
     ]);

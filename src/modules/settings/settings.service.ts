@@ -34,6 +34,7 @@ export class SettingsService {
         storeName: row.storeName,
         supportEmail: row.supportEmail,
         supportPhone: row.supportPhone,
+        storeAddress: row.storeAddress,
         pickupNote: row.pickupNote,
         telegram: row.telegramUrl ?? '',
         whatsapp: row.whatsappUrl ?? '',
@@ -55,6 +56,9 @@ export class SettingsService {
             : {}),
           ...(body.supportPhone !== undefined
             ? { supportPhone: body.supportPhone }
+            : {}),
+          ...(body.storeAddress !== undefined
+            ? { storeAddress: body.storeAddress }
             : {}),
           ...(body.pickupNote !== undefined
             ? { pickupNote: body.pickupNote }
@@ -130,6 +134,7 @@ function mapSettings(row: typeof storeSettings.$inferSelect) {
     storeName: row.storeName,
     supportEmail: row.supportEmail,
     supportPhone: row.supportPhone,
+    storeAddress: row.storeAddress,
     pickupNote: row.pickupNote,
     smsProvider: row.smsProvider,
     orderSms: row.orderSms,

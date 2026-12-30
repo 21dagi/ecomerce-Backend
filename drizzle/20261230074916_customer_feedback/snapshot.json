@@ -1,0 +1,727 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4c074071-974b-4b20-8c7e-6ac820ca3e5b",
+  "prevIds": [
+    "f4acb28a-4293-4ff8-8bc7-753e3bc35323"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "feedback_status"
+      ],
+      "writes": [
+        "s|enum|public.feedback_status",
+        "n|enum|public.feedback_status",
+        "e|enum|public.feedback_status",
+        "n|type|public.feedback_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "feedback_topic"
+      ],
+      "writes": [
+        "s|enum|public.feedback_topic",
+        "n|enum|public.feedback_topic",
+        "e|enum|public.feedback_topic",
+        "n|type|public.feedback_topic"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "media_kind"
+      ],
+      "writes": [
+        "s|enum|public.media_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_feedback"
+      ],
+      "writes": [
+        "s|tbl|public.customer_feedback",
+        "n|tbl|public.customer_feedback",
+        "e|tbl|public.customer_feedback",
+        "n|rel|public.customer_feedback",
+        "n|type|public.customer_feedback",
+        "n|rel|public.customer_feedback_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.feedback_topic",
+        "n|enum|public.feedback_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "store_settings",
+        "store_address"
+      ],
+      "writes": [
+        "s|col|public.store_settings.store_address",
+        "n|col|public.store_settings.store_address",
+        "e|col|public.store_settings.store_address"
+      ],
+      "reads": [
+        "n|tbl|public.store_settings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "customer_feedback",
+        "customer_feedback_status_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.customer_feedback_status_created_at_index",
+        "n|idx|public.customer_feedback_status_created_at_index",
+        "e|idx|public.customer_feedback_status_created_at_index",
+        "n|rel|public.customer_feedback_status_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.customer_feedback",
+        "n|sch|public",
+        "n|col|public.customer_feedback.status",
+        "n|col|public.customer_feedback.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "customer_feedback",
+        "customer_feedback_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.customer_feedback_created_at_index",
+        "n|idx|public.customer_feedback_created_at_index",
+        "e|idx|public.customer_feedback_created_at_index",
+        "n|rel|public.customer_feedback_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.customer_feedback",
+        "n|sch|public",
+        "n|col|public.customer_feedback.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "customer_feedback",
+        "customer_feedback_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.customer_feedback_customer_id_index",
+        "n|idx|public.customer_feedback_customer_id_index",
+        "e|idx|public.customer_feedback_customer_id_index",
+        "n|rel|public.customer_feedback_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.customer_feedback",
+        "n|sch|public",
+        "n|col|public.customer_feedback.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "customer_feedback",
+        "customer_feedback_photo_media_id_index"
+      ],
+      "writes": [
+        "s|idx|public.customer_feedback_photo_media_id_index",
+        "n|idx|public.customer_feedback_photo_media_id_index",
+        "e|idx|public.customer_feedback_photo_media_id_index",
+        "n|rel|public.customer_feedback_photo_media_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.customer_feedback",
+        "n|sch|public",
+        "n|col|public.customer_feedback.photo_media_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_feedback"
+      ],
+      "writes": [
+        "s|fk|public.customer_feedback.customer_feedback_customer_id_customers_id_fkey",
+        "n|fk|public.customer_feedback.customer_feedback_customer_id_customers_id_fkey",
+        "e|fk|public.customer_feedback.customer_feedback_customer_id_customers_id_fkey",
+        "n|con|public.customer_feedback.customer_feedback_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.customer_feedback",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customer_feedback.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_feedback"
+      ],
+      "writes": [
+        "s|fk|public.customer_feedback.customer_feedback_photo_media_id_media_files_id_fkey",
+        "n|fk|public.customer_feedback.customer_feedback_photo_media_id_media_files_id_fkey",
+        "e|fk|public.customer_feedback.customer_feedback_photo_media_id_media_files_id_fkey",
+        "n|con|public.customer_feedback.customer_feedback_photo_media_id_media_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.customer_feedback",
+        "n|sch|public",
+        "n|tbl|public.media_files",
+        "n|sch|public",
+        "n|col|public.customer_feedback.photo_media_id",
+        "n|col|public.media_files.id",
+        "e|uniqueness|public.media_files.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "customer_feedback"
+      ],
+      "writes": [
+        "s|fk|public.customer_feedback.customer_feedback_handled_by_staff_users_id_fkey",
+        "n|fk|public.customer_feedback.customer_feedback_handled_by_staff_users_id_fkey",
+        "e|fk|public.customer_feedback.customer_feedback_handled_by_staff_users_id_fkey",
+        "n|con|public.customer_feedback.customer_feedback_handled_by_staff_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.customer_feedback",
+        "n|sch|public",
+        "n|tbl|public.staff_users",
+        "n|sch|public",
+        "n|col|public.customer_feedback.handled_by",
+        "n|col|public.staff_users.id",
+        "e|uniqueness|public.staff_users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "customer_feedback",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "feedback_status",
+        "values": [
+          "new",
+          "in_progress",
+          "resolved"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "feedback_topic",
+        "values": [
+          "website",
+          "products",
+          "delivery",
+          "payment",
+          "support",
+          "other"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "store_settings",
+        "name": "store_address",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'Bole Dembel, Addis Ababa'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "phone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "rating",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "topic",
+        "type": "feedback_topic",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "message",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "page_path",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "photo_media_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "status",
+        "type": "feedback_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'new'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "staff_note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "handled_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "resolved_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "customer_feedback_status_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "customer_feedback_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "customer_feedback_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "customer_feedback_photo_media_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "photo_media_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "customer_feedback_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "customer_feedback_photo_media_id_media_files_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "photo_media_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "media_files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "customer_feedback_handled_by_staff_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "handled_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "customer_feedback_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customer_feedback",
+        "name": "customer_feedback_rating_check",
+        "value": "\"rating\" between 1 and 5",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"media_kind\"]",
+      "set": {
+        "values": [
+          "product",
+          "brand",
+          "ad",
+          "category",
+          "receipt",
+          "staff_avatar",
+          "customer_avatar",
+          "driver_licence",
+          "feedback"
+        ]
+      }
+    }
+  ]
+}

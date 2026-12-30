@@ -29,7 +29,10 @@ export class ApplicationsService {
   }
 
   startLicence(body: StartLicenceBody, customerId: string) {
-    return this.media.startLicence(body, { kind: 'customer', id: customerId });
+    return this.media.startPrivateUpload('driver_licence', body, {
+      kind: 'customer',
+      id: customerId,
+    });
   }
 
   async apply(body: ApplicationBody, customerId: string) {

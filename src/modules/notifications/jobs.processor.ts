@@ -78,7 +78,7 @@ export class JobsProcessor extends WorkerHost {
       return;
     }
     if (job.name === 'licence.sweep') {
-      await this.media.sweepUnusedLicences();
+      await this.media.sweepUnusedUploads();
       return;
     }
     if (job.name === 'reservation.expire') {

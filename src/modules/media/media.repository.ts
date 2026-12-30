@@ -1,9 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, isNull, lt } from 'drizzle-orm';
+import { and, eq, inArray, lt, notExists, type SQL } from 'drizzle-orm';
 import type { Database } from '../../database/database.client.js';
 import { DB } from '../../database/database.tokens.js';
 import {
   auditLogs,
+  customerFeedback,
   drivers,
   mediaFiles,
   outboxEvents,
@@ -29,17 +30,16 @@ export class MediaRepository {
     return row ?? null;
   }
 
-  /** Licences uploaded for a form that was never sent. */
-  async unusedLicenceIds(before: Date): Promise<string[]> {
+  /** Private files uploaded for a form that was never sent. */
+  async unusedUploadIds(before: Date): Promise<string[]> {
     const rows = await this.db
       .select({ id: mediaFiles.id })
       .from(mediaFiles)
-      .leftJoin(drivers, eq(drivers.licenceMediaId, mediaFiles.id))
       .where(
         and(
-          eq(mediaFiles.kind, 'driver_licence'),
+          inArray(mediaFiles.kind, ['driver_licence', 'feedback']),
           lt(mediaFiles.createdAt, before),
-          isNull(drivers.id),
+          ...this.unused(),
         ),
       )
       .orderBy(mediaFiles.createdAt)
@@ -48,7 +48,7 @@ export class MediaRepository {
   }
 
   /** The lock makes a form sent at this moment wait, or be seen here. */
-  async deleteUnusedLicence(
+  async deleteUnusedUpload(
     id: string,
     deleteFile: (row: MediaRow) => Promise<unknown>,
   ) {
@@ -59,15 +59,32 @@ export class MediaRepository {
         .where(eq(mediaFiles.id, id))
         .for('update');
       if (!row) return;
-      const [used] = await tx
-        .select({ id: drivers.id })
-        .from(drivers)
-        .where(eq(drivers.licenceMediaId, id))
-        .limit(1);
-      if (used) return;
+      // A second look, now that the row is locked.
+      const [unused] = await tx
+        .select({ id: mediaFiles.id })
+        .from(mediaFiles)
+        .where(and(eq(mediaFiles.id, id), ...this.unused()));
+      if (!unused) return;
       await deleteFile(row);
       await tx.delete(mediaFiles).where(eq(mediaFiles.id, id));
     });
+  }
+
+  private unused(): SQL[] {
+    return [
+      notExists(
+        this.db
+          .select({ id: drivers.id })
+          .from(drivers)
+          .where(eq(drivers.licenceMediaId, mediaFiles.id)),
+      ),
+      notExists(
+        this.db
+          .select({ id: customerFeedback.id })
+          .from(customerFeedback)
+          .where(eq(customerFeedback.photoMediaId, mediaFiles.id)),
+      ),
+    ];
   }
 
   async delete(id: string) {

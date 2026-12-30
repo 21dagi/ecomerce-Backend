@@ -37,6 +37,8 @@ export const storeSettings = table(
     storeName: text().notNull(),
     supportEmail: text().notNull(),
     supportPhone: text().notNull(),
+    /** Shown in the storefront footer. Empty: not shown. */
+    storeAddress: text().notNull().default('Bole Dembel, Addis Ababa'),
     pickupNote: text().notNull(),
     /** AfroMessage, GeeZ SMS or SMSEthiopia. */
     smsProvider: text().notNull(),

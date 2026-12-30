@@ -63,7 +63,7 @@ export class DriversService {
   }
 
   startLicence(body: StartLicenceBody, meta: StaffWriteMeta) {
-    return this.media.startLicence(body, {
+    return this.media.startPrivateUpload('driver_licence', body, {
       kind: 'staff',
       id: meta.staffUserId,
     });
@@ -72,7 +72,10 @@ export class DriversService {
   async licence(id: string) {
     const driver = await this.drivers.find(id);
     if (!driver?.licenceMediaId) throw notFound('driver');
-    return this.media.signedLicence(driver.licenceMediaId);
+    return this.media.signedPrivateUpload(
+      'driver_licence',
+      driver.licenceMediaId,
+    );
   }
 
   async create(body: CreateDriverBody, meta: StaffWriteMeta) {
@@ -97,7 +100,7 @@ export class DriversService {
     if (!existing) throw notFound('driver');
     const vehicle = body.vehicle && (await this.vehicles.resolve(body.vehicle));
     if (body.licenceId && body.licenceId !== existing.licenceMediaId) {
-      await this.media.requireLicence(body.licenceId, {
+      await this.media.requirePrivateUpload('driver_licence', body.licenceId, {
         kind: 'staff',
         id: meta.staffUserId,
       });
@@ -200,7 +203,11 @@ export class DriversService {
   ): Promise<PreparedDriver> {
     const vehicle = await this.vehicles.resolve(form.vehicle, `${path}vehicle`);
     if (form.licenceId) {
-      await this.media.requireLicence(form.licenceId, uploader);
+      await this.media.requirePrivateUpload(
+        'driver_licence',
+        form.licenceId,
+        uploader,
+      );
     }
     return { form, vehicle };
   }

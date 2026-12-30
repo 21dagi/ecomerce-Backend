@@ -297,6 +297,7 @@ describe('Admin dashboard (e2e)', () => {
       refunds: 0,
       messages: 0,
       applications: 0,
+      feedback: 0,
     });
     const found = await get('/admin/search?q=hana', admin).expect(200);
     expect(found.body.orders).toHaveLength(2);

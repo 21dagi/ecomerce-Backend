@@ -14,4 +14,5 @@ export * from './reviews-search.schema.js';
 export * from './quotes-warranty.schema.js';
 export * from './support-chat.schema.js';
 export * from './operations.schema.js';
+export * from './feedback.schema.js';
 export * from './reports.schema.js';

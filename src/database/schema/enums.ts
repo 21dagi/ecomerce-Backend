@@ -217,6 +217,7 @@ export const mediaKind = pgEnum('media_kind', [
   'staff_avatar',
   'customer_avatar',
   'driver_licence',
+  'feedback',
 ]);
 
 export const listingEventName = pgEnum('listing_event_name', [
@@ -239,4 +240,19 @@ export const loginResult = pgEnum('login_result', [
   'failed',
   'locked',
   'disabled',
+]);
+
+export const feedbackTopic = pgEnum('feedback_topic', [
+  'website',
+  'products',
+  'delivery',
+  'payment',
+  'support',
+  'other',
+]);
+
+export const feedbackStatus = pgEnum('feedback_status', [
+  'new',
+  'in_progress',
+  'resolved',
 ]);

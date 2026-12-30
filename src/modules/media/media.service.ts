@@ -21,7 +21,7 @@ import { MediaRepository } from './media.repository.js';
 
 const MAX_BYTES = 5_000_000;
 const SIGNED_TTL_SECONDS = 120;
-const UNUSED_LICENCE_MS = 24 * 60 * 60_000;
+const UNUSED_UPLOAD_MS = 24 * 60 * 60_000;
 
 type FileMime = StartUploadBody['mimeType'] | 'application/pdf';
 
@@ -37,6 +37,22 @@ const MIME_EXT: Record<FileMime, string> = {
   'image/png': 'png',
   'image/webp': 'webp',
 };
+
+/** Files that never get a public URL, and how each is named to its uploader. */
+const PRIVATE_UPLOADS = {
+  driver_licence: {
+    folder: 'driver-licence',
+    name: 'licence',
+    formats: 'JPEG, PNG, WebP or PDF licence',
+  },
+  feedback: {
+    folder: 'feedback',
+    name: 'photo',
+    formats: 'JPEG, PNG or WebP photo',
+  },
+} as const;
+
+export type PrivateUploadKind = keyof typeof PRIVATE_UPLOADS;
 
 @Injectable()
 export class MediaService {
@@ -247,15 +263,16 @@ export class MediaService {
     return { id: row.id };
   }
 
-  /** A driver licence, as an image or PDF. It never gets a public URL. */
-  async startLicence(
+  /** Starts a private upload. Attach the id once the file is stored. */
+  async startPrivateUpload(
+    kind: PrivateUploadKind,
     body: { mimeType: FileMime; byteSize: number },
     uploader: Uploader,
   ) {
-    const objectKey = `driver-licence/${randomUUID()}.${MIME_EXT[body.mimeType]}`;
+    const objectKey = `${PRIVATE_UPLOADS[kind].folder}/${randomUUID()}.${MIME_EXT[body.mimeType]}`;
     const bucket = this.env.MINIO_BUCKET_PRIVATE;
     const row = await this.media.insert({
-      kind: 'driver_licence',
+      kind,
       bucket,
       objectKey,
       mimeType: body.mimeType,
@@ -281,20 +298,25 @@ export class MediaService {
   }
 
   /**
-   * Checks a licence before it is attached to a driver: the caller uploaded
-   * it, it reached storage, and its bytes are what the upload said.
+   * Checks a private file before it is attached: the caller uploaded it, it
+   * reached storage, and its bytes are what the upload said.
    */
-  async requireLicence(id: string, uploader: Uploader): Promise<void> {
+  async requirePrivateUpload(
+    kind: PrivateUploadKind,
+    id: string,
+    uploader: Uploader,
+  ): Promise<void> {
+    const { name, formats } = PRIVATE_UPLOADS[kind];
     const row = await this.media.findById(id);
     if (
-      row?.kind !== 'driver_licence' ||
+      row?.kind !== kind ||
       row.uploadedByKind !== uploader.kind ||
       row.uploadedBy !== uploader.id
     ) {
       throw new AppError(
         ErrorCode.NOT_FOUND,
         HttpStatus.NOT_FOUND,
-        'That licence upload was not found. Upload it again.',
+        `That ${name} upload was not found. Upload it again.`,
       );
     }
     const head = await this.headObject(row.bucket, row.objectKey);
@@ -302,14 +324,14 @@ export class MediaService {
       throw new AppError(
         ErrorCode.MEDIA_UPLOAD_INCOMPLETE,
         HttpStatus.CONFLICT,
-        'The licence has not reached storage yet. Upload it again.',
+        `The ${name} has not reached storage yet. Upload it again.`,
       );
     }
     if (head.byteSize > MAX_BYTES) {
       throw new AppError(
         ErrorCode.PAYLOAD_TOO_LARGE,
         HttpStatus.PAYLOAD_TOO_LARGE,
-        'The licence must be smaller than 5 MB.',
+        `The ${name} must be smaller than 5 MB.`,
       );
     }
     const detected =
@@ -320,18 +342,18 @@ export class MediaService {
       throw new AppError(
         ErrorCode.MEDIA_TYPE_MISMATCH,
         HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-        'Upload a JPEG, PNG, WebP or PDF licence.',
+        `Upload a ${formats}.`,
       );
     }
   }
 
-  async signedLicence(id: string) {
+  async signedPrivateUpload(kind: PrivateUploadKind, id: string) {
     const row = await this.media.findById(id);
-    if (row?.kind !== 'driver_licence') {
+    if (row?.kind !== kind) {
       throw new AppError(
         ErrorCode.NOT_FOUND,
         HttpStatus.NOT_FOUND,
-        'That licence was not found.',
+        `That ${PRIVATE_UPLOADS[kind].name} was not found.`,
       );
     }
     const url = await getSignedUrl(
@@ -364,21 +386,21 @@ export class MediaService {
   }
 
   /**
-   * Removes licences that no driver uses a day after the upload: the form was
-   * never sent. Run by the worker.
+   * Removes private files that nothing uses a day after the upload: the form
+   * was never sent. Run by the worker.
    */
-  async sweepUnusedLicences(now = new Date()): Promise<void> {
-    const before = new Date(now.getTime() - UNUSED_LICENCE_MS);
-    for (const id of await this.media.unusedLicenceIds(before)) {
+  async sweepUnusedUploads(now = new Date()): Promise<void> {
+    const before = new Date(now.getTime() - UNUSED_UPLOAD_MS);
+    for (const id of await this.media.unusedUploadIds(before)) {
       try {
-        await this.media.deleteUnusedLicence(id, (row) =>
+        await this.media.deleteUnusedUpload(id, (row) =>
           this.s3.send(
             new DeleteObjectCommand({ Bucket: row.bucket, Key: row.objectKey }),
           ),
         );
       } catch (error) {
         this.logger.warn(
-          `Unused licence ${id} was not deleted: ${error instanceof Error ? error.message : 'unknown'}`,
+          `Unused upload ${id} was not deleted: ${error instanceof Error ? error.message : 'unknown'}`,
         );
       }
     }

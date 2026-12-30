@@ -23,9 +23,10 @@ export class DashboardService {
    * driver still has time to answer is not work for staff.
    */
   async work(permissions: ReadonlySet<string>) {
-    const [queue, applications, chats] = await Promise.all([
+    const [queue, applications, feedback, chats] = await Promise.all([
       this.data.queue(),
       permissions.has('drivers.approve') ? this.data.applications() : 0,
+      permissions.has('feedback.manage') ? this.data.newFeedback() : 0,
       permissions.has('support.manage') ? this.chats.staffUnread() : null,
     ]);
     const only = (permission: string, count: number) =>
@@ -44,6 +45,7 @@ export class DashboardService {
       refunds: only('refunds.request', queue.refunds),
       messages: chats?.messages ?? 0,
       applications,
+      feedback,
     };
   }
 
@@ -63,6 +65,7 @@ export class DashboardService {
       steps,
       queue,
       applications,
+      feedback,
       chats,
       recent,
     ] = await Promise.all([
@@ -79,6 +82,7 @@ export class DashboardService {
       this.data.steps(window),
       this.data.queue(),
       permissions.has('drivers.approve') ? this.data.applications() : null,
+      permissions.has('feedback.manage') ? this.data.newFeedback() : null,
       permissions.has('support.manage') ? this.chats.staffUnread() : null,
       permissions.has('orders.read') ? this.orders.listRecent(6) : null,
     ]);
@@ -118,6 +122,7 @@ export class DashboardService {
         pickupOldestAt: iso(queue.pickupOldestAt),
         onTheWayOldestAt: iso(queue.onTheWayOldestAt),
         applications,
+        feedback,
         chats: chats && {
           messages: chats.messages,
           chats: chats.chats,

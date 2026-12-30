@@ -249,6 +249,14 @@ export class DashboardRepository {
     );
   }
 
+  /** Feedback nobody has opened yet. */
+  async newFeedback() {
+    const [row] = await this.rows<{ count: number }>(sql`
+      select count(*)::int as count from customer_feedback where status = 'new'
+    `);
+    return row!.count;
+  }
+
   /** Drivers and companies waiting for approval, as the page lists them. */
   async applications() {
     const [row] = await this.rows<{ count: number }>(sql`

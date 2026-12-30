@@ -17,6 +17,7 @@ import { CustomersModule } from './modules/customers/customers.module.js';
 import { DeliveryModule } from './modules/delivery/delivery.module.js';
 import { DeliveryRequestsModule } from './modules/delivery-requests/delivery-requests.module.js';
 import { DriversModule } from './modules/drivers/drivers.module.js';
+import { FeedbackModule } from './modules/feedback/feedback.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { InventoryModule } from './modules/inventory/inventory.module.js';
 import { MarketingModule } from './modules/marketing/marketing.module.js';
@@ -76,6 +77,7 @@ import { StorageModule } from './storage/storage.module.js';
     CustomersModule,
     ReviewsModule,
     QuotesModule,
+    FeedbackModule,
     SupportChatModule,
     WarrantyModule,
     WishlistModule,
