@@ -31,7 +31,7 @@ export function addMoney(left: string, right: string): string {
   return `${negative ? '-' : ''}${whole}.${fraction}`;
 }
 
-function toCents(value: string): number {
+export function toCents(value: string): number {
   const normalized = toMoney(value);
   const negative = normalized.startsWith('-');
   const [whole, fraction] = (negative ? normalized.slice(1) : normalized).split(
@@ -72,7 +72,7 @@ function negateMoney(value: string): string {
   return normalized.startsWith('-') ? normalized.slice(1) : `-${normalized}`;
 }
 
-function fromCents(cents: number): string {
+export function fromCents(cents: number): string {
   const negative = cents < 0;
   const abs = Math.abs(cents);
   const whole = Math.floor(abs / 100);

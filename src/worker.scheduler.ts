@@ -14,9 +14,11 @@ const SCHEDULE = [
   ['stock-hold.sweep', 15 * SECOND],
   ['delivery-request.sweep', 15 * SECOND],
   ['reservation.sweep', 60 * SECOND],
+  ['place-distance.run', 60 * SECOND],
   ['stock-hold.reconcile', HOUR],
   ['delivery-request.cleanup', HOUR],
   ['licence.sweep', HOUR],
+  ['place-search.cleanup', 24 * HOUR],
 ] as const;
 
 @Injectable()

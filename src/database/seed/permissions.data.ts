@@ -41,7 +41,7 @@ export const PERMISSIONS = [
     name: 'Approve driver applications',
     area: 'orders',
   },
-  { code: 'zones.write', name: 'Manage delivery zones', area: 'orders' },
+  { code: 'zones.write', name: 'Manage delivery places and prices', area: 'orders' },
 
   // Payments
   { code: 'payments.read', name: 'View payments', area: 'payments' },

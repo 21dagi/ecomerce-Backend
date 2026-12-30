@@ -9,6 +9,7 @@ import { LoggingModule } from './logging/logging.module.js';
 import { CatalogCacheModule } from './modules/catalog/catalog-cache.module.js';
 import { DeliveryRequestsModule } from './modules/delivery-requests/delivery-requests.module.js';
 import { InventoryModule } from './modules/inventory/inventory.module.js';
+import { LocationsModule } from './modules/locations/locations.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { JobsProcessor } from './modules/notifications/jobs.processor.js';
 import { JOBS_QUEUE, KEEP_JOBS } from './modules/notifications/jobs.constants.js';
@@ -34,6 +35,7 @@ import { WorkerScheduler } from './worker.scheduler.js';
     NotificationsModule,
     PaymentsModule,
     MediaModule,
+    LocationsModule,
     DeliveryRequestsModule,
     BullModule.forRootAsync({
       inject: [ENV],

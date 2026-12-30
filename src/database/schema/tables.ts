@@ -6,6 +6,7 @@ export * from './catalog.schema.js';
 export * from './inventory.schema.js';
 export * from './shopper.schema.js';
 export * from './delivery.schema.js';
+export * from './locations.schema.js';
 export * from './drivers.schema.js';
 export * from './orders.schema.js';
 export * from './payments.schema.js';

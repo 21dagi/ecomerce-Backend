@@ -26,7 +26,7 @@ describe('Schema constraints & triggers (e2e)', () => {
     await ctx.close();
   });
 
-  it('has all 104 base tables in public schema', async () => {
+  it('has all 109 base tables in public schema', async () => {
     const result = await ctx.db.execute<{ count: string }>(sql`
       SELECT count(*)::text AS count
       FROM information_schema.tables
@@ -35,7 +35,7 @@ describe('Schema constraints & triggers (e2e)', () => {
         AND table_name <> '__drizzle_migrations'
     `);
     const rows = Array.isArray(result) ? result : result.rows;
-    expect(Number(rows[0]!.count)).toBe(104);
+    expect(Number(rows[0]!.count)).toBe(109);
   });
 
   it('enforces partial unique index: at most one success payment per order', async () => {

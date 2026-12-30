@@ -4,6 +4,8 @@ import { Logger } from '@nestjs/common';
 import type { Job } from 'bullmq';
 import { RequestCleanupService } from '../delivery-requests/request-cleanup.service.js';
 import { RequestExpiryService } from '../delivery-requests/request-expiry.service.js';
+import { DistanceCalculatorService } from '../locations/distance-calculator.service.js';
+import { MissedSearchesService } from '../locations/missed-searches.service.js';
 import { MediaService } from '../media/media.service.js';
 import { PaymentSessionService } from '../payments/payment-session.service.js';
 import { StockHoldService } from '../stock-holds/stock-hold.service.js';
@@ -23,6 +25,8 @@ export class JobsProcessor extends WorkerHost {
     private readonly requests: RequestExpiryService,
     private readonly oldRequests: RequestCleanupService,
     private readonly media: MediaService,
+    private readonly distances: DistanceCalculatorService,
+    private readonly misses: MissedSearchesService,
   ) {
     super();
   }
@@ -79,6 +83,14 @@ export class JobsProcessor extends WorkerHost {
     }
     if (job.name === 'licence.sweep') {
       await this.media.sweepUnusedUploads();
+      return;
+    }
+    if (job.name === 'place-distance.run') {
+      await this.distances.run();
+      return;
+    }
+    if (job.name === 'place-search.cleanup') {
+      await this.misses.clean();
       return;
     }
     if (job.name === 'reservation.expire') {

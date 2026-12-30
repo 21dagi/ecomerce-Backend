@@ -1,0 +1,119 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
+import { writeAudit } from '../../common/audit/write-audit.js';
+import type { Database } from '../../database/database.client.js';
+import { DB } from '../../database/database.tokens.js';
+import { deliveryPricing } from '../../database/schema/index.js';
+import { OriginService } from '../locations/origin.service.js';
+import { type FoundPlace, PlacesService } from '../locations/places.service.js';
+import type { StaffWriteMeta } from '../orders/orders.types.js';
+import { type DeliveryPrices, quoteDelivery } from './delivery-fee.js';
+import type {
+  OriginBody,
+  PreviewBody,
+  PricingBody,
+} from './dto/pricing.body.js';
+
+/** Staff see what these distances cost before they save. */
+const EXAMPLE_METERS = [2_000, 5_000, 8_000, 12_000, 20_000, 40_000];
+
+@Injectable()
+export class PricingService {
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly places: PlacesService,
+    private readonly origins: OriginService,
+  ) {}
+
+  /** What a customer may choose from, each with its price. */
+  async search(query: string, page: number) {
+    const [{ items, hasMore }, prices] = await Promise.all([
+      this.places.search(query, page),
+      this.current(),
+    ]);
+    return { items: items.map((place) => withQuote(place, prices)), hasMore };
+  }
+
+  async get() {
+    const prices = await this.current();
+    const [origin, examples] = await Promise.all([
+      this.origins.status(),
+      this.examples(prices),
+    ]);
+    return { pricing: mapPrices(prices), origin, examples };
+  }
+
+  async save(body: PricingBody, meta: StaffWriteMeta) {
+    const before = await this.current();
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(deliveryPricing)
+        .set({ ...body, updatedBy: meta.staffUserId })
+        .where(eq(deliveryPricing.id, before.id));
+      await writeAudit(tx, {
+        staffUserId: meta.staffUserId,
+        action: 'delivery-pricing.update',
+        entity: 'delivery_pricing',
+        entityId: before.id,
+        before: mapPrices(before),
+        after: body,
+        ip: meta.ip,
+      });
+    });
+    return this.get();
+  }
+
+  async preview({ pricing, placeIds }: PreviewBody) {
+    if (placeIds.length === 0) return { items: await this.examples(pricing) };
+    const found = await Promise.all(placeIds.map((id) => this.places.find(id)));
+    return {
+      items: found
+        .filter((place) => place !== null)
+        .map((place) => withQuote(place, pricing)),
+    };
+  }
+
+  async changeOrigin(body: OriginBody, meta: StaffWriteMeta) {
+    return { origin: await this.origins.change(body, meta) };
+  }
+
+  private async examples(prices: DeliveryPrices) {
+    const places = await this.places.examples(EXAMPLE_METERS);
+    return places.map((place) => withQuote(place, prices));
+  }
+
+  /** The row holds the starting prices until staff change them. */
+  private async current() {
+    const [row] = await this.db.select().from(deliveryPricing).limit(1);
+    if (row) return row;
+    await this.db.insert(deliveryPricing).values({}).onConflictDoNothing();
+    const [created] = await this.db.select().from(deliveryPricing).limit(1);
+    return created!;
+  }
+}
+
+function withQuote(place: FoundPlace, prices: DeliveryPrices) {
+  return {
+    id: place.id,
+    name: place.name,
+    nameAm: place.nameAm ?? '',
+    kind: place.kind,
+    area: place.area ?? '',
+    ...quoteDelivery(place, prices),
+  };
+}
+
+function mapPrices(row: DeliveryPrices): DeliveryPrices {
+  return {
+    pricePerKmEtb: row.pricePerKmEtb,
+    freeKm: row.freeKm,
+    startingFeeEtb: row.startingFeeEtb,
+    minimumFeeEtb: row.minimumFeeEtb,
+    roundToEtb: row.roundToEtb,
+    maxKm: row.maxKm,
+    codMaxKm: row.codMaxKm,
+    sameDayMaxKm: row.sameDayMaxKm,
+    laterDays: row.laterDays,
+    straightMarginPercent: row.straightMarginPercent,
+  };
+}

@@ -88,7 +88,41 @@ services:
         mc anonymous set none "gibe/$$PRIVATE_BUCKET"
         echo "Buckets ready: $$PUBLIC_BUCKET (public read), $$PRIVATE_BUCKET (private)"
 
+  # Road distances (OSRM, version 26.11.0). The first start prepares the roads:
+  # about a minute and 750 MB of memory. After that it uses about 200 MB.
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b
+    restart: unless-stopped
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - |
+        set -e
+        cd /data
+        sum=$$(sha256sum < /maps/roads.osm.pbf)
+        if [ "$$(cat prepared 2>/dev/null)" != "$$sum" ]; then
+          rm -rf /data/*
+          cp /maps/roads.osm.pbf roads.osm.pbf
+          osrm-extract -p /opt/car.lua roads.osm.pbf
+          osrm-partition roads.osrm
+          osrm-customize roads.osrm
+          rm roads.osm.pbf
+          echo "$$sum" > prepared
+        fi
+        exec osrm-routed --algorithm mld --max-table-size 1000 roads.osrm
+    ports:
+      - '127.0.0.1:5000:5000'
+    volumes:
+      - ./data/maps:/maps:ro
+      - gibe-osrm:/data
+    healthcheck:
+      test: ['CMD', 'bash', '-c', '</dev/tcp/127.0.0.1/5000']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 180s
+
 volumes:
   gibe-pg:
   gibe-redis:
   gibe-minio:
+  gibe-osrm:

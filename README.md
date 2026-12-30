@@ -40,6 +40,7 @@ The API validates `.env` at startup and exits with a list of problems if anythin
 | Postgres | `postgres:16` | 5432 |
 | Redis | `redis:7` (AOF on) | 6379 |
 | MinIO | `pgsty/minio` (pinned) | 9000 API, 9001 console |
+| Road distances | `osrm-backend` (pinned) | 5000 |
 
 `minio-init` creates `gibe-public` (anonymous read: product, brand and ad images) and `gibe-private` (signed URLs only: receipts, exports), then exits.
 
@@ -61,11 +62,13 @@ The official `minio/minio` image was withdrawn in 2025. `pgsty/minio` is a commu
 | `pnpm db:migrate` | Apply pending migrations (drizzle-kit) |
 | `pnpm db:migrate:prod` | Apply migrations from the compiled runner (no drizzle-kit needed) |
 | `pnpm db:seed` | Seed roles, the first Super Admin, reference data, and the catalog mock |
+| `pnpm places:load` | Load the places customers can choose. Safe to run again |
+| `pnpm places:load:prod` | The same, from the compiled app |
 | `pnpm db:studio` | Drizzle Studio |
 
 ## Database
 
-The schema follows [`../docs/db/`](../docs/db/README.md): 102 tables and 36 enums in `src/database/schema/`, one file per docs chapter. Generated SQL lives in `drizzle/` and is committed.
+The schema follows [`../docs/db/`](../docs/db/README.md): 109 tables and 41 enums in `src/database/schema/`, one file per docs chapter. Generated SQL lives in `drizzle/` and is committed.
 
 To change the schema, edit `src/database/schema/*.schema.ts`, run `pnpm db:generate`, read the new `drizzle/*/migration.sql`, then `pnpm db:migrate`. Never use `drizzle-kit push`.
 
@@ -84,6 +87,16 @@ Constraints the API can rely on (the database refuses violations):
 - customer and staff emails are stored lowercase; discount codes uppercase
 - `store_settings` has at most one row
 - webhook de-duplication counts only deliveries with a valid signature, so a forged request cannot block a real one
+
+## Places and distances
+
+1. `docker compose up -d osrm`. The first start prepares the roads: about a minute and 750 MB of memory. After that it uses 200 to 350 MB.
+2. `pnpm places:load` (after `pnpm db:migrate`).
+3. The worker measures every place within a few minutes. Admin → Delivery shows how far it is.
+
+`OSRM_URL` in `.env` points to the calculator. Customers never wait for it: distances are saved, and searches read the saved ones. When it is down, only new places and a new starting point wait.
+
+The map files are in `data/maps/`. [tools/maps/README.md](tools/maps/README.md) says how to renew them.
 
 ## Driver links and SMS
 

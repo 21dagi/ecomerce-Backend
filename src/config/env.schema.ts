@@ -97,6 +97,9 @@ export const envSchema = z
     /** How long requests that led to nothing are kept once their orders are done. */
     DRIVER_REQUEST_KEEP_DAYS: positiveInt.max(365).default(7),
 
+    /** The road distance calculator (`osrm` in docker-compose.yml). */
+    OSRM_URL: httpUrl.default('http://localhost:5000'),
+
     GOOGLE_CLIENT_ID: z.string().min(1).optional(),
     GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
 

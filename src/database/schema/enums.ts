@@ -256,3 +256,27 @@ export const feedbackStatus = pgEnum('feedback_status', [
   'in_progress',
   'resolved',
 ]);
+
+export const placeKind = pgEnum('place_kind', [
+  'area',
+  'town',
+  'building',
+  'transport',
+  'education',
+  'health',
+  'worship',
+  'shop',
+  'food',
+  'hotel',
+  'office',
+  'park',
+  'other',
+]);
+
+export const deliveryOriginStatus = pgEnum('delivery_origin_status', [
+  'calculating',
+  'active',
+]);
+
+/** `straight`: no road near the place, so the line on the map is used. */
+export const distanceSource = pgEnum('distance_source', ['road', 'straight']);

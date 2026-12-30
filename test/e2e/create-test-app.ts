@@ -11,12 +11,15 @@ import type { Database } from '../../src/database/database.client.js';
 import { DB } from '../../src/database/database.tokens.js';
 import { GoogleIdTokenVerifier } from '../../src/modules/auth/google-id-token.verifier.js';
 import { RolePermissionsService } from '../../src/modules/identity/access/role-permissions.service.js';
+import { RoadDistanceClient } from '../../src/modules/locations/road-distance.client.js';
 import { REDIS } from '../../src/redis/redis.tokens.js';
 import { applyTestEnv } from './test-env.js';
 
 export interface TestAppOptions {
   controllers?: Type<unknown>[];
   googleVerifier?: Pick<GoogleIdTokenVerifier, 'verifyCode'>;
+  /** Stands in for the osrm container. */
+  roads?: Pick<RoadDistanceClient, 'distances' | 'isNearRoad'>;
 }
 
 export interface TestAppContext {
@@ -43,6 +46,10 @@ export async function createTestApp(
     builder
       .overrideProvider(GoogleIdTokenVerifier)
       .useValue(options.googleVerifier);
+  }
+
+  if (options.roads) {
+    builder.overrideProvider(RoadDistanceClient).useValue(options.roads);
   }
 
   const moduleRef = await builder.compile();

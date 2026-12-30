@@ -88,6 +88,14 @@ export class OutboxDrainService {
       });
       return;
     }
+    if (topic === 'delivery-origin.changed') {
+      await this.queue.add(
+        'place-distance.run',
+        {},
+        { jobId: `place-distance.run-${eventId}` },
+      );
+      return;
+    }
     if (topic === 'driver.requested') {
       await this.queue.add(
         'sms.driver-request',
