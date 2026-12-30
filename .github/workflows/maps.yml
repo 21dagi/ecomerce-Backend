@@ -1,5 +1,5 @@
 # The road distance image. It only changes when the map file is renewed.
-# Afterwards, restart the data stack in Coolify to use it.
+# Afterwards, redeploy the road distances in Coolify to use it.
 name: Maps
 
 on:

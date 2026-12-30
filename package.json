@@ -27,6 +27,7 @@
     "db:seed": "tsx src/database/seed/seed.ts",
     "db:seed:prod": "node --enable-source-maps dist/database/seed/seed.js",
     "places:load": "tsx src/modules/locations/load-places.ts",
+    "buckets:create:prod": "node --enable-source-maps dist/storage/create-buckets.js",
     "places:load:prod": "node --enable-source-maps dist/modules/locations/load-places.js",
     "db:studio": "drizzle-kit studio",
     "test": "vitest run",

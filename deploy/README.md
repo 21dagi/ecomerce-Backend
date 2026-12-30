@@ -1,50 +1,34 @@
 # Putting the shop online with Coolify
 
-A push to `main` runs the tests, builds an image, publishes it on GitHub (GHCR) and tells Coolify to deploy it. If anything fails, the version that is online stays.
+Every part is its own resource in Coolify, connected through environment variables. A push to `main` runs the tests, builds an image, publishes it on GitHub (GHCR) and tells Coolify to deploy it. If anything fails, the version that is online stays.
 
-| In Coolify | What it is | Image |
+| Resource | Image | Public address |
 | --- | --- | --- |
-| Data | Postgres, Redis, files (MinIO), road distances | `deploy/coolify/data-stack.yml` |
-| API | this repository | `ghcr.io/21dagi/ecomerce-backend` |
-| Worker | the same image with `GIBE_ROLE=worker` | `ghcr.io/21dagi/ecomerce-backend` |
-| Storefront | shop and admin, from the frontend repository | `ghcr.io/21dagi/ecomerce-frontend` |
+| Postgres, Redis | Coolify databases | none |
+| MinIO | Coolify service | `https://files.example.com` for its API, port 9000 |
+| Road distances | `ghcr.io/21dagi/ecomerce-backend-maps` | none |
+| API | `ghcr.io/21dagi/ecomerce-backend` | none |
+| Worker | `ghcr.io/21dagi/ecomerce-backend` | none |
+| Storefront and admin | `ghcr.io/21dagi/ecomerce-frontend` | `https://shop.example.com` |
 
-Only the storefront and the files have a public address. The API has none: the storefront passes requests on to it.
-
-All four go on the **same server** and the same destination, because they talk over Coolify's private network. Plan for 4 GB of memory.
+Keep them on the **same server and destination**: they reach each other over Coolify's private network. The API needs no address of its own, because the storefront passes requests on to it.
 
 ## Set up once
 
-### 1. Addresses
+### 1. Before you start
 
-Two DNS `A` records to the server, for example `shop.example.com` and `files.example.com`.
+- DNS `A` records for the shop and for MinIO, both to the server.
+- Both workflows on GitHub are green (**Actions**). The deploy step only warns while Coolify is not connected.
+- **Servers → your server → Registries → Log in**: GHCR, your GitHub name, and a GitHub token (classic) with only `read:packages`.
+- A daily backup on the Postgres resource (**Backups**), best to a storage outside this server.
 
-### 2. Images
+### 2. Road distances
 
-Push `main` of both repositories and wait until **Actions** is green. The deploy step only warns while Coolify is not connected.
+**+ New → Docker Image** → `ghcr.io/21dagi/ecomerce-backend-maps:latest`
 
-In Coolify, **Servers → your server → Registries → Log in**: GHCR, your GitHub name, and a GitHub token (classic) with only `read:packages`.
+Domains empty, Ports Exposes `5000`, Network Aliases `gibe-osrm`, Healthcheck off. No variables. Deploy.
 
-### 3. Passwords and settings
-
-```sh
-node deploy/coolify/make-env.mjs shop.example.com files.example.com
-```
-
-It writes one file for each resource to `deploy/coolify/env/`. Fill in `CHAPA_SECRET` and `CHAPA_WEBHOOK_SECRET` in both `2-api.env` and `3-worker.env`: the API does not start without them. Keep the files in a password manager, then delete the folder.
-
-In Coolify, paste a file under **Environment Variables → Developer view**.
-
-### 4. Data
-
-**+ New → Docker Compose Empty**, and paste `data-stack.yml`.
-
-1. Paste `1-data-stack.env`.
-2. Open the `minio` component and set its domain to `https://files.example.com:9000`. The `:9000` is the port inside; visitors do not see it.
-3. Deploy, and wait until it is healthy.
-4. Open the `postgres` component → **Backups** and add a daily backup, best to an S3 storage outside this server.
-
-### 5. API
+### 3. API
 
 **+ New → Docker Image** → `ghcr.io/21dagi/ecomerce-backend:latest`
 
@@ -54,13 +38,24 @@ In Coolify, paste a file under **Environment Variables → Developer view**.
 | Ports Exposes | `4000` |
 | Network Aliases | `gibe-api` |
 | Healthcheck | on, HTTP, port `4000`, path `/health/live`, start period `60` |
-| Environment | `2-api.env` |
+| Environment Variables | [api.env.example](api.env.example), filled in |
 
-### 6. Worker
+Deploy. The tables are created when it starts. Then once, in its **Terminal**:
 
-The same image again. Domains empty, Ports Exposes `4000`, Healthcheck **off**, environment `3-worker.env`.
+```sh
+node dist/storage/create-buckets.js
+SEED_SUPER_ADMIN_EMAIL='you@example.com' SEED_SUPER_ADMIN_PASSWORD='12 characters or more' node dist/database/seed/seed.js
+node dist/modules/locations/load-places.js
+curl localhost:4000/health/ready
+```
 
-### 7. Storefront
+They create the storage buckets, then your admin account, categories and settings, then the delivery places. Sample products stay out unless you add `SEED_SAMPLE_DATA=true`. The last one shows whether Postgres, Redis and MinIO are all `up`.
+
+### 4. Worker
+
+The same image again. Domains empty, Ports Exposes `4000`, Healthcheck **off**. The same variables as the API, plus `GIBE_ROLE=worker`.
+
+### 5. Storefront
 
 **+ New → Docker Image** → `ghcr.io/21dagi/ecomerce-frontend:latest`
 
@@ -69,20 +64,9 @@ The same image again. Domains empty, Ports Exposes `4000`, Healthcheck **off**, 
 | Domains | `https://shop.example.com` |
 | Ports Exposes | `3026` |
 | Healthcheck | on, HTTP, port `3026`, path `/api/health` |
-| Environment | `4-storefront.env` |
+| Environment Variables | `API_INTERNAL_URL=http://gibe-api:4000` |
 
-### 8. First data
-
-In the API's **Terminal**, with your own email and a password of at least 12 characters:
-
-```sh
-SEED_SUPER_ADMIN_EMAIL=you@example.com SEED_SUPER_ADMIN_PASSWORD='...' node dist/database/seed/seed.js
-node dist/modules/locations/load-places.js
-```
-
-The first adds the categories, settings and your admin account. Sample products stay out unless you add `SEED_SAMPLE_DATA=true`. The second loads the delivery places; the worker measures them within a few minutes.
-
-### 9. Connect GitHub
+### 6. Connect GitHub
 
 In Coolify: **Settings → Advanced → API access** on, then **Keys & Tokens → API Tokens**: a token with only `deploy`. The id of a resource is at the end of its **Webhooks → Deploy webhook** address, after `uuid=`.
 
@@ -102,7 +86,7 @@ In both repositories, **Settings → Secrets and variables → Actions**:
 
 Then run the frontend workflow again: `MEDIA_URL` and the Google id are built into the image.
 
-### 10. Chapa
+### 7. Chapa
 
 In the Chapa dashboard, set the webhook to `https://shop.example.com/api/proxy/webhooks/chapa`, with the same secret as `CHAPA_WEBHOOK_SECRET`.
 
@@ -111,5 +95,5 @@ In the Chapa dashboard, set the webhook to `https://shop.example.com/api/proxy/w
 - **Deploy:** push to `main`. When both repositories change, push the backend first and wait until it is online.
 - **Go back:** every commit has its own image. Put its full commit id in **Docker Image Tag** and redeploy. Database changes are not undone, so a migration should always work with the previous version too: add first, remove in a later release.
 - **Database changes** and new permissions are applied when the API starts. If that fails, the old version keeps running.
-- **New map:** see [tools/maps](../tools/maps/README.md). Push it, wait for the Maps workflow, choose **Pull latest and restart** on the Data stack, then run `load-places.js` as in step 8.
+- **New map:** see [tools/maps](../tools/maps/README.md). Push it, wait for the Maps workflow, redeploy Road distances, then run `load-places.js` again.
 - **Behind Cloudflare's orange cloud,** every visitor would seem to be Cloudflare and share one request limit. Use "DNS only", or tell Coolify's proxy to trust Cloudflare's addresses.
