@@ -1,0 +1,101 @@
+# Every push is tested. A push to main is also published as an image and put
+# live by Coolify, but only when everything before it passed.
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A newer push replaces a pull request's run, but never stops a deployment.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    name: e2e (${{ matrix.part }}/4)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: docker compose up -d --wait postgres redis minio && docker compose run --rm minio-init
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:e2e --shard=${{ matrix.part }}/4
+
+  image:
+    needs: [check, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: ${{ github.ref == 'refs/heads/main' }}
+          # The commit's own tag is there to go back to an older version.
+          tags: |
+            ghcr.io/21dagi/ecomerce-backend:latest
+            ghcr.io/21dagi/ecomerce-backend:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Tell Coolify to deploy the API and the worker
+        env:
+          # COOLIFY_URL: https://coolify.example.com
+          # COOLIFY_RESOURCES: the two resource ids, with a comma between
+          URL: ${{ secrets.COOLIFY_URL }}
+          TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          RESOURCES: ${{ secrets.COOLIFY_RESOURCES }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$TOKEN" ] || [ -z "$RESOURCES" ]; then
+            echo "::warning::Published, but not deployed: the Coolify secrets are not set. See deploy/README.md"
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --retry 3 --max-time 30 \
+            --request POST "${URL%/}/api/v1/deploy?uuid=$RESOURCES" \
+            --header "Authorization: Bearer $TOKEN"

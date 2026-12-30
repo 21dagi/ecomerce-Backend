@@ -4,6 +4,9 @@
  * `pnpm db:migrate`). Safe to run again: every step only adds what is missing,
  * all in one transaction.
  *
+ * In production the sample products and discount codes are left out, unless
+ * `SEED_SAMPLE_DATA=true`.
+ *
  * The Super Admin is created only when `SEED_SUPER_ADMIN_EMAIL` and
  * `SEED_SUPER_ADMIN_PASSWORD` are set. Set them for one run and remove the
  * password from `.env` afterwards.
@@ -47,6 +50,8 @@ const seedEnvSchema = z
       .max(120)
       .default('Gibe Admin'),
     MINIO_BUCKET_PUBLIC: z.string().min(3).default('gibe-public'),
+    NODE_ENV: z.string().optional(),
+    SEED_SAMPLE_DATA: z.stringbool().optional(),
   })
   .refine(
     (env) =>
@@ -62,6 +67,7 @@ const seedEnvSchema = z
 async function runSeed(): Promise<void> {
   loadDotEnvFile();
   const env = parseEnv(seedEnvSchema);
+  const samples = env.SEED_SAMPLE_DATA ?? env.NODE_ENV !== 'production';
   const superAdmin: SuperAdminInput | undefined =
     env.SEED_SUPER_ADMIN_EMAIL && env.SEED_SUPER_ADMIN_PASSWORD
       ? {
@@ -83,24 +89,32 @@ async function runSeed(): Promise<void> {
       reference: await seedReferenceData(tx, new Date()),
       vehicles: await seedVehicles(tx),
       superAdmin: await seedSuperAdmin(tx, superAdmin, env),
-      catalog: await seedCatalogData(tx, env.MINIO_BUCKET_PUBLIC),
-      salesStatsUpdated: await seedSalesStats(tx),
-      discountsAdded: await seedDiscountCodes(tx),
+      samples: samples
+        ? {
+            catalog: await seedCatalogData(tx, env.MINIO_BUCKET_PUBLIC),
+            salesStatsUpdated: await seedSalesStats(tx),
+            discountsAdded: await seedDiscountCodes(tx),
+          }
+        : null,
     }));
 
-    const { access, reference, vehicles, catalog } = result;
+    const { access, reference, vehicles } = result;
     console.log(
       [
         'Seed complete.',
         `  permissions: ${access.permissions} defined; roles: ${access.roles}; grants added: ${access.grantsAdded}`,
-        `  categories added: ${reference.categoriesAdded}; child categories added: ${reference.childCategoriesAdded}; category icons attached: ${reference.categoryIconsAttached}; delivery zones added: ${reference.zonesAdded}`,
+        `  categories added: ${reference.categoriesAdded}; child categories added: ${reference.childCategoriesAdded}; category icons attached: ${reference.categoryIconsAttached}; collection points added: ${reference.zonesAdded}`,
         `  store settings: ${reference.settingsAdded ? 'created' : 'already present'}`,
         `  order sequence ${reference.orderSequence.year}: ${reference.orderSequence.added ? 'created' : 'already present'}`,
         `  vehicle types added: ${vehicles.typesAdded}; vehicle options added: ${vehicles.optionsAdded}`,
         `  super admin: ${describeSuperAdmin(result.superAdmin, superAdmin?.email)}`,
-        `  catalog brands added: ${catalog.brandsAdded}; attributes added: ${catalog.attributesAdded}; products added: ${catalog.productsAdded}`,
-        `  sales stats updated: ${result.salesStatsUpdated}`,
-        `  discount codes added: ${result.discountsAdded}`,
+        ...(result.samples
+          ? [
+              `  catalog brands added: ${result.samples.catalog.brandsAdded}; attributes added: ${result.samples.catalog.attributesAdded}; products added: ${result.samples.catalog.productsAdded}`,
+              `  sales stats updated: ${result.samples.salesStatsUpdated}`,
+              `  discount codes added: ${result.samples.discountsAdded}`,
+            ]
+          : ['  sample products and discount codes: left out']),
         `  hero ads added: ${reference.adsAdded}`,
       ].join('\n'),
     );

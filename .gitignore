@@ -39,3 +39,6 @@ Thumbs.db
 
 # Scratch files
 /tmp/
+
+# Production passwords written by deploy/coolify/make-env.mjs
+/deploy/coolify/env/

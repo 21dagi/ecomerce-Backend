@@ -25,6 +25,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:migrate:prod": "node --enable-source-maps dist/database/migrate.js",
     "db:seed": "tsx src/database/seed/seed.ts",
+    "db:seed:prod": "node --enable-source-maps dist/database/seed/seed.js",
     "places:load": "tsx src/modules/locations/load-places.ts",
     "places:load:prod": "node --enable-source-maps dist/modules/locations/load-places.js",
     "db:studio": "drizzle-kit studio",

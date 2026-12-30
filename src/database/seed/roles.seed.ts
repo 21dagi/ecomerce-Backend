@@ -11,13 +11,23 @@ export interface RolesSeedResult {
 
 /**
  * Upserts permission definitions (their names and areas belong to the code),
- * creates missing roles, and grants each role its seeded permissions. It only
- * adds: grants that staff removed or added later are left alone, except that
- * Super Admin always ends up with every permission.
+ * creates missing roles, and grants what is new: every seeded permission to a
+ * new role, and new permissions to the roles that should have them. Grants
+ * that were removed later stay removed, except that Super Admin always ends up
+ * with every permission.
  */
 export async function seedRolesAndPermissions(
   tx: Transaction,
 ): Promise<RolesSeedResult> {
+  const knownPermissions = new Set(
+    (await tx.select({ code: permissions.code }).from(permissions)).map(
+      (row) => row.code,
+    ),
+  );
+  const knownRoles = new Set(
+    (await tx.select({ code: roles.code }).from(roles)).map((row) => row.code),
+  );
+
   const permissionRows = await tx
     .insert(permissions)
     .values(PERMISSIONS.map(({ code, name, area }) => ({ code, name, area })))
@@ -55,7 +65,9 @@ export async function seedRolesAndPermissions(
     const codes =
       role.permissions === 'all'
         ? PERMISSIONS.map((permission) => permission.code)
-        : role.permissions;
+        : role.permissions.filter(
+            (code) => !knownRoles.has(role.code) || !knownPermissions.has(code),
+          );
     return codes.map((code) => {
       const permissionId = permissionIdByCode.get(code);
       if (!permissionId) {
@@ -65,6 +77,13 @@ export async function seedRolesAndPermissions(
     });
   });
 
+  if (grants.length === 0) {
+    return {
+      permissions: permissionRows.length,
+      roles: roleRows.length,
+      grantsAdded: 0,
+    };
+  }
   const added = await tx
     .insert(rolePermissions)
     .values(grants)
