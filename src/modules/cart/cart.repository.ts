@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { addMoney, toMoney } from '../../common/money/etb.js';
 import type { Database } from '../../database/database.client.js';
 import { DB } from '../../database/database.tokens.js';
@@ -154,28 +154,6 @@ export class CartRepository {
           lineIds ? inArray(cartItems.id, lineIds) : undefined,
         ),
       );
-    await this.touchCart(cartId);
-  }
-
-  /** Exactly this many of one product, and it is the only selected line. */
-  async selectOnlyCustomerLine(
-    cartId: string,
-    line: { productId: string; variantId: string | null; quantity: number },
-  ) {
-    await this.db.transaction(async (tx) => {
-      const [row] = await tx
-        .insert(cartItems)
-        .values({ cartId, ...line, selected: true })
-        .onConflictDoUpdate({
-          target: [cartItems.cartId, cartItems.productId, cartItems.variantId],
-          set: { quantity: line.quantity, selected: true },
-        })
-        .returning({ id: cartItems.id });
-      await tx
-        .update(cartItems)
-        .set({ selected: false })
-        .where(and(eq(cartItems.cartId, cartId), ne(cartItems.id, row!.id)));
-    });
     await this.touchCart(cartId);
   }
 

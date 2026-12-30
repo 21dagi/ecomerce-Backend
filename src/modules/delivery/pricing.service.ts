@@ -1,11 +1,15 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { writeAudit } from '../../common/audit/write-audit.js';
+import { AppError } from '../../common/errors/app-error.js';
+import { ErrorCode } from '../../common/errors/error-codes.js';
 import type { Database } from '../../database/database.client.js';
 import { DB } from '../../database/database.tokens.js';
 import { deliveryPricing } from '../../database/schema/index.js';
 import { OriginService } from '../locations/origin.service.js';
+import type { LatLng } from '../locations/geo.js';
 import { type FoundPlace, PlacesService } from '../locations/places.service.js';
+import { PointsService } from '../locations/points.service.js';
 import type { StaffWriteMeta } from '../orders/orders.types.js';
 import { type DeliveryPrices, quoteDelivery } from './delivery-fee.js';
 import type {
@@ -22,6 +26,7 @@ export class PricingService {
   constructor(
     @Inject(DB) private readonly db: Database,
     private readonly places: PlacesService,
+    private readonly points: PointsService,
     private readonly origins: OriginService,
   ) {}
 
@@ -40,13 +45,37 @@ export class PricingService {
       this.places.find(placeId),
       this.current(),
     ]);
-    if (!place) return null;
-    return {
-      ...withQuote(place, prices),
-      lat: place.lat,
-      lng: place.lng,
-      pricePerKmEtb: prices.pricePerKmEtb,
-    };
+    return place && withPoint(place, prices);
+  }
+
+  /** An exact point, like a phone's location. Null: no starting point yet. */
+  async quotePoint(point: LatLng) {
+    const [found, prices] = await Promise.all([
+      this.points.find(point),
+      this.current(),
+    ]);
+    return found && withPoint(found, prices);
+  }
+
+  async priceAt(point: LatLng) {
+    const place = await this.quotePoint(point);
+    if (!place) {
+      throw new AppError(
+        ErrorCode.DELIVERY_UNAVAILABLE,
+        HttpStatus.CONFLICT,
+        'Delivery is not available yet.',
+      );
+    }
+    return { place };
+  }
+
+  /**
+   * A destination that was used or saved before, at today's price. A place that
+   * was removed since still has its point.
+   */
+  async quoteKept({ placeId, lat, lng }: LatLng & { placeId: string | null }) {
+    const place = placeId ? await this.quote(placeId) : null;
+    return place ?? this.quotePoint({ lat, lng });
   }
 
   async get() {
@@ -107,7 +136,26 @@ export class PricingService {
   }
 }
 
-function withQuote(place: FoundPlace, prices: DeliveryPrices) {
+export type DestinationQuote = NonNullable<
+  Awaited<ReturnType<PricingService['quoteKept']>>
+>;
+
+function withPoint<Id extends string | null>(
+  place: Omit<FoundPlace, 'id'> & LatLng & { id: Id },
+  prices: DeliveryPrices,
+) {
+  return {
+    ...withQuote(place, prices),
+    lat: place.lat,
+    lng: place.lng,
+    pricePerKmEtb: prices.pricePerKmEtb,
+  };
+}
+
+function withQuote<Id extends string | null>(
+  place: Omit<FoundPlace, 'id'> & { id: Id },
+  prices: DeliveryPrices,
+) {
   return {
     id: place.id,
     name: place.name,

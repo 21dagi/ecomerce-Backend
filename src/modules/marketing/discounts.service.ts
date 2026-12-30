@@ -32,7 +32,11 @@ export class DiscountsService {
     if (match.usageLimit > 0 && match.usedCount >= match.usageLimit) {
       reject('This code has been used up');
     }
-    const subtotal = await this.carts.currentSubtotal(request, response);
+    const subtotal = await this.carts.currentSubtotal(
+      request,
+      response,
+      body.buyNow,
+    );
     if (compareMoney(subtotal, match.minOrderEtb) < 0) {
       reject(`Minimum order is ${formatMinOrder(match.minOrderEtb)} ETB`);
     }

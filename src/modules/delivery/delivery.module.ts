@@ -28,6 +28,6 @@ import { ZonesAdminService } from './zones.admin.service.js';
     PricingService,
     ZonesAdminService,
   ],
-  exports: [DestinationService],
+  exports: [DestinationService, PricingService],
 })
 export class DeliveryModule {}

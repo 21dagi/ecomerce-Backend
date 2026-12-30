@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   integer,
@@ -101,6 +102,8 @@ export const stockReservations = table(
       .references(() => products.id),
     variantId: uuid().references(() => productVariants.id),
     quantity: integer().notNull(),
+    /** Held for "Buy now", so changes in the cart leave it alone. */
+    buyNow: boolean().notNull().default(false),
     /** Null: held until staff confirm or cancel (pay on delivery, or proof under review). */
     expiresAt: timestamptz(),
     status: reservationStatus().notNull().default('held'),

@@ -41,16 +41,6 @@ export class CartController {
     return this.carts.add(request, response, body);
   }
 
-  /** "Buy now": this product only. The rest stays in the cart, unselected. */
-  @Post('buy-now')
-  buyNow(
-    @Body({ schema: AddCartItemBody }) body: AddCartItemBody,
-    @Req() request: NodeRequest,
-    @Res({ passthrough: true }) response: NodeResponse,
-  ) {
-    return this.carts.buyNow(request, response, body);
-  }
-
   @Put('selection')
   select(
     @Body({ schema: SelectCartItemsBody }) body: SelectCartItemsBody,

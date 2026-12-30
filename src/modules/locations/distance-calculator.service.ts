@@ -19,6 +19,8 @@ const BATCH = 1_000;
 const ROADS_REACH_METERS = 150_000;
 /** Staff wait for this one. */
 const REQUEST_TIMEOUT_MS = 3_000;
+/** A customer waits for this one, so it gives up sooner. */
+const CUSTOMER_TIMEOUT_MS = 3_000;
 
 /**
  * Measures the way from the store to every place, once. A new starting point
@@ -62,6 +64,37 @@ export class DistanceCalculatorService {
     if (origin) await this.fill(origin, REQUEST_TIMEOUT_MS);
   }
 
+  /**
+   * How far one point is, while a customer waits. Null: there is no starting
+   * point yet. When roads cannot be asked it is a guess from the straight line.
+   */
+  async measurePoint(point: LatLng): Promise<{
+    meters: number;
+    source: 'road' | 'straight';
+    guessed: boolean;
+  } | null> {
+    const [origin] = await this.db
+      .select()
+      .from(deliveryOrigins)
+      .where(eq(deliveryOrigins.status, 'active'));
+    if (!origin) return null;
+    try {
+      const [found] = await this.measure(
+        origin,
+        [{ id: '', ...point }],
+        CUSTOMER_TIMEOUT_MS,
+      );
+      return { meters: found!.meters, source: found!.source, guessed: false };
+    } catch (error) {
+      this.logger.warn(`A point was not measured: ${describeError(error)}`);
+      return {
+        meters: straightMeters(origin, point),
+        source: 'straight',
+        guessed: true,
+      };
+    }
+  }
+
   private async fill(origin: Origin, timeoutMs?: number): Promise<number> {
     let measured = 0;
     for (;;) {
@@ -100,7 +133,7 @@ export class DistanceCalculatorService {
     const straight = batch.map((place) => ({
       ...place,
       meters: straightMeters(origin, place),
-      source: 'straight',
+      source: 'straight' as 'road' | 'straight',
     }));
     const near = straight.filter((d) => d.meters <= ROADS_REACH_METERS);
     if (near.length === 0) return straight;

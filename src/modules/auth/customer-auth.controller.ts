@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
@@ -22,6 +23,7 @@ import { CustomerAuthService, type SignedIn } from './customer-auth.service.js';
 import { GoogleBody } from './dto/google.body.js';
 import { LoginBody } from './dto/login.body.js';
 import { RegisterBody } from './dto/register.body.js';
+import { UpdateProfileBody } from './dto/update-profile.body.js';
 
 const MINUTE = 60_000;
 
@@ -100,6 +102,19 @@ export class CustomerAuthController {
     @CurrentCustomer() customer: CustomerPrincipal,
   ): Promise<{ customer: CustomerProfile }> {
     return { customer: await this.auth.me(customer.customerId) };
+  }
+
+  /** The email is how they sign in, so it cannot be changed here. */
+  @Patch('me')
+  @CustomerAuth()
+  @Throttle({ default: { limit: 20, ttl: MINUTE } })
+  async updateMe(
+    @Body({ schema: UpdateProfileBody }) body: UpdateProfileBody,
+    @CurrentCustomer() customer: CustomerPrincipal,
+  ): Promise<{ customer: CustomerProfile }> {
+    return {
+      customer: await this.auth.updateProfile(customer.customerId, body),
+    };
   }
 
   private async signIn(

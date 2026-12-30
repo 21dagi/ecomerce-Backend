@@ -276,6 +276,27 @@ export const bankReceipts = table(
   ],
 );
 
+/** Where customers send a manual payment. Only active ones are shown. */
+export const bankAccounts = table(
+  'bank_accounts',
+  {
+    id: id(),
+    /** The bank in the storefront's list, for its logo: `cbe`, `awash`. */
+    bankCode: text().notNull(),
+    bankName: text().notNull(),
+    accountName: text().notNull(),
+    accountNumber: text().notNull(),
+    active: boolean().notNull().default(true),
+    sortOrder: integer().notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('bank_accounts_number_key').on(t.bankCode, t.accountNumber),
+    index().on(t.active, t.sortOrder),
+  ],
+);
+
 /**
  * What was returned to the customer. Chapa fees are not refunded by Chapa.
  * At most one open (`requested`) refund per order. The API checks the amount

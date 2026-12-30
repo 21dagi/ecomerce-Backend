@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  doublePrecision,
   index,
   inet,
   jsonb,
@@ -13,7 +14,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { createdAt, id, timestamptz, updatedAt } from './_columns.js';
 import { table } from './_table.js';
-import { deliveryZones } from './delivery.schema.js';
+import { places } from './locations.schema.js';
 import {
   localeCode,
   loginResult,
@@ -117,7 +118,7 @@ export const customerTags = table(
   (t) => [primaryKey({ columns: [t.customerId, t.tag] }), index().on(t.tag)],
 );
 
-/** Saved addresses. Checkout copies one onto the order as a snapshot. */
+/** Saved delivery places. Checkout copies one onto the order as a snapshot. */
 export const customerAddresses = table(
   'customer_addresses',
   {
@@ -126,11 +127,15 @@ export const customerAddresses = table(
       .notNull()
       .references(() => customers.id, { onDelete: 'cascade' }),
     label: text().notNull(),
-    recipientName: text().notNull(),
-    phone: text().notNull(),
-    zoneId: uuid().references(() => deliveryZones.id, {
-      onDelete: 'set null',
-    }),
+    /** Someone else who receives it. Null: the customer. */
+    recipientName: text(),
+    phone: text(),
+    /** Null: the exact point is what counts, or the place was removed. */
+    placeId: uuid().references(() => places.id, { onDelete: 'set null' }),
+    placeName: text().notNull(),
+    lat: doublePrecision().notNull(),
+    lng: doublePrecision().notNull(),
+    /** Building, floor or landmark. */
     address: text().notNull(),
     isDefault: boolean().notNull().default(false),
     createdAt: createdAt(),
@@ -138,9 +143,12 @@ export const customerAddresses = table(
   },
   (t) => [
     index().on(t.customerId),
+    index().on(t.placeId),
     uniqueIndex('customer_addresses_one_default')
       .on(t.customerId)
       .where(sql`${t.isDefault}`),
+    check('customer_addresses_lat_check', sql`${t.lat} between 3 and 15`),
+    check('customer_addresses_lng_check', sql`${t.lng} between 32 and 49`),
   ],
 );
 

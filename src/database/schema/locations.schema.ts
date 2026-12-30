@@ -57,6 +57,8 @@ export const places = table(
       sql`${t.searchText} gin_trgm_ops`,
     ),
     index().on(t.importance),
+    // The nearest place to a phone's location.
+    index().on(t.lat, t.lng),
     check('places_lat_check', sql`${t.lat} between 3 and 15`),
     check('places_lng_check', sql`${t.lng} between 32 and 49`),
     check('places_importance_check', sql`${t.importance} between 0 and 100`),

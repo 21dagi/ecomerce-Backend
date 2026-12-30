@@ -15,6 +15,7 @@ import type { CustomerProfile } from './customer-profile.mapper.js';
 import { CustomerRepository } from './customer.repository.js';
 import type { LoginBody } from './dto/login.body.js';
 import type { RegisterBody } from './dto/register.body.js';
+import type { UpdateProfileBody } from './dto/update-profile.body.js';
 import { GoogleIdTokenVerifier } from './google-id-token.verifier.js';
 
 export interface SignedIn {
@@ -151,6 +152,23 @@ export class CustomerAuthService {
   }
 
   async me(customerId: string): Promise<CustomerProfile> {
+    return this.requireProfile(customerId);
+  }
+
+  async updateProfile(
+    customerId: string,
+    body: UpdateProfileBody,
+  ): Promise<CustomerProfile> {
+    try {
+      await this.customers.updateProfile(customerId, body);
+    } catch (error) {
+      if (!isUniqueViolation(error, 'customers_phone_key')) throw error;
+      throw new AppError(
+        ErrorCode.PHONE_IN_USE,
+        HttpStatus.CONFLICT,
+        'Another account already uses this phone number.',
+      );
+    }
     return this.requireProfile(customerId);
   }
 

@@ -56,9 +56,9 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.customers.id,
       optional: false,
     }),
-    zone: r.one.deliveryZones({
-      from: r.customerAddresses.zoneId,
-      to: r.deliveryZones.id,
+    place: r.one.places({
+      from: r.customerAddresses.placeId,
+      to: r.places.id,
     }),
   },
   guestIdentities: {

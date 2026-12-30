@@ -93,12 +93,26 @@ export class CheckoutService {
       );
       // The order owns these items now. Keeping them in the cart until payment
       // would let the customer order and hold the same units twice.
-      await this.carts.removeOrderedFromGuest(owner, lineIds);
+      if (!body.buyNow) {
+        await this.carts.removeOrderedFromGuest(owner, lineIds);
+      }
+      if (owner.kind === 'customer') {
+        await this.rememberPhone(owner.customerId, placed.order.phone);
+      }
       const result = await this.finishPlaced(placed, body);
       await this.idempotency.save(key, result);
       return result;
     } finally {
       await this.idempotency.release(key);
+    }
+  }
+
+  /** Fills an empty profile only. It must never fail an order that is placed. */
+  private async rememberPhone(customerId: string, phone: string) {
+    try {
+      await this.checkout.fillEmptyPhone(customerId, phone);
+    } catch (error) {
+      this.logger.warn(`Phone was not saved: ${describeError(error)}`);
     }
   }
 
@@ -190,7 +204,9 @@ export class CheckoutService {
       );
     }
 
-    const stored = await this.carts.selectedLines(owner);
+    const { buyNow } = body;
+    const cartLines = buyNow ? [] : await this.carts.selectedLines(owner);
+    const stored = buyNow ? [buyNow] : cartLines;
     if (stored.length === 0) {
       throw new AppError(
         ErrorCode.BAD_REQUEST,
@@ -198,7 +214,8 @@ export class CheckoutService {
         'Select at least one item to check out.',
       );
     }
-    const lineIds = stored.map((line) => line.id);
+    // "Buy now" takes nothing out of the cart.
+    const lineIds = cartLines.map((line) => line.id);
 
     const minutes = await this.carts.paymentMinutes(
       stored.map((line) => line.productId),
@@ -431,7 +448,7 @@ export class CheckoutService {
           })),
         });
 
-        if (owner.kind === 'customer') {
+        if (owner.kind === 'customer' && !buyNow) {
           const taken = await this.checkout.takeFromCart(
             tx,
             owner.customerId,

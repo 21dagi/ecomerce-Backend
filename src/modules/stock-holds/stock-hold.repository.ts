@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, inArray, isNull, lte, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lte, ne, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { sqlRows } from '../../common/http/sql-rows.js';
 import type { Database, Transaction } from '../../database/database.client.js';
@@ -24,11 +24,13 @@ export type CheckoutHoldRow = {
   productId: string;
   variantId: string | null;
   quantity: number;
+  buyNow: boolean;
   expiresAt: Date | null;
 };
 
 export type CartStockLine = StockLine & {
-  cartItemId: string;
+  /** Null: bought straight away, so there is no cart line. */
+  cartItemId: string | null;
   name: string;
   allowBackorder: boolean;
   sellable: boolean;
@@ -68,6 +70,7 @@ const holdColumns = {
   productId: stockReservations.productId,
   variantId: stockReservations.variantId,
   quantity: stockReservations.quantity,
+  buyNow: stockReservations.buyNow,
   expiresAt: stockReservations.expiresAt,
 };
 
@@ -173,9 +176,31 @@ export class StockHoldRepository {
   }
 
   /** Only what the customer selected. The rest of the cart is never held. */
-  async cartLines(
+  cartLines(tx: Transaction, customerId: string): Promise<CartStockLine[]> {
+    return this.stockLines(
+      tx,
+      sql`
+        select i.id, i.product_id, i.variant_id, i.quantity
+        from cart_items i join carts c on c.id = i.cart_id
+        where c.customer_id = ${customerId} and i.selected
+      `,
+    );
+  }
+
+  /** Empty when there is no such product at all. */
+  buyNowLines(tx: Transaction, item: StockLine): Promise<CartStockLine[]> {
+    return this.stockLines(
+      tx,
+      sql`
+        select null::uuid as id, ${item.productId}::uuid as product_id,
+          ${item.variantId}::uuid as variant_id, ${item.quantity}::int as quantity
+      `,
+    );
+  }
+
+  private async stockLines(
     tx: Transaction,
-    customerId: string,
+    wanted: SQL,
   ): Promise<CartStockLine[]> {
     const result = await tx.execute(sql`
       select i.id, i.product_id, i.variant_id, i.quantity, p.allow_backorder,
@@ -192,16 +217,15 @@ export class StockHoldRepository {
             else coalesce(v.is_active, false)
           end
         ) as sellable
-      from cart_items i
-      join carts c on c.id = i.cart_id
+      from (${wanted}) i
       join products p on p.id = i.product_id
-      left join product_variants v on v.id = i.variant_id
+      left join product_variants v
+        on v.id = i.variant_id and v.product_id = p.id
       left join brands b on b.id = p.brand_id
       left join categories g on g.id = p.category_id
-      where c.customer_id = ${customerId} and i.selected
     `);
     return sqlRows<{
-      id: string;
+      id: string | null;
       product_id: string;
       variant_id: string | null;
       quantity: number;
@@ -295,6 +319,20 @@ export class StockHoldRepository {
       .update(stockReservations)
       .set({ quantity, updatedAt: new Date() })
       .where(eq(stockReservations.id, id));
+  }
+
+  /** What the running checkout is for. All its holds change together. */
+  async markBuyNow(tx: Transaction, customerId: string, buyNow: boolean) {
+    await tx
+      .update(stockReservations)
+      .set({ buyNow })
+      .where(
+        and(
+          isCheckoutHold,
+          eq(stockReservations.customerId, customerId),
+          ne(stockReservations.buyNow, buyNow),
+        ),
+      );
   }
 
   /** The hold becomes the order's hold. The units never go back on sale between. */

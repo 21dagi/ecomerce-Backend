@@ -17,7 +17,12 @@ export class PlacesCache {
 
   constructor(@Inject(REDIS) private readonly redis: Redis) {}
 
-  async remember<T>(name: string, load: () => Promise<T>): Promise<T> {
+  async remember<T>(
+    name: string,
+    load: () => Promise<T>,
+    /** False: answer with it, but look again next time. */
+    keep: (value: T) => boolean = () => true,
+  ): Promise<T> {
     let key: string | null = null;
     try {
       key = `places:search:${(await this.redis.get(VERSION_KEY)) ?? '0'}:${name}`;
@@ -27,7 +32,7 @@ export class PlacesCache {
       this.logger.warn(`Place cache read failed: ${describeError(error)}`);
     }
     const value = await load();
-    if (key) {
+    if (key && keep(value)) {
       try {
         await this.redis.set(key, JSON.stringify(value), 'EX', TTL_SECONDS);
       } catch (error) {

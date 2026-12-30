@@ -12,13 +12,23 @@ import { CustomerAuth } from '../identity/access/access.decorators.js';
 import type { CustomerPrincipal } from '../identity/access/access.types.js';
 import { CurrentCustomer } from '../identity/access/current-principal.decorators.js';
 import { OrderNumberParam } from '../orders/dto/order-number.param.js';
+import { BankAccountsService } from './bank-accounts.service.js';
 import { PayBody } from './dto/pay.body.js';
 import { PaymentSessionService } from './payment-session.service.js';
 
 @Controller('me')
 @CustomerAuth()
 export class PaymentSessionController {
-  constructor(private readonly sessions: PaymentSessionService) {}
+  constructor(
+    private readonly sessions: PaymentSessionService,
+    private readonly accounts: BankAccountsService,
+  ) {}
+
+  /** Where to send a manual payment. */
+  @Get('bank-accounts')
+  bankAccounts() {
+    return this.accounts.listForCustomers();
+  }
 
   /** Orders this customer can still pay for, soonest deadline first. */
   @Get('pending-payments')

@@ -3,14 +3,17 @@ import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-codes.js';
 import { compareMoney, toMoney } from '../../common/money/etb.js';
 import type { orders } from '../../database/schema/index.js';
+import type { LatLng } from '../locations/geo.js';
 import { DeliveryRepository } from './delivery.repository.js';
-import { PricingService } from './pricing.service.js';
+import { type DestinationQuote, PricingService } from './pricing.service.js';
 
 export interface DestinationInput {
   /** A collection point. */
   zoneId?: string;
   /** Where to deliver. */
   placeId?: string;
+  /** Where to deliver, as an exact point. */
+  point?: LatLng;
   /** Building, floor or landmark. */
   address?: string;
   /** The fee the customer saw. */
@@ -49,10 +52,14 @@ export class DestinationService {
     private readonly pricing: PricingService,
   ) {}
 
-  resolve(input: DestinationInput): Promise<Destination> {
-    return input.placeId
-      ? this.place(input.placeId, input)
-      : this.collectionPoint(input.zoneId ?? '', input.address);
+  async resolve(input: DestinationInput): Promise<Destination> {
+    if (input.placeId) {
+      return this.delivery(await this.pricing.quote(input.placeId), input);
+    }
+    if (input.point) {
+      return this.delivery(await this.pricing.quotePoint(input.point), input);
+    }
+    return this.collectionPoint(input.zoneId ?? '', input.address);
   }
 
   private async collectionPoint(
@@ -78,10 +85,10 @@ export class DestinationService {
     };
   }
 
-  private async place(
-    id: string,
+  private delivery(
+    place: DestinationQuote | null,
     { address, expectedDeliveryFeeEtb: expected }: DestinationInput,
-  ): Promise<Destination> {
+  ): Destination {
     const detail = address?.trim();
     if (!detail) {
       throw new AppError(
@@ -90,12 +97,16 @@ export class DestinationService {
         'Enter the building, floor or a landmark.',
       );
     }
-    const place = await this.pricing.quote(id);
     if (!place) {
       throw unavailable('That place is no longer available. Choose another.');
     }
     if (!place.deliverable) {
-      throw unavailable(`${place.name} is too far for delivery.`, place);
+      throw unavailable(
+        place.id
+          ? `${place.name} is too far for delivery.`
+          : 'That location is too far for delivery.',
+        place,
+      );
     }
     if (
       expected !== undefined &&

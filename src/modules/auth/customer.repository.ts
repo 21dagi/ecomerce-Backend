@@ -56,6 +56,13 @@ export class CustomerRepository {
     });
   }
 
+  async updateProfile(
+    id: string,
+    values: { fullName: string; phone: string | null },
+  ): Promise<void> {
+    await this.db.update(customers).set(values).where(eq(customers.id, id));
+  }
+
   async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
     await this.db
       .update(customers)

@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, asc, between, desc, eq, sql, type SQL } from 'drizzle-orm';
 import type { Database, Transaction } from '../../database/database.client.js';
 import { DB } from '../../database/database.tokens.js';
 import { placeDistances, places } from '../../database/schema/index.js';
+import type { LatLng } from './geo.js';
 import type { ListPlacesQuery } from './dto/list-places.query.js';
 
 export type PlaceRow = typeof places.$inferSelect;
@@ -17,6 +18,8 @@ const FROM_ACTIVE = and(
 /** With fewer answers than this, a second try lets more letters differ. */
 const FEW = 3;
 const LOOSE_SIMILARITY = 0.4;
+/** About 3 km. Farther away, a name says nothing about a point. */
+const NEAR_DEGREES = 0.03;
 
 const FOUND = {
   id: places.id,
@@ -70,6 +73,26 @@ export class PlacesRepository {
       .from(places)
       .innerJoin(placeDistances, FROM_ACTIVE)
       .where(and(eq(places.id, id), eq(places.hidden, false)));
+    return row ?? null;
+  }
+
+  async nearest({ lat, lng }: LatLng) {
+    const [row] = await this.db
+      .select({ name: places.name, kind: places.kind, area: places.area })
+      .from(places)
+      .where(
+        and(
+          eq(places.hidden, false),
+          between(places.lat, lat - NEAR_DEGREES, lat + NEAR_DEGREES),
+          between(places.lng, lng - NEAR_DEGREES, lng + NEAR_DEGREES),
+        ),
+      )
+      // Close enough to a flat map here: the country is near the equator.
+      .orderBy(
+        sql`power(${places.lat} - ${lat}::float8, 2) + power(${places.lng} - ${lng}::float8, 2)`,
+        asc(places.id),
+      )
+      .limit(1);
     return row ?? null;
   }
 

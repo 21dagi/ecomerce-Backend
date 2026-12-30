@@ -21,6 +21,7 @@ import {
   planHold,
   secondsLeft,
   stockKey,
+  type StockLine,
 } from './stock-hold.rules.js';
 import type {
   CheckoutHold,
@@ -60,13 +61,15 @@ export class StockHoldService {
   }
 
   /**
-   * Holds every selected cart item, or nothing. Safe to call again: it only
-   * takes or gives back the difference and keeps the running deadline.
+   * Holds every selected cart item, or only the "Buy now" item, or nothing.
+   * Safe to call again: it only takes or gives back the difference and keeps
+   * the running deadline.
    */
   async begin(
     customerId: string,
-    options: { acceptAvailable: boolean },
+    options: { acceptAvailable: boolean; buyNow?: StockLine },
   ): Promise<HoldResult> {
+    const { buyNow } = options;
     const changed = await this.run(async (tx, changed) => {
       await this.requireAllowed(tx, customerId);
       const now = new Date();
@@ -74,13 +77,24 @@ export class StockHoldService {
         tx,
         {
           customerId,
-          products: await this.holds.cartProductIds(tx, customerId),
+          products: buyNow
+            ? [buyNow.productId]
+            : await this.holds.cartProductIds(tx, customerId),
           now,
           freeOwn: true,
         },
         changed,
       );
-      let lines = await this.holds.cartLines(tx, customerId);
+      let lines = buyNow
+        ? await this.holds.buyNowLines(tx, buyNow)
+        : await this.holds.cartLines(tx, customerId);
+      if (buyNow && lines.length === 0) {
+        throw new AppError(
+          ErrorCode.NOT_FOUND,
+          HttpStatus.NOT_FOUND,
+          'That product is not available.',
+        );
+      }
       const shortages = await this.findShortages(tx, customerId, lines, held);
       if (shortages.length > 0) {
         if (!options.acceptAvailable) throw stockShort(shortages);
@@ -114,6 +128,7 @@ export class StockHoldService {
           });
         }
       }
+      await this.holds.markBuyNow(tx, customerId, buyNow !== undefined);
     });
     this.inventory.announce(changed);
     return this.get(customerId);
@@ -147,7 +162,8 @@ export class StockHoldService {
 
   /**
    * Removing, lowering or unselecting a cart line frees those units at once. It
-   * never takes more: that only happens at checkout. A failure is left to the deadline.
+   * never takes more: that only happens at checkout. A failure is left to the
+   * deadline. Units held for "Buy now" have nothing to do with the cart.
    */
   async trimToCart(customerId: string): Promise<void> {
     if ((await this.holds.listForCustomer(customerId)).length === 0) return;
@@ -155,6 +171,7 @@ export class StockHoldService {
       const changed = await this.run(async (tx, changed) => {
         await this.holds.lockCustomer(tx, customerId);
         const held = await this.lockHeld(tx, customerId);
+        if (held.some((row) => row.buyNow)) return;
         const lines = await this.holds.cartLines(tx, customerId);
         for (const { held: row, quantity } of planHold(lines, held).giveBack) {
           await this.holds.giveBack(tx, row, quantity);
@@ -348,6 +365,13 @@ export class StockHoldService {
     return {
       expiresAt: deadline.toISOString(),
       secondsLeft: secondsLeft(deadline, now),
+      buyNow: rows[0]!.buyNow
+        ? {
+            productId: rows[0]!.productId,
+            variantId: rows[0]!.variantId,
+            quantity: rows[0]!.quantity,
+          }
+        : null,
       items: await this.holds.describe(customerId),
     };
   }
@@ -449,7 +473,7 @@ export class StockHoldService {
     const kept: CartStockLine[] = [];
     for (const line of lines) {
       const quantity = left.get(stockKey(line)) ?? line.quantity;
-      if (quantity !== line.quantity) {
+      if (line.cartItemId && quantity !== line.quantity) {
         await this.holds.setCartQuantity(tx, line.cartItemId, quantity);
       }
       if (quantity > 0) kept.push({ ...line, quantity });

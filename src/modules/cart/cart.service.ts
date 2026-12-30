@@ -18,6 +18,7 @@ import type {
   StoredCartLine,
   UnavailableCartLine,
 } from './cart.types.js';
+import type { BuyNowItem } from '../stock-holds/dto/buy-now-item.js';
 import type { AddCartItemBody } from './dto/add-cart-item.body.js';
 import type { PatchCartItemBody } from './dto/patch-cart-item.body.js';
 import type { SelectCartItemsBody } from './dto/select-cart-items.body.js';
@@ -85,40 +86,14 @@ export class CartService {
     return this.priceOwner(owner);
   }
 
-  /** Sets the exact quantity, however many the cart had, and selects only it. */
-  async buyNow(
-    request: NodeRequest,
-    response: NodeResponse,
-    body: AddCartItemBody,
-  ): Promise<PricedCart> {
-    const owner = await this.requireOwner(request, response);
-    const line = {
-      productId: body.productId,
-      variantId: body.variantId ?? null,
-      quantity: body.quantity,
-    };
-    const offer = await this.requireOffer(
-      owner,
-      line.productId,
-      line.variantId,
-    );
-    this.assertStock(offer, line.quantity);
-    if (owner.kind === 'customer') {
-      const cart = await this.carts.getOrCreateCustomerCart(owner.customerId);
-      await this.carts.selectOnlyCustomerLine(cart.id, line);
-      await this.holds.trimToCart(owner.customerId);
-    } else {
-      await this.changeGuestLines(owner, (items) => {
-        const same = items.find((item) => stockKey(item) === stockKey(line));
-        return [
-          ...items
-            .filter((item) => item !== same)
-            .map((item) => ({ ...item, selected: false })),
-          { id: same?.id ?? randomUUID(), ...line, selected: true },
-        ];
-      });
-    }
-    return this.priceOwner(owner);
+  /**
+   * "Buy now": one product priced like a cart with only that in it. Nothing is
+   * saved, so the shopper's real cart stays exactly as it was.
+   */
+  priceBuyNow(customerId: string, item: BuyNowItem): Promise<PricedCart> {
+    return this.price({ kind: 'customer', customerId }, [
+      { ...item, id: item.variantId ?? item.productId, selected: true },
+    ]);
   }
 
   /** Never checks stock, so a sold-out line can always be unselected. */
@@ -247,8 +222,14 @@ export class CartService {
   async currentSubtotal(
     request: NodeRequest,
     response: NodeResponse,
+    buyNow?: BuyNowItem,
   ): Promise<string> {
-    const cart = await this.get(request, response);
+    const owner = await this.resolveOwner(request, response);
+    if (!owner) return '0.00';
+    const cart =
+      buyNow && owner.kind === 'customer'
+        ? await this.priceBuyNow(owner.customerId, buyNow)
+        : await this.priceOwner(owner);
     return cart.subtotalEtb;
   }
 
@@ -462,7 +443,13 @@ export class CartService {
   }
 
   private async priceOwner(owner: CartOwner): Promise<PricedCart> {
-    const lines = await this.loadLines(owner);
+    return this.price(owner, await this.loadLines(owner));
+  }
+
+  private async price(
+    owner: CartOwner,
+    lines: StoredCartLine[],
+  ): Promise<PricedCart> {
     const offers = await this.carts.findOffers(lines);
     const own = await this.ownUnits(owner);
     const items: PricedCartLine[] = [];

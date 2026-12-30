@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { sqlRows } from '../../common/http/sql-rows.js';
 import { addMoney, mulMoney, toMoney } from '../../common/money/etb.js';
 import type { Database, Transaction } from '../../database/database.client.js';
@@ -250,6 +250,20 @@ export class CheckoutRepository {
       .set({ updatedAt: new Date() })
       .where(eq(carts.id, cart.id));
     return taken.length === lineIds.length;
+  }
+
+  /** A number belongs to one account, so one that is taken is left alone. */
+  async fillEmptyPhone(customerId: string, phone: string) {
+    await this.db
+      .update(customers)
+      .set({ phone })
+      .where(
+        and(
+          eq(customers.id, customerId),
+          isNull(customers.phone),
+          sql`not exists (select 1 from customers other where other.phone = ${phone})`,
+        ),
+      );
   }
 
   async linkGuest(tx: Transaction, guestId: string, customerId: string) {

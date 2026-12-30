@@ -92,18 +92,21 @@ describe('Choosing what to check out (e2e)', () => {
       add: (productId: string, quantity = 1) =>
         send('post', '/cart/items').send({ productId, quantity }).expect(201),
       buyNow: (productId: string, quantity = 1) =>
-        send('post', '/cart/buy-now').send({ productId, quantity }),
+        ctx.http
+          .get(`/checkout/buy-now?productId=${productId}&quantity=${quantity}`)
+          .set('Cookie', cookie),
       select: (selected: boolean, itemIds?: string[]) =>
         send('put', '/cart/selection').send({ selected, itemIds }),
       patch: (id: string, quantity: number) =>
         send('patch', `/cart/items/${id}`).send({ quantity }),
-      hold: () => send('post', '/checkout/hold').send({}),
+      hold: (buyNow?: object, acceptAvailable = false) =>
+        send('post', '/checkout/hold').send({ buyNow, acceptAvailable }),
       held: async (): Promise<string[]> =>
         (
           await ctx.http.get('/checkout/hold').set('Cookie', cookie)
         ).body.hold?.items.map((item: Line) => item.productId) ?? [],
-      preview: (code: string) =>
-        send('post', '/discounts/preview').send({ code }),
+      preview: (code: string, buyNow?: object) =>
+        send('post', '/discounts/preview').send({ code, buyNow }),
       place: (placeId: string, extras: object = {}) =>
         send('post', '/checkout')
           .set('Idempotency-Key', randomUUID())
@@ -240,38 +243,70 @@ describe('Choosing what to check out (e2e)', () => {
     expect(await reserved(laptop.id)).toBe(1);
   });
 
-  it('buys one product now and leaves the rest of the cart alone', async () => {
+  it('buys one product now without touching the cart', async () => {
     const [laptop, mouse] = [await addProduct(), await addProduct()];
     const zone = await addZone();
     const buyer = await shopper();
     await buyer.add(laptop.id, 3);
     await buyer.add(mouse.id, 2);
+    await buyer.select(false, [(await buyer.line(laptop.id)).id]).expect(200);
+    const before = await buyer.cart();
 
-    // Exactly the chosen quantity, not on top of what the cart had.
-    const now = await buyer.buyNow(mouse.id, 1).expect(201);
-    expect(now.body.subtotalEtb).toBe('1000.00');
-    expect(await buyer.line(laptop.id)).toMatchObject({
-      quantity: 3,
-      selected: false,
+    // The mouse is in the cart too, with another quantity.
+    const now = { productId: mouse.id, quantity: 1 };
+    const priced = await buyer.buyNow(mouse.id).expect(200);
+    expect(priced.body).toMatchObject({
+      subtotalEtb: '1000.00',
+      items: [{ productId: mouse.id, quantity: 1, selected: true }],
     });
-    await buyer.hold().expect(200);
+    const held = await buyer.hold(now).expect(200);
+    expect(held.body.hold.buyNow).toEqual({ ...now, variantId: null });
     expect(await buyer.held()).toEqual([mouse.id]);
+
+    // Working in the cart does not free what is being bought.
+    await buyer.select(true).expect(200);
+    await buyer.select(false, [(await buyer.line(laptop.id)).id]).expect(200);
+    expect(await reserved(mouse.id)).toBe(1);
 
     // Another "Buy now" replaces the first one and frees its units.
     const screen = await addProduct();
-    await buyer.buyNow(screen.id, 2).expect(201);
+    const other = { productId: screen.id, quantity: 2 };
+    await buyer.hold(other).expect(200);
     expect(await reserved(mouse.id)).toBe(0);
-    await buyer.hold().expect(200);
-    await buyer.place(zone).expect(201);
+    const placed = await buyer
+      .place(zone, {
+        buyNow: other,
+        expectedItems: [{ ...other, unitPriceEtb: '1000.00' }],
+      })
+      .expect(201);
+    expect(placed.body.totalEtb).toBe('2250.00');
     expect(await ordered()).toEqual([screen.id]);
-    expect(
-      (await buyer.cart()).items.map((item) => [item.productId, item.selected]),
-    ).toEqual([
-      [laptop.id, true],
-      [mouse.id, true],
-    ]);
+    expect(await reserved(screen.id)).toBe(2);
+    expect(await buyer.cart()).toEqual(before);
+  });
 
-    expect((await buyer.buyNow(laptop.id, 99)).status).toBe(409);
+  it('goes back to the cart after "Buy now" was left', async () => {
+    const [laptop, mouse] = [await addProduct(), await addProduct()];
+    const buyer = await shopper();
+    await buyer.add(laptop.id);
+    await buyer.hold({ productId: mouse.id, quantity: 1 }).expect(200);
+    const held = await buyer.hold().expect(200);
+    expect(held.body.hold.buyNow).toBeNull();
+    expect(await buyer.held()).toEqual([laptop.id]);
+    expect(await reserved(mouse.id)).toBe(0);
+  });
+
+  it('refuses to buy what is not there, and can lower the quantity', async () => {
+    const laptop = await addProduct({ stockQty: 2 });
+    const buyer = await shopper();
+    await buyer.hold({ productId: randomUUID(), quantity: 1 }).expect(404);
+    const item = { productId: laptop.id, quantity: 3 };
+    const refused = await buyer.hold(item).expect(409);
+    expect(refused.body.error.details.items).toMatchObject([
+      { productId: laptop.id, requestedQty: 3, availableQty: 2 },
+    ]);
+    const less = await buyer.hold(item, true).expect(200);
+    expect(less.body.hold.buyNow.quantity).toBe(2);
   });
 
   it('is not blocked by a sold-out item that is unticked', async () => {
@@ -321,8 +356,12 @@ describe('Choosing what to check out (e2e)', () => {
     expect((await buyer.preview('TEN')).status).toBe(400);
     expect((await buyer.place(zone, { discountCode: 'TEN' })).status).toBe(400);
 
-    await buyer.buyNow(laptop.id).expect(201);
-    const placed = await buyer.place(zone, { discountCode: 'TEN' }).expect(201);
+    // "Buy now" counts only itself, whatever is ticked in the cart.
+    const buyNow = { productId: laptop.id, quantity: 1 };
+    expect((await buyer.preview('TEN', buyNow)).body.amountEtb).toBe('900.00');
+    const placed = await buyer
+      .place(zone, { discountCode: 'TEN', buyNow })
+      .expect(201);
     expect(placed.body.totalEtb).toBe('8350.00');
   });
 

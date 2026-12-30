@@ -11,6 +11,8 @@ export type HeldItem = StockLine & {
 export type CheckoutHold = {
   expiresAt: string;
   secondsLeft: number;
+  /** Set when the hold is for "Buy now" and not for the cart. */
+  buyNow: StockLine | null;
   items: HeldItem[];
 };
 

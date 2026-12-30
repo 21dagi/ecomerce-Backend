@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { InventoryModule } from '../inventory/inventory.module.js';
 import { MediaModule } from '../media/media.module.js';
+import { BankAccountsAdminController } from './bank-accounts.admin.controller.js';
+import { BankAccountsRepository } from './bank-accounts.repository.js';
+import { BankAccountsService } from './bank-accounts.service.js';
 import { BankPaymentsController } from './bank-payments.controller.js';
 import { BankPaymentsService } from './bank-payments.service.js';
 import { ChapaClient } from './chapa.client.js';
@@ -19,6 +22,7 @@ import { RefundsService } from './refunds.service.js';
   controllers: [
     ChapaWebhookController,
     RefundsAdminController,
+    BankAccountsAdminController,
     BankPaymentsController,
     PaymentSessionController,
   ],
@@ -26,6 +30,8 @@ import { RefundsService } from './refunds.service.js';
     ChapaClient,
     PaymentsRepository,
     PaymentsService,
+    BankAccountsRepository,
+    BankAccountsService,
     BankPaymentsService,
     PaymentSessionService,
     RefundsRepository,
@@ -40,4 +46,3 @@ import { RefundsService } from './refunds.service.js';
   ],
 })
 export class PaymentsModule {}
-

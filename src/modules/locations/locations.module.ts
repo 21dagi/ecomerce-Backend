@@ -6,6 +6,7 @@ import { PlacesAdminController } from './places.admin.controller.js';
 import { PlacesCache } from './places.cache.js';
 import { PlacesRepository } from './places.repository.js';
 import { PlacesService } from './places.service.js';
+import { PointsService } from './points.service.js';
 import { RoadDistanceClient } from './road-distance.client.js';
 
 /**
@@ -21,6 +22,7 @@ import { RoadDistanceClient } from './road-distance.client.js';
     PlacesCache,
     PlacesRepository,
     PlacesService,
+    PointsService,
     RoadDistanceClient,
   ],
   exports: [
@@ -28,6 +30,7 @@ import { RoadDistanceClient } from './road-distance.client.js';
     MissedSearchesService,
     OriginService,
     PlacesService,
+    PointsService,
   ],
 })
 export class LocationsModule {}
