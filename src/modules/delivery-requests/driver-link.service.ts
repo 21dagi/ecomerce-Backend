@@ -53,10 +53,17 @@ export class DriverLinkService {
       itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
     };
     if (status === 'waiting') {
-      const areas = new Map<string, number>();
+      const areas = new Map<string, { orders: number; km: number | null }>();
       for (const { order } of current) {
-        const name = order.deliveryZoneName;
-        areas.set(name, (areas.get(name) ?? 0) + 1);
+        const area = areas.get(order.deliveryZoneName);
+        areas.set(order.deliveryZoneName, {
+          orders: (area?.orders ?? 0) + 1,
+          // The farthest order there. Null when no distance is known.
+          km:
+            order.deliveryKm === null
+              ? (area?.km ?? null)
+              : Math.max(area?.km ?? 0, order.deliveryKm),
+        });
       }
       return {
         ...shared,
@@ -67,7 +74,7 @@ export class DriverLinkService {
           0,
           Math.floor((request.expiresAt.getTime() - Date.now()) / 1000),
         ),
-        areas: [...areas].map(([name, orders]) => ({ name, orders })),
+        areas: [...areas].map(([name, area]) => ({ name, ...area })),
       };
     }
     return {
@@ -80,6 +87,15 @@ export class DriverLinkService {
         phone: order.phone,
         zone: order.deliveryZoneName,
         address: order.deliveryAddress,
+        place:
+          order.placeName !== null
+            ? {
+                name: order.placeName,
+                lat: order.placeLat!,
+                lng: order.placeLng!,
+                km: order.deliveryKm!,
+              }
+            : null,
         items: items
           .filter((item) => item.orderId === order.id)
           .map(({ productName, variantName, quantity }) => ({

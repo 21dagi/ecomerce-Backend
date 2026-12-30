@@ -2,14 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  deliveryZones,
   discountCodes,
   orderItems,
   orders,
   products,
 } from '../../src/database/schema/index.js';
 import { createTestApp, type TestAppContext } from './create-test-app.js';
-import { extractCookies, seedAccessControl } from './factories.js';
+import { addPlace, extractCookies, seedAccessControl } from './factories.js';
 
 const ORIGIN = 'http://localhost:3001';
 
@@ -61,19 +60,7 @@ describe('Choosing what to check out (e2e)', () => {
     return row!;
   }
 
-  async function addZone() {
-    const [row] = await ctx.db
-      .insert(deliveryZones)
-      .values({
-        name: 'Bole',
-        region: 'Addis Ababa',
-        feeEtb: '250.00',
-        estimatedDays: 1,
-        codAllowed: true,
-      })
-      .returning();
-    return row!.id;
-  }
+  const addZone = () => addPlace(ctx.db);
 
   async function shopper() {
     const registered = await ctx.http
@@ -117,13 +104,13 @@ describe('Choosing what to check out (e2e)', () => {
         ).body.hold?.items.map((item: Line) => item.productId) ?? [],
       preview: (code: string) =>
         send('post', '/discounts/preview').send({ code }),
-      place: (zoneId: string, extras: object = {}) =>
+      place: (placeId: string, extras: object = {}) =>
         send('post', '/checkout')
           .set('Idempotency-Key', randomUUID())
           .send({
             name: 'Hana Tesfaye',
             phone: '0911234567',
-            zoneId,
+            placeId,
             address: 'Bole Atlas',
             paymentTiming: 'pre',
             ...extras,

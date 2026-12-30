@@ -61,6 +61,18 @@ export function mapOrder(input: {
     phone: order.phone,
     deliveryZone: order.deliveryZoneName,
     deliveryAddress: order.deliveryAddress,
+    /** Null for a collection, and for orders from before prices per km. */
+    place:
+      order.placeName !== null
+        ? {
+            name: order.placeName,
+            lat: order.placeLat!,
+            lng: order.placeLng!,
+            km: order.deliveryKm!,
+            estimated: order.deliveryKmEstimated,
+            pricePerKmEtb: moneyNumber(order.pricePerKmEtb!),
+          }
+        : null,
     fulfillmentType: order.fulfillmentType,
     items: input.items.map((item) => ({
       productId: item.productId,

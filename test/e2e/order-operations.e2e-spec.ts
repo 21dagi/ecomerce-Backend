@@ -3,13 +3,13 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addisToday } from '../../src/common/time/addis-today.js';
 import {
-  deliveryZones,
   orderItems,
   products,
   shipments,
 } from '../../src/database/schema/index.js';
 import { createTestApp, type TestAppContext } from './create-test-app.js';
 import {
+  addPlace,
   createDriver,
   createStaffUser,
   extractCookies,
@@ -140,25 +140,15 @@ describe('Order operations (e2e)', () => {
       .set('Cookie', cookie)
       .send({ status: 'active', images: [{ mediaId }] })
       .expect(200);
-    const [zone] = await ctx.db
-      .insert(deliveryZones)
-      .values({
-        name: 'Bole',
-        region: 'Addis Ababa',
-        feeEtb: '250.00',
-        estimatedDays: 1,
-        active: true,
-        sortOrder: 1,
-      })
-      .returning();
+    const placeId = await addPlace(ctx.db);
     return {
       cookie,
       product: published.body.product as { id: string },
-      zone: zone!,
+      placeId,
     };
   }
 
-  async function paidGuestOrder(productId: string, zoneId: string) {
+  async function paidGuestOrder(productId: string, placeId: string) {
     const registered = await ctx.http
       .post('/auth/register')
       .set('Origin', ORIGIN)
@@ -184,7 +174,7 @@ describe('Order operations (e2e)', () => {
       .send({
         name: 'Abebe Kebede',
         phone: '0911234567',
-        zoneId,
+        placeId,
         address: 'Bole Atlas',
         paymentMethod: 'CHAPA',
       })
@@ -201,8 +191,8 @@ describe('Order operations (e2e)', () => {
   }
 
   it('tracks a paid order only with the matching phone', async () => {
-    const { product, zone } = await catalogFixture();
-    const placed = await paidGuestOrder(product.id, zone.id);
+    const { product, placeId } = await catalogFixture();
+    const placed = await paidGuestOrder(product.id, placeId);
 
     await ctx.http
       .get('/orders/lookup')
@@ -236,7 +226,7 @@ describe('Order operations (e2e)', () => {
   });
 
   it('lets a signed-in customer read their own history', async () => {
-    const { product, zone } = await catalogFixture();
+    const { product, placeId } = await catalogFixture();
     const registered = await ctx.http
       .post('/auth/register')
       .set('Origin', ORIGIN)
@@ -262,7 +252,7 @@ describe('Order operations (e2e)', () => {
       .send({
         name: 'History Shopper',
         phone: '0911234567',
-        zoneId: zone.id,
+        placeId,
         address: 'Bole Atlas',
         paymentMethod: 'CHAPA',
       })
@@ -311,8 +301,8 @@ describe('Order operations (e2e)', () => {
   });
 
   it('confirms without deducting stock again and rejects a second confirm', async () => {
-    const { cookie, product, zone } = await catalogFixture();
-    const placed = await paidGuestOrder(product.id, zone.id);
+    const { cookie, product, placeId } = await catalogFixture();
+    const placed = await paidGuestOrder(product.id, placeId);
     const [before] = await ctx.db
       .select()
       .from(products)
@@ -343,8 +333,8 @@ describe('Order operations (e2e)', () => {
   });
 
   it('cancels a paid order, restocks, and opens one refund', async () => {
-    const { cookie, product, zone } = await catalogFixture();
-    const placed = await paidGuestOrder(product.id, zone.id);
+    const { cookie, product, placeId } = await catalogFixture();
+    const placed = await paidGuestOrder(product.id, placeId);
     await ctx.http
       .post(`/admin/orders/${placed.orderNumber}/confirm`)
       .set('Origin', ORIGIN)
@@ -374,8 +364,8 @@ describe('Order operations (e2e)', () => {
   });
 
   it('sends an order out again after a failed delivery, and keeps the history', async () => {
-    const { cookie, product, zone } = await catalogFixture();
-    const { orderNumber } = await paidGuestOrder(product.id, zone.id);
+    const { cookie, product, placeId } = await catalogFixture();
+    const { orderNumber } = await paidGuestOrder(product.id, placeId);
     const driverId = await createDriver(ctx.db);
     const post = (path: string, body: object = {}, status = 201) =>
       ctx.http
@@ -414,8 +404,8 @@ describe('Order operations (e2e)', () => {
   });
 
   it('fails closed when dispatch or catalog staff confirm an order', async () => {
-    const { product, zone } = await catalogFixture();
-    const placed = await paidGuestOrder(product.id, zone.id);
+    const { product, placeId } = await catalogFixture();
+    const placed = await paidGuestOrder(product.id, placeId);
     const dispatchCookie = await staffCookie('DISPATCH', 'dispatch@gibe.et');
     const catalogCookie = await staffCookie('CATALOG', 'catalog@gibe.et');
 
@@ -433,8 +423,8 @@ describe('Order operations (e2e)', () => {
   });
 
   it('hides private notes from guest tracking', async () => {
-    const { cookie, product, zone } = await catalogFixture();
-    const placed = await paidGuestOrder(product.id, zone.id);
+    const { cookie, product, placeId } = await catalogFixture();
+    const placed = await paidGuestOrder(product.id, placeId);
     await ctx.http
       .post(`/admin/orders/${placed.orderNumber}/notes`)
       .set('Origin', ORIGIN)

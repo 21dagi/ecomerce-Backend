@@ -4,7 +4,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   categories,
   customers,
-  deliveryZones,
   orders,
   productVariants,
   products,
@@ -15,6 +14,7 @@ import { PaymentSessionService } from '../../src/modules/payments/payment-sessio
 import { StockHoldService } from '../../src/modules/stock-holds/stock-hold.service.js';
 import { createTestApp, type TestAppContext } from './create-test-app.js';
 import {
+  addPlace,
   createStaffUser,
   extractCookies,
   firstCookiePair,
@@ -60,19 +60,7 @@ describe('Stock holds (e2e)', () => {
     return row!;
   }
 
-  async function addZone() {
-    const [row] = await ctx.db
-      .insert(deliveryZones)
-      .values({
-        name: `Bole ${randomUUID().slice(0, 4)}`,
-        region: 'Addis Ababa',
-        feeEtb: '250.00',
-        estimatedDays: 1,
-        codAllowed: true,
-      })
-      .returning();
-    return row!.id;
-  }
+  const addZone = () => addPlace(ctx.db);
 
   async function settings(
     over: Partial<typeof storeSettings.$inferInsert> = {},
@@ -145,11 +133,11 @@ describe('Stock holds (e2e)', () => {
       release: () => send('delete', '/checkout/hold'),
       cancel: (orderNumber: string) =>
         send('post', `/me/orders/${orderNumber}/cancel`),
-      place: (zoneId: string, timing = 'pre') =>
+      place: (placeId: string, timing = 'pre') =>
         send('post', '/checkout').set('Idempotency-Key', randomUUID()).send({
           name: 'Hana Tesfaye',
           phone: '0911234567',
-          zoneId,
+          placeId,
           address: 'Bole Atlas',
           paymentTiming: timing,
         }),

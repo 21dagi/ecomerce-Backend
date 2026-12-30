@@ -1,0 +1,421 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9102208c-6ee5-4512-a63e-242bb9e7c585",
+  "prevIds": [
+    "dea0533f-c05f-471d-9c46-d38d6a081f4a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "place_id"
+      ],
+      "writes": [
+        "s|col|public.orders.place_id",
+        "n|col|public.orders.place_id",
+        "e|col|public.orders.place_id"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "place_name"
+      ],
+      "writes": [
+        "s|col|public.orders.place_name",
+        "n|col|public.orders.place_name",
+        "e|col|public.orders.place_name"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "place_lat"
+      ],
+      "writes": [
+        "s|col|public.orders.place_lat",
+        "n|col|public.orders.place_lat",
+        "e|col|public.orders.place_lat"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "place_lng"
+      ],
+      "writes": [
+        "s|col|public.orders.place_lng",
+        "n|col|public.orders.place_lng",
+        "e|col|public.orders.place_lng"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "delivery_km"
+      ],
+      "writes": [
+        "s|col|public.orders.delivery_km",
+        "n|col|public.orders.delivery_km",
+        "e|col|public.orders.delivery_km"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "delivery_km_estimated"
+      ],
+      "writes": [
+        "s|col|public.orders.delivery_km_estimated",
+        "n|col|public.orders.delivery_km_estimated",
+        "e|col|public.orders.delivery_km_estimated"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "price_per_km_etb"
+      ],
+      "writes": [
+        "s|col|public.orders.price_per_km_etb",
+        "n|col|public.orders.price_per_km_etb",
+        "e|col|public.orders.price_per_km_etb"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "zone_id"
+      ],
+      "writes": [
+        "s|colprop|public.orders.zone_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.zone_id"
+      ],
+      "sqlHash": "9c672c47d2fd02c3"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "delivery_region"
+      ],
+      "writes": [
+        "s|colprop|public.orders.delivery_region.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.delivery_region"
+      ],
+      "sqlHash": "e1878b1a6b6566c3"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "orders_place_id_index"
+      ],
+      "writes": [
+        "s|idx|public.orders_place_id_index",
+        "n|idx|public.orders_place_id_index",
+        "e|idx|public.orders_place_id_index",
+        "n|rel|public.orders_place_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.place_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_place_id_places_id_fkey",
+        "n|fk|public.orders.orders_place_id_places_id_fkey",
+        "e|fk|public.orders.orders_place_id_places_id_fkey",
+        "n|con|public.orders.orders_place_id_places_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|tbl|public.places",
+        "n|sch|public",
+        "n|col|public.orders.place_id",
+        "n|col|public.places.id",
+        "e|uniqueness|public.places.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|ck|public.orders.orders_destination_check",
+        "n|ck|public.orders.orders_destination_check",
+        "e|ck|public.orders.orders_destination_check",
+        "n|con|public.orders.orders_destination_check"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.zone_id",
+        "n|col|public.orders.place_name",
+        "n|col|public.orders.place_lat",
+        "n|col|public.orders.place_lng",
+        "n|col|public.orders.delivery_km",
+        "n|col|public.orders.price_per_km_etb"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "place_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "place_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "place_lat",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "place_lng",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "delivery_km",
+        "type": "numeric(6,1)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "delivery_km_estimated",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "price_per_km_etb",
+        "type": "numeric(12,2)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_place_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "place_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_place_id_places_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "place_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "places",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_destination_check",
+        "value": "(\"zone_id\" is null) <> (\"place_name\" is null) and num_nonnulls(\"place_name\", \"place_lat\", \"place_lng\", \"delivery_km\", \"price_per_km_etb\") in (0, 5)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"orders\",\"zone_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"orders\",\"delivery_region\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

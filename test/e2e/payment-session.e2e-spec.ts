@@ -4,7 +4,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addisToday } from '../../src/common/time/addis-today.js';
 import {
   categories,
-  deliveryZones,
   orders,
   outboxEvents,
   payments,
@@ -17,6 +16,7 @@ import { ChapaClient } from '../../src/modules/payments/chapa.client.js';
 import { PaymentSessionService } from '../../src/modules/payments/payment-session.service.js';
 import { createTestApp, type TestAppContext } from './create-test-app.js';
 import {
+  addPlace,
   createDriver,
   createStaffUser,
   extractCookies,
@@ -62,19 +62,9 @@ describe('Payment before or after delivery (e2e)', () => {
     return row!.id;
   }
 
-  async function addZone(codAllowed = true): Promise<string> {
-    const [row] = await ctx.db
-      .insert(deliveryZones)
-      .values({
-        name: `Bole ${randomUUID().slice(0, 4)}`,
-        region: 'Addis Ababa',
-        feeEtb: '250.00',
-        estimatedDays: 1,
-        codAllowed,
-      })
-      .returning();
-    return row!.id;
-  }
+  /** Pay on delivery is offered up to 15 km. */
+  const addZone = (codAllowed = true) =>
+    addPlace(ctx.db, { meters: codAllowed ? 9_200 : 20_000 });
 
   async function shopper(...productIds: string[]): Promise<string> {
     const registered = await ctx.http
@@ -106,7 +96,7 @@ describe('Payment before or after delivery (e2e)', () => {
 
   function place(
     cookie: string,
-    zoneId: string,
+    placeId: string,
     extras: Record<string, unknown>,
     key = randomUUID(),
   ) {
@@ -118,7 +108,7 @@ describe('Payment before or after delivery (e2e)', () => {
       .send({
         name: 'Hana Tesfaye',
         phone: '0911234567',
-        zoneId,
+        placeId,
         address: 'Bole Atlas',
         ...extras,
       });

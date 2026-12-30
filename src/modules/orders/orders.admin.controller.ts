@@ -52,8 +52,10 @@ export class OrdersAdminController {
       'Status',
       'Customer',
       'Phone',
-      'Zone',
+      'Area',
+      'Place',
       'Address',
+      'Distance km',
       'Items',
       'Subtotal ETB',
       'Delivery ETB',
@@ -77,7 +79,9 @@ export class OrdersAdminController {
           csvCell(order.customerName),
           order.phone,
           csvCell(order.deliveryZone),
+          csvCell(order.place?.name ?? ''),
           csvCell(order.deliveryAddress),
+          order.place?.km ?? '',
           csvCell(
             order.items
               .map((item) => `${item.productName} x${item.quantity}`)

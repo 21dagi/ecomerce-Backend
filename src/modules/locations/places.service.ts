@@ -50,7 +50,7 @@ export class PlacesService {
   }
 
   /** Null: hidden, removed, or its distance is not known yet. */
-  find(id: string): Promise<FoundPlace | null> {
+  find(id: string) {
     return this.places.findDistance(id);
   }
 

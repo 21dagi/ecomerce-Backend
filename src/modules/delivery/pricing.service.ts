@@ -34,6 +34,21 @@ export class PricingService {
     return { items: items.map((place) => withQuote(place, prices)), hasMore };
   }
 
+  /** Null: the place is gone, hidden, or not measured yet. */
+  async quote(placeId: string) {
+    const [place, prices] = await Promise.all([
+      this.places.find(placeId),
+      this.current(),
+    ]);
+    if (!place) return null;
+    return {
+      ...withQuote(place, prices),
+      lat: place.lat,
+      lng: place.lng,
+      pricePerKmEtb: prices.pricePerKmEtb,
+    };
+  }
+
   async get() {
     const prices = await this.current();
     const [origin, examples] = await Promise.all([

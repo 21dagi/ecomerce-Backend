@@ -1,10 +1,9 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { writeAudit } from '../../common/audit/write-audit.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-codes.js';
 import { isUniqueViolation } from '../../common/errors/postgres-error.js';
-import { toMoney } from '../../common/money/etb.js';
 import type { Database } from '../../database/database.client.js';
 import { DB } from '../../database/database.tokens.js';
 import { deliveryZones, orders } from '../../database/schema/index.js';
@@ -23,6 +22,7 @@ export class ZonesAdminService {
     const rows = await this.db
       .select()
       .from(deliveryZones)
+      .where(eq(deliveryZones.isPickup, true))
       .orderBy(asc(deliveryZones.sortOrder), asc(deliveryZones.name));
     return { items: rows.map(mapZone) };
   }
@@ -35,10 +35,10 @@ export class ZonesAdminService {
           .values({
             name: body.name,
             region: body.region?.trim() || 'Addis Ababa',
-            feeEtb: toMoney(body.feeEtb),
-            estimatedDays: body.estimatedDays ?? 1,
+            feeEtb: '0.00',
+            estimatedDays: body.estimatedDays ?? 0,
             codAllowed: body.codAllowed ?? false,
-            isPickup: body.isPickup ?? false,
+            isPickup: true,
             active: body.active ?? true,
           })
           .returning();
@@ -68,12 +68,10 @@ export class ZonesAdminService {
           .set({
             ...(body.name !== undefined ? { name: body.name } : {}),
             ...(body.region !== undefined ? { region: body.region } : {}),
-            ...(body.feeEtb !== undefined ? { feeEtb: toMoney(body.feeEtb) } : {}),
             ...(body.estimatedDays !== undefined
               ? { estimatedDays: body.estimatedDays }
               : {}),
             ...(body.codAllowed !== undefined ? { codAllowed: body.codAllowed } : {}),
-            ...(body.isPickup !== undefined ? { isPickup: body.isPickup } : {}),
             ...(body.active !== undefined ? { active: body.active } : {}),
             updatedAt: new Date(),
           })
@@ -129,13 +127,13 @@ export class ZonesAdminService {
     const [row] = await this.db
       .select()
       .from(deliveryZones)
-      .where(eq(deliveryZones.id, id))
+      .where(and(eq(deliveryZones.id, id), eq(deliveryZones.isPickup, true)))
       .limit(1);
     if (!row) {
       throw new AppError(
         ErrorCode.NOT_FOUND,
         HttpStatus.NOT_FOUND,
-        'That delivery zone was not found.',
+        'That collection point was not found.',
       );
     }
     return row;
@@ -147,10 +145,8 @@ function mapZone(row: typeof deliveryZones.$inferSelect) {
     id: row.id,
     name: row.name,
     region: row.region,
-    feeEtb: toMoney(row.feeEtb),
     estimatedDays: row.estimatedDays,
     codAllowed: row.codAllowed,
-    isPickup: row.isPickup,
     active: row.active,
   };
 }
@@ -160,7 +156,7 @@ function uniqueOr(error: unknown): never {
     throw new AppError(
       ErrorCode.CONFLICT,
       HttpStatus.CONFLICT,
-      'That zone name is already used in this region.',
+      'That name is already used in this region.',
     );
   }
   throw error;

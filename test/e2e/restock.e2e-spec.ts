@@ -4,7 +4,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   brands,
   categories,
-  deliveryZones,
   products,
   productVariants,
   staffUsers,
@@ -13,6 +12,7 @@ import {
 } from '../../src/database/schema/index.js';
 import { createTestApp, type TestAppContext } from './create-test-app.js';
 import {
+  addPlace,
   createStaffUser,
   extractCookies,
   firstCookiePair,
@@ -361,16 +361,7 @@ describe('Add existing product and product history (e2e)', () => {
 
   describe('product history', () => {
     async function sellOne(productId: string, admin: string) {
-      const [zone] = await ctx.db
-        .insert(deliveryZones)
-        .values({
-          name: `Bole ${randomUUID().slice(0, 4)}`,
-          region: 'Addis Ababa',
-          feeEtb: '250.00',
-          estimatedDays: 1,
-          codAllowed: true,
-        })
-        .returning();
+      const placeId = await addPlace(ctx.db);
       const registered = await ctx.http
         .post('/auth/register')
         .set('Origin', ORIGIN)
@@ -391,7 +382,7 @@ describe('Add existing product and product history (e2e)', () => {
       const placed = await post(shopper, '/checkout', {
         name: 'Hana Tesfaye',
         phone: '0911234567',
-        zoneId: zone!.id,
+        placeId,
         address: 'Bole Atlas',
         paymentTiming: 'post',
       }).set('Idempotency-Key', randomUUID());

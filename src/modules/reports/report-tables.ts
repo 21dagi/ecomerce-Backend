@@ -388,8 +388,11 @@ export const REPORT_TABLES: Record<ReportName, ReportDefinition> = {
       text('phone', 'Phone', { exportOnly: true }),
       text('products', 'Products'),
       number('units', 'Units'),
-      text('zone', 'Delivery zone'),
+      text('zone', 'Delivery area'),
+      text('place', 'Place', { exportOnly: true }),
       text('address', 'Address', { exportOnly: true }),
+      { ...number('km', 'Distance km', false), exportOnly: true },
+      text('map', 'Map', { exportOnly: true }),
       text('method', 'Payment method'),
       text('timing', 'Pays', { exportOnly: true }),
       text('payment', 'Payment'),
@@ -408,7 +411,9 @@ export const REPORT_TABLES: Record<ReportName, ReportDefinition> = {
         (select string_agg(i.product_name || coalesce(', ' || i.variant_name, '')
             || ' x' || i.quantity, '; ' order by i.created_at, i.id)
           from order_items i where i.order_id = od.id) as products,
-        od.units, od.delivery_zone_name as zone, od.delivery_address as address,
+        od.units, od.delivery_zone_name as zone, od.place_name as place,
+        od.delivery_address as address, od.delivery_km::float8 as km,
+        'https://www.google.com/maps/search/?api=1&query=' || od.place_lat || ',' || od.place_lng as map,
         ${words('lower(od.payment_method::text)', METHODS)} as method,
         case when od.payment_timing = 'post' then 'On delivery' else 'Before delivery' end as timing,
         ${words('od.payment_status::text', PAYMENT_STATES)} as payment,
@@ -527,12 +532,12 @@ export const REPORT_TABLES: Record<ReportName, ReportDefinition> = {
   },
 
   zones: {
-    title: 'Delivery zones',
+    title: 'Delivery areas',
     byProduct: true,
     sort: { key: 'sales', dir: 'desc' },
     columns: [
-      text('name', 'Delivery zone'),
-      text('region', 'Region'),
+      text('name', 'Delivery area'),
+      number('km', 'Average km', false),
       number('orders', 'Orders'),
       number('paidOrders', 'Paid orders'),
       number('units', 'Units sold'),
@@ -542,16 +547,17 @@ export const REPORT_TABLES: Record<ReportName, ReportDefinition> = {
       money('delivery', 'Delivery fees ETB'),
     ],
     query: () => sql`
-      select z.name || '|' || z.region as key, z.name, z.region, z.orders,
+      select z.name as key, z.name, z.km, z.orders,
         z.paid as "paidOrders", z.units, z.sales, ${shareOf('z.sales')},
         round(z.sales / nullif(z.paid, 0), 2) as average, z.delivery
       from (
-        select delivery_zone_name as name, delivery_region as region,
+        select delivery_zone_name as name,
+          round(avg(delivery_km), 1)::float8 as km,
           count(*)::int as orders, (count(*) filter (where paid))::int as paid,
           coalesce(sum(units) filter (where paid), 0)::int as units,
           coalesce(sum(amount) filter (where paid), 0) as sales,
           coalesce(sum(delivery_fee_etb) filter (where paid), 0) as delivery
-        from od where current group by 1, 2
+        from od where current group by 1
       ) z`,
   },
 
@@ -651,8 +657,10 @@ export const REPORT_TABLES: Record<ReportName, ReportDefinition> = {
       { ...number('hours', 'Hours', false), exportOnly: true },
       text('reason', 'Why not'),
       { ...day('expectedOn', 'Delivery day'), exportOnly: true },
-      text('zone', 'Delivery zone'),
+      text('zone', 'Delivery area'),
+      text('place', 'Place', { exportOnly: true }),
       text('address', 'Address', { exportOnly: true }),
+      number('km', 'Distance km', false),
       money('fee', 'Delivery fee ETB'),
     ],
     // The fee the customer paid for a delivery that was made, tests left out.
@@ -661,7 +669,8 @@ export const REPORT_TABLES: Record<ReportName, ReportDefinition> = {
         ho.order_number as "orderNumber", sh.courier_name as driver,
         sh.courier_phone as phone,
         coalesce(dr.company_name, case when dr.id is not null then 'Self' end) as company,
-        ho.delivery_zone_name as zone, ho.delivery_address as address,
+        ho.delivery_zone_name as zone, ho.place_name as place,
+        ho.delivery_address as address, ho.delivery_km::float8 as km,
         sh.expected_on::text as "expectedOn",
         ${words('sh.status::text', DELIVERY_STATES)} as state,
         ${iso('coalesce(sh.delivered_at, sh.failed_at)')} as "endedAt",

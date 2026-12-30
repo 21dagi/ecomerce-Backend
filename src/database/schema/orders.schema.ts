@@ -3,9 +3,11 @@ import {
   boolean,
   check,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
+  numeric,
   text,
   unique,
   uniqueIndex,
@@ -28,6 +30,7 @@ import {
   shipmentStatus,
 } from './enums.js';
 import { customers, guestIdentities, staffUsers } from './identity.schema.js';
+import { places } from './locations.schema.js';
 import { discountCodes } from './marketing.schema.js';
 
 // docs/db/05-orders-and-shipments.md. Orders are never deleted; events and
@@ -65,13 +68,22 @@ export const orders = table(
     /** `+251` plus 9 digits. */
     phone: text().notNull(),
     email: text(),
-    zoneId: uuid()
-      .notNull()
-      .references(() => deliveryZones.id),
+    /** The collection point, or the area of an order from before places. */
+    zoneId: uuid().references(() => deliveryZones.id),
+    /** The part of town. Lists and reports group orders by it. */
     deliveryZoneName: text().notNull(),
-    deliveryRegion: text().notNull(),
-    /** Street, building or landmark. Pickup may copy the zone name. */
+    deliveryRegion: text(),
+    /** Building, floor or landmark. Pickup may copy the zone name. */
     deliveryAddress: text().notNull(),
+    placeId: uuid().references(() => places.id, { onDelete: 'set null' }),
+    /** Copied at checkout, so later changes never touch an order. */
+    placeName: text(),
+    placeLat: doublePrecision(),
+    placeLng: doublePrecision(),
+    deliveryKm: numeric({ precision: 6, scale: 1, mode: 'number' }),
+    /** True: no road was found, so the distance is an estimate. */
+    deliveryKmEstimated: boolean().notNull().default(false),
+    pricePerKmEtb: money(),
     fulfillmentType: fulfillmentType().notNull(),
     subtotalEtb: money().notNull(),
     deliveryFeeEtb: money().notNull().default('0'),
@@ -107,9 +119,14 @@ export const orders = table(
     index().on(t.placedAt),
     index().on(t.customerId),
     index().on(t.guestId),
+    index().on(t.placeId),
     index().on(t.paymentStatus),
     // Admin payment queue; also serves stage-only filters.
     index().on(t.stage, t.paymentStatus),
+    check(
+      'orders_destination_check',
+      sql`(${t.zoneId} is null) <> (${t.placeName} is null) and num_nonnulls(${t.placeName}, ${t.placeLat}, ${t.placeLng}, ${t.deliveryKm}, ${t.pricePerKmEtb}) in (0, 5)`,
+    ),
     check('orders_subtotal_check', sql`${t.subtotalEtb} >= 0`),
     check('orders_delivery_fee_check', sql`${t.deliveryFeeEtb} >= 0`),
     check(

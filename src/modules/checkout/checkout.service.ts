@@ -15,7 +15,7 @@ import { retryOnDeadlock } from '../../database/retry-on-deadlock.js';
 import type { orders, payments } from '../../database/schema/index.js';
 import type { CartOwner } from '../cart/cart.types.js';
 import { CartService } from '../cart/cart.service.js';
-import { DeliveryRepository } from '../delivery/delivery.repository.js';
+import { DestinationService } from '../delivery/destination.service.js';
 import { InventoryService } from '../inventory/inventory.service.js';
 import { DiscountsService } from '../marketing/discounts.service.js';
 import { PaymentsService } from '../payments/payments.service.js';
@@ -42,7 +42,7 @@ export class CheckoutService {
   constructor(
     private readonly carts: CartService,
     private readonly checkout: CheckoutRepository,
-    private readonly zones: DeliveryRepository,
+    private readonly destinations: DestinationService,
     private readonly discounts: DiscountsService,
     private readonly inventory: InventoryService,
     private readonly holds: StockHoldService,
@@ -181,27 +181,12 @@ export class CheckoutService {
       );
     }
 
-    const zone = await this.zones.findActive(body.zoneId);
-    if (!zone) {
+    const destination = await this.destinations.resolve(body);
+    if (timing === 'post' && !destination.codAllowed) {
       throw new AppError(
         ErrorCode.BAD_REQUEST,
         HttpStatus.BAD_REQUEST,
-        'Choose a delivery area, or collect in person.',
-      );
-    }
-    const address = body.address?.trim() || (zone.isPickup ? zone.name : '');
-    if (!zone.isPickup && !address) {
-      throw new AppError(
-        ErrorCode.BAD_REQUEST,
-        HttpStatus.BAD_REQUEST,
-        'Enter the delivery address.',
-      );
-    }
-    if (timing === 'post' && !zone.codAllowed) {
-      throw new AppError(
-        ErrorCode.BAD_REQUEST,
-        HttpStatus.BAD_REQUEST,
-        'Pay on delivery is not available for this area.',
+        'Pay on delivery is not available there. Choose to pay before delivery.',
       );
     }
 
@@ -347,7 +332,6 @@ export class CheckoutService {
         for (const line of lines) {
           subtotalEtb = addMoney(subtotalEtb, line.lineTotalEtb);
         }
-        const deliveryFeeEtb = zone.isPickup ? '0.00' : toMoney(zone.feeEtb);
         let discountEtb = '0.00';
         let discountId: string | null = null;
         let discountCode: string | null = null;
@@ -358,7 +342,7 @@ export class CheckoutService {
           discountCode = applied.code;
         }
         const totalEtb = subtractMoney(
-          addMoney(subtotalEtb, deliveryFeeEtb),
+          addMoney(subtotalEtb, destination.order.deliveryFeeEtb),
           discountEtb,
         );
         if (compareMoney(totalEtb, '0.00') <= 0) {
@@ -404,13 +388,8 @@ export class CheckoutService {
           guestId: owner.kind === 'guest' ? owner.guestId : null,
           customerName: body.name.trim(),
           phone,
-          zoneId: zone.id,
-          deliveryZoneName: zone.name,
-          deliveryRegion: zone.region,
-          deliveryAddress: address,
-          fulfillmentType: zone.isPickup ? 'In-store pickup' : 'Delivery',
+          ...destination.order,
           subtotalEtb,
-          deliveryFeeEtb,
           discountEtb,
           discountCode,
           discountId,
@@ -467,7 +446,11 @@ export class CheckoutService {
           }
         }
         if (customerId) {
-          await this.checkout.touchCustomerOrder(tx, customerId, zone.name);
+          await this.checkout.touchCustomerOrder(
+            tx,
+            customerId,
+            destination.order.deliveryZoneName,
+          );
         }
         if (body.attribution) {
           await this.checkout.insertAttribution(tx, {

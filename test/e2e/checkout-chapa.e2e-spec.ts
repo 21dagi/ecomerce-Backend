@@ -2,7 +2,6 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  deliveryZones,
   discountCodes,
   orders,
   payments,
@@ -12,6 +11,7 @@ import {
 import { ReservationExpiryService } from '../../src/modules/inventory/reservation-expiry.service.js';
 import { createTestApp, type TestAppContext } from './create-test-app.js';
 import {
+  addPlace,
   createStaffUser,
   extractCookies,
   firstCookiePair,
@@ -137,18 +137,8 @@ describe('Checkout, stock and Chapa (e2e)', () => {
       priceEtb,
       stockQty,
     });
-    const [zone] = await ctx.db
-      .insert(deliveryZones)
-      .values({
-        name: 'Bole',
-        region: 'Addis Ababa',
-        feeEtb: '250.00',
-        estimatedDays: 1,
-        active: true,
-        sortOrder: 1,
-      })
-      .returning();
-    return { cookie, product, zone: zone! };
+    const placeId = await addPlace(ctx.db);
+    return { cookie, product, placeId };
   }
 
   function cookiePairs(
@@ -205,13 +195,13 @@ describe('Checkout, stock and Chapa (e2e)', () => {
   }
 
   function checkoutBody(
-    zoneId: string,
+    placeId: string,
     extras: Record<string, unknown> = {},
   ) {
     return {
       name: 'Abebe Kebede',
       phone: '0911234567',
-      zoneId,
+      placeId,
       address: 'Bole Atlas',
       paymentMethod: 'CHAPA',
       ...extras,
@@ -220,7 +210,7 @@ describe('Checkout, stock and Chapa (e2e)', () => {
 
   async function placeCheckout(
     cookie: string,
-    zoneId: string,
+    placeId: string,
     extras: Record<string, unknown> = {},
     key = randomUUID(),
   ) {
@@ -229,7 +219,7 @@ describe('Checkout, stock and Chapa (e2e)', () => {
       .set('Origin', ORIGIN)
       .set('Cookie', cookie)
       .set('Idempotency-Key', key)
-      .send(checkoutBody(zoneId, extras));
+      .send(checkoutBody(placeId, extras));
   }
 
   function signWebhook(raw: string) {
@@ -239,9 +229,9 @@ describe('Checkout, stock and Chapa (e2e)', () => {
   }
 
   it('places a signed-in order, reserves stock, and empties the cart', async () => {
-    const { product, zone } = await catalogFixture();
+    const { product, placeId } = await catalogFixture();
     const guest = await guestWithItem(product.id);
-    const placed = await placeCheckout(guest.cookie, zone.id, {
+    const placed = await placeCheckout(guest.cookie, placeId, {
       expectedItems: guest.cart.items.map((item) => ({
         productId: item.productId,
         quantity: item.quantity,
@@ -274,13 +264,13 @@ describe('Checkout, stock and Chapa (e2e)', () => {
   });
 
   it('lets only one of two parallel checkouts buy the last unit', async () => {
-    const { product, zone } = await catalogFixture(1);
+    const { product, placeId } = await catalogFixture(1);
     const first = await guestWithItem(product.id);
     const second = await guestWithItem(product.id);
 
     const [left, right] = await Promise.all([
-      placeCheckout(first.cookie, zone.id, { phone: '0911234567' }),
-      placeCheckout(second.cookie, zone.id, { phone: '0911987654' }),
+      placeCheckout(first.cookie, placeId, { phone: '0911234567' }),
+      placeCheckout(second.cookie, placeId, { phone: '0911987654' }),
     ]);
     const statuses = [left.status, right.status].sort();
     expect(statuses).toEqual([201, 409]);
@@ -296,9 +286,9 @@ describe('Checkout, stock and Chapa (e2e)', () => {
   });
 
   it('does not deduct stock twice for a duplicate webhook', async () => {
-    const { product, zone } = await catalogFixture();
+    const { product, placeId } = await catalogFixture();
     const guest = await guestWithItem(product.id);
-    const placed = await placeCheckout(guest.cookie, zone.id);
+    const placed = await placeCheckout(guest.cookie, placeId);
     expect(placed.status).toBe(201);
 
     const payload = {
@@ -355,9 +345,9 @@ describe('Checkout, stock and Chapa (e2e)', () => {
   });
 
   it('does not mark paid when amount or tx_ref does not match', async () => {
-    const { product, zone } = await catalogFixture();
+    const { product, placeId } = await catalogFixture();
     const guest = await guestWithItem(product.id);
-    const placed = await placeCheckout(guest.cookie, zone.id);
+    const placed = await placeCheckout(guest.cookie, placeId);
     expect(placed.status).toBe(201);
 
     const key = `chapa:local:${placed.body.txRef}`;
@@ -392,9 +382,9 @@ describe('Checkout, stock and Chapa (e2e)', () => {
   });
 
   it('releases reserved qty on unpaid expiry without changing stock', async () => {
-    const { product, zone } = await catalogFixture();
+    const { product, placeId } = await catalogFixture();
     const guest = await guestWithItem(product.id);
-    const placed = await placeCheckout(guest.cookie, zone.id);
+    const placed = await placeCheckout(guest.cookie, placeId);
     expect(placed.status).toBe(201);
 
     await ctx.db
@@ -425,7 +415,7 @@ describe('Checkout, stock and Chapa (e2e)', () => {
   });
 
   it('keeps discount used_count unchanged until payment succeeds', async () => {
-    const { product, zone } = await catalogFixture();
+    const { product, placeId } = await catalogFixture();
     await ctx.db.insert(discountCodes).values({
       code: 'WELCOME5',
       kind: 'percent',
@@ -438,7 +428,7 @@ describe('Checkout, stock and Chapa (e2e)', () => {
       active: true,
     });
     const guest = await guestWithItem(product.id);
-    const placed = await placeCheckout(guest.cookie, zone.id, {
+    const placed = await placeCheckout(guest.cookie, placeId, {
       discountCode: 'WELCOME5',
     });
     expect(placed.status, JSON.stringify(placed.body)).toBe(201);
@@ -464,7 +454,7 @@ describe('Checkout, stock and Chapa (e2e)', () => {
   });
 
   it('returns PRICE_CHANGED and the new prices', async () => {
-    const { cookie, product, zone } = await catalogFixture();
+    const { cookie, product, placeId } = await catalogFixture();
     const guest = await guestWithItem(product.id);
     await ctx.http
       .patch(`/admin/products/${product.id}`)
@@ -473,7 +463,7 @@ describe('Checkout, stock and Chapa (e2e)', () => {
       .send({ priceEtb: '47000.00' })
       .expect(200);
 
-    const changed = await placeCheckout(guest.cookie, zone.id, {
+    const changed = await placeCheckout(guest.cookie, placeId, {
       expectedItems: [
         {
           productId: product.id,
@@ -490,9 +480,9 @@ describe('Checkout, stock and Chapa (e2e)', () => {
   });
 
   it('rejects a webhook with an invalid HMAC and leaves stock held', async () => {
-    const { product, zone } = await catalogFixture();
+    const { product, placeId } = await catalogFixture();
     const guest = await guestWithItem(product.id);
-    const placed = await placeCheckout(guest.cookie, zone.id);
+    const placed = await placeCheckout(guest.cookie, placeId);
     expect(placed.status).toBe(201);
 
     const payload = {

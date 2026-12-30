@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { toMoney } from '../../common/money/etb.js';
 import { DeliveryCache } from './delivery.cache.js';
 import { DeliveryRepository } from './delivery.repository.js';
 
@@ -15,11 +14,7 @@ export class DeliveryService {
       items: Awaited<ReturnType<DeliveryRepository['listActive']>>;
     }>();
     if (cached) return cached;
-    const items = (await this.zones.listActive()).map((zone) => ({
-      ...zone,
-      feeEtb: toMoney(zone.feeEtb),
-    }));
-    const payload = { items };
+    const payload = { items: await this.zones.listActive() };
     await this.cache.setActive(payload);
     return payload;
   }

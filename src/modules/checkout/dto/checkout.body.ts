@@ -11,8 +11,18 @@ export const CheckoutBody = z
   .object({
   name: z.string().trim().min(1).max(120),
   phone: z.string().trim().min(9).max(20),
-  zoneId: z.uuid(),
+  /** Collect in person at this point. */
+  zoneId: z.uuid().optional(),
+  /** Deliver to this place. */
+  placeId: z.uuid().optional(),
+  /** Building, floor or landmark. Needed for a delivery. */
   address: z.string().trim().max(240).optional(),
+  /** The delivery fee the customer saw. */
+  expectedDeliveryFeeEtb: z
+    .string()
+    .trim()
+    .regex(/^\d{1,8}(\.\d{1,2})?$/)
+    .optional(),
   discountCode: z.string().trim().max(40).optional(),
   /**
    * `pre`: pay within the payment window. `post`: pay at handover.
@@ -36,6 +46,13 @@ export const CheckoutBody = z
     .optional(),
 })
   .superRefine((body, ctx) => {
+    if (Boolean(body.zoneId) === Boolean(body.placeId)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['placeId'],
+        message: 'Choose where to deliver, or collect in person.',
+      });
+    }
     const { paymentTiming: timing, paymentMethod: method } = body;
     if (!timing || !method) return;
     if ((timing === 'post') !== (method === 'COD')) {

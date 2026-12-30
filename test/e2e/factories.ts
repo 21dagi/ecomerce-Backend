@@ -2,13 +2,17 @@ import { hashPassword } from '../../src/common/crypto/password-hash.js';
 import type { PasswordHashEnv } from '../../src/config/env.schema.js';
 import type { Database } from '../../src/database/database.client.js';
 import {
+  deliveryOrigins,
   drivers,
   driverVehicles,
+  placeDistances,
+  places,
   staffUsers,
   vehicleTypes,
 } from '../../src/database/schema/index.js';
 import { seedRolesAndPermissions } from '../../src/database/seed/roles.seed.js';
 import { seedVehicles } from '../../src/database/seed/vehicles.seed.js';
+import { placeSearchText } from '../../src/modules/locations/place-text.js';
 
 export async function seedAccessControl(db: Database): Promise<void> {
   await db.transaction(async (tx) => {
@@ -102,4 +106,45 @@ export async function createDriver(
     plate: '3-A1',
   });
   return driver!.id;
+}
+
+/** A place to deliver to. With the starting prices, 9.2 km costs 250 birr. */
+export async function addPlace(
+  db: Database,
+  {
+    meters = 9_200,
+    ...over
+  }: Partial<typeof places.$inferInsert> & {
+    meters?: number;
+  } = {},
+): Promise<string> {
+  await db
+    .insert(deliveryOrigins)
+    .values({
+      name: 'Bole Dembel',
+      lat: 9.0054,
+      lng: 38.7672,
+      status: 'active',
+    })
+    .onConflictDoNothing();
+  const [origin] = await db.select().from(deliveryOrigins);
+  const name = over.name ?? 'Bole';
+  const [place] = await db
+    .insert(places)
+    .values({
+      name,
+      kind: 'area',
+      lat: 8.99,
+      lng: 38.79,
+      searchText: placeSearchText([name]),
+      ...over,
+    })
+    .returning();
+  await db.insert(placeDistances).values({
+    originId: origin!.id,
+    placeId: place!.id,
+    meters,
+    source: 'road',
+  });
+  return place!.id;
 }

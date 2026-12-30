@@ -11,7 +11,7 @@ import {
 
 // Reference data copied from the storefront's current hard-coded values:
 // categories and translations (features/marketplace/lib/storefront-language.tsx),
-// zones (features/gibe/data/delivery.ts) and settings
+// the collection point and settings
 // (features/gibe/settings/settings-store.ts). Inserts skip rows that already
 // exist, so staff edits survive a re-run.
 
@@ -35,42 +35,8 @@ const CATEGORIES = [
   { name: 'Accessories', nameOm: "Mi'oota gargaarsaa", nameAm: 'መለዋወጫዎች' },
 ] as const;
 
-const DELIVERY_ZONES = [
-  {
-    name: 'Bole',
-    feeEtb: '250.00',
-    estimatedDays: 1,
-    codAllowed: true,
-    isPickup: false,
-  },
-  {
-    name: 'Kirkos',
-    feeEtb: '200.00',
-    estimatedDays: 1,
-    codAllowed: true,
-    isPickup: false,
-  },
-  {
-    name: 'Arada',
-    feeEtb: '150.00',
-    estimatedDays: 1,
-    codAllowed: true,
-    isPickup: false,
-  },
-  {
-    name: 'Yeka',
-    feeEtb: '300.00',
-    estimatedDays: 1,
-    codAllowed: true,
-    isPickup: false,
-  },
-  {
-    name: 'Nifas Silk-Lafto',
-    feeEtb: '350.00',
-    estimatedDays: 1,
-    codAllowed: true,
-    isPickup: false,
-  },
+/** Where customers collect. Deliveries are priced per km instead. */
+const COLLECTION_POINTS = [
   {
     name: 'Sidist Kilo pickup desk',
     feeEtb: '0.00',
@@ -129,7 +95,7 @@ export async function seedReferenceData(
   const addedZones = await tx
     .insert(deliveryZones)
     .values(
-      DELIVERY_ZONES.map((zone, index) => ({
+      COLLECTION_POINTS.map((zone, index) => ({
         ...zone,
         region: 'Addis Ababa',
         sortOrder: index + 1,

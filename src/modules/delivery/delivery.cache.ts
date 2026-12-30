@@ -3,7 +3,7 @@ import type { Redis } from 'ioredis';
 import { describeError } from '../../common/errors/describe-error.js';
 import { REDIS } from '../../redis/redis.tokens.js';
 
-const ZONES_KEY = 'zones:active';
+const ZONES_KEY = 'collection-points:active';
 const ZONES_TTL_SECONDS = 45;
 
 @Injectable()

@@ -66,7 +66,7 @@ export class PlacesRepository {
 
   async findDistance(id: string) {
     const [row] = await this.db
-      .select(FOUND)
+      .select({ ...FOUND, lat: places.lat, lng: places.lng })
       .from(places)
       .innerJoin(placeDistances, FROM_ACTIVE)
       .where(and(eq(places.id, id), eq(places.hidden, false)));

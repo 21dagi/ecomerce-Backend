@@ -75,7 +75,7 @@ To change the schema, edit `src/database/schema/*.schema.ts`, run `pnpm db:gener
 `pnpm db:seed` is safe to run again. It only adds what is missing:
 
 - permission codes and the four roles (`src/database/seed/permissions.data.ts`). Super Admin always gets every permission.
-- the eight categories with Amharic and Afaan Oromoo names, the six delivery zones, the store settings row, and this year's order-number sequence (first order `GIBE-{year}-1001`)
+- the eight categories with Amharic and Afaan Oromoo names, the collection point, the store settings row, and this year's order-number sequence (first order `GIBE-{year}-1001`)
 - the first Super Admin, only when `SEED_SUPER_ADMIN_EMAIL` and `SEED_SUPER_ADMIN_PASSWORD` are set. An existing account with that email is never changed. Pass the password on the command line as above, or remove it from `.env` after the run.
 - the catalog mock used by admin Products: 11 brands, shared attributes and options, category attribute binds, media rows, and 19 products with images, specs, accessories, price history, and opening stock. Rows whose slug or SKU already exist are left unchanged.
 

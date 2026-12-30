@@ -285,33 +285,18 @@ describe('Cart, zones and discount preview (e2e)', () => {
     expect(over.body.error.code).toBe('STOCK_UNAVAILABLE');
   });
 
-  it('lists only active delivery zones', async () => {
+  it('lists only the collection points that are open', async () => {
+    const row = { region: 'Addis Ababa', feeEtb: '0.00', isPickup: true };
     await ctx.db.insert(deliveryZones).values([
-      {
-        name: 'Bole',
-        region: 'Addis Ababa',
-        feeEtb: '250.00',
-        estimatedDays: 1,
-        active: true,
-        sortOrder: 1,
-      },
-      {
-        name: 'Hidden desk',
-        region: 'Addis Ababa',
-        feeEtb: '0.00',
-        estimatedDays: 0,
-        isPickup: true,
-        active: false,
-        sortOrder: 2,
-      },
+      { ...row, name: 'Bole', feeEtb: '250.00', isPickup: false },
+      { ...row, name: 'Closed desk', active: false },
+      { ...row, name: 'Dembel desk', codAllowed: true },
     ]);
-
     const listed = await ctx.http.get('/delivery-zones').expect(200);
     expect(listed.body.items).toHaveLength(1);
     expect(listed.body.items[0]).toMatchObject({
-      name: 'Bole',
-      feeEtb: '250.00',
-      active: true,
+      name: 'Dembel desk',
+      codAllowed: true,
     });
   });
 
