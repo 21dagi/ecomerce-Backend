@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import { addMoney, toMoney } from '../../common/money/etb.js';
 import type { Database } from '../../database/database.client.js';
 import { DB } from '../../database/database.tokens.js';
@@ -76,6 +76,7 @@ export class CartRepository {
         productId: cartItems.productId,
         variantId: cartItems.variantId,
         quantity: cartItems.quantity,
+        selected: cartItems.selected,
       })
       .from(cartItems)
       .where(eq(cartItems.cartId, cartId))
@@ -125,14 +126,57 @@ export class CartRepository {
     return row!;
   }
 
-  async updateCustomerLine(lineId: string, quantity: number) {
+  async updateCustomerLine(
+    lineId: string,
+    values: { quantity: number; selected?: boolean },
+  ) {
     const [row] = await this.db
       .update(cartItems)
-      .set({ quantity })
+      .set(values)
       .where(eq(cartItems.id, lineId))
       .returning();
     if (row) await this.touchCart(row.cartId);
     return row ?? null;
+  }
+
+  /** Without `lineIds`: every line of the cart. */
+  async selectCustomerLines(
+    cartId: string,
+    selected: boolean,
+    lineIds?: string[],
+  ) {
+    await this.db
+      .update(cartItems)
+      .set({ selected })
+      .where(
+        and(
+          eq(cartItems.cartId, cartId),
+          lineIds ? inArray(cartItems.id, lineIds) : undefined,
+        ),
+      );
+    await this.touchCart(cartId);
+  }
+
+  /** Exactly this many of one product, and it is the only selected line. */
+  async selectOnlyCustomerLine(
+    cartId: string,
+    line: { productId: string; variantId: string | null; quantity: number },
+  ) {
+    await this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(cartItems)
+        .values({ cartId, ...line, selected: true })
+        .onConflictDoUpdate({
+          target: [cartItems.cartId, cartItems.productId, cartItems.variantId],
+          set: { quantity: line.quantity, selected: true },
+        })
+        .returning({ id: cartItems.id });
+      await tx
+        .update(cartItems)
+        .set({ selected: false })
+        .where(and(eq(cartItems.cartId, cartId), ne(cartItems.id, row!.id)));
+    });
+    await this.touchCart(cartId);
   }
 
   async deleteCustomerLine(cartId: string, lineId: string) {
@@ -237,7 +281,9 @@ export class CartRepository {
     };
   }
 
-  async findOffers(lines: StoredCartLine[]): Promise<Map<string, SellableOffer>> {
+  async findOffers(
+    lines: StoredCartLine[],
+  ): Promise<Map<string, SellableOffer>> {
     const offers = new Map<string, SellableOffer>();
     for (const line of lines) {
       const found = await this.findOffer(line.productId, line.variantId);

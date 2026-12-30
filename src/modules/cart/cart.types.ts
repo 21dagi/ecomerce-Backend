@@ -7,6 +7,8 @@ export type StoredCartLine = {
   productId: string;
   variantId: string | null;
   quantity: number;
+  /** Ticked by the shopper. Only these lines are held, priced and ordered. */
+  selected: boolean;
 };
 
 export type GuestCartRecord = {
@@ -19,6 +21,7 @@ export type PricedCartLine = {
   productId: string;
   variantId: string | null;
   quantity: number;
+  selected: boolean;
   unitPriceEtb: string;
   lineTotalEtb: string;
   availableQty: number;
@@ -37,6 +40,7 @@ export type UnavailableCartLine = {
   productId: string;
   variantId: string | null;
   quantity: number;
+  selected: boolean;
   name: string;
   slug: string;
   image: string;
@@ -47,8 +51,9 @@ export type UnavailableCartLine = {
 export type PricedCart = {
   items: PricedCartLine[];
   unavailable: UnavailableCartLine[];
+  /** Of the selected items. */
   subtotalEtb: string;
-  /** Time an order of this cart would get. Null when the cart is empty. */
+  /** Time an order of the selected items would get. Null when there are none. */
   paymentMinutes: number | null;
 };
 

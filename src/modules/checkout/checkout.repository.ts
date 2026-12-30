@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { sqlRows } from '../../common/http/sql-rows.js';
 import { addMoney, mulMoney, toMoney } from '../../common/money/etb.js';
 import type { Database, Transaction } from '../../database/database.client.js';
@@ -159,19 +159,12 @@ export class CheckoutRepository {
     return `GIBE-${year}-${row.last_value}`;
   }
 
-  async insertOrder(
-    tx: Transaction,
-    values: typeof orders.$inferInsert,
-  ) {
+  async insertOrder(tx: Transaction, values: typeof orders.$inferInsert) {
     const [row] = await tx.insert(orders).values(values).returning();
     return row!;
   }
 
-  async insertItems(
-    tx: Transaction,
-    orderId: string,
-    lines: CheckoutLine[],
-  ) {
+  async insertItems(tx: Transaction, orderId: string, lines: CheckoutLine[]) {
     const rows = await tx
       .insert(orderItems)
       .values(
@@ -192,10 +185,7 @@ export class CheckoutRepository {
     return rows;
   }
 
-  async insertPayment(
-    tx: Transaction,
-    values: typeof payments.$inferInsert,
-  ) {
+  async insertPayment(tx: Transaction, values: typeof payments.$inferInsert) {
     const [row] = await tx.insert(payments).values(values).returning();
     return row!;
   }
@@ -232,18 +222,34 @@ export class CheckoutRepository {
     await tx.insert(orderAttributions).values(values);
   }
 
-  async clearCustomerCart(tx: Transaction, customerId: string) {
+  /**
+   * The ordered lines leave the cart, and what is left is selected again.
+   * Returns false when a line was already gone: another order took it.
+   */
+  async takeFromCart(
+    tx: Transaction,
+    customerId: string,
+    lineIds: string[],
+  ): Promise<boolean> {
     const [cart] = await tx
       .select({ id: carts.id })
       .from(carts)
       .where(eq(carts.customerId, customerId))
       .limit(1);
-    if (!cart) return;
-    await tx.delete(cartItems).where(eq(cartItems.cartId, cart.id));
+    if (!cart) return false;
+    const taken = await tx
+      .delete(cartItems)
+      .where(and(eq(cartItems.cartId, cart.id), inArray(cartItems.id, lineIds)))
+      .returning({ id: cartItems.id });
+    await tx
+      .update(cartItems)
+      .set({ selected: true })
+      .where(eq(cartItems.cartId, cart.id));
     await tx
       .update(carts)
       .set({ updatedAt: new Date() })
       .where(eq(carts.id, cart.id));
+    return taken.length === lineIds.length;
   }
 
   async linkGuest(tx: Transaction, guestId: string, customerId: string) {

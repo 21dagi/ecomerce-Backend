@@ -12,7 +12,6 @@ import { CatalogBindService } from './catalog-bind.service.js';
 import { CatalogCacheModule } from './catalog-cache.module.js';
 import { CatalogPublicController } from './catalog.public.controller.js';
 import { HotDealsPublicController } from './hot-deals.public.controller.js';
-import { HotDealsRepository } from './hot-deals.repository.js';
 import { HotDealsService } from './hot-deals.service.js';
 import { CategoryNavAdminController } from './category-nav.admin.controller.js';
 import { CategoryNavRepository } from './category-nav.repository.js';
@@ -48,7 +47,6 @@ import { ProductsService } from './products.service.js';
     AttributesService,
     ProductsRepository,
     ProductsService,
-    HotDealsRepository,
     HotDealsService,
     ProductsPricingService,
     CatalogBindService,

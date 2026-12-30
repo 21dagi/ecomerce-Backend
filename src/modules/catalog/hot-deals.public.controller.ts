@@ -6,7 +6,7 @@ import {
 } from './dto/hot-deals.query.js';
 import { HotDealsService } from './hot-deals.service.js';
 
-/** Independent storefront reads for this week's best-sold in-stock products. */
+/** Storefront reads for discounted products in stock, newest discount first. */
 @Controller('hot-deals')
 export class HotDealsPublicController {
   constructor(private readonly hotDeals: HotDealsService) {}

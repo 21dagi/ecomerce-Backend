@@ -27,7 +27,7 @@ import {
   publicAttributeFilterSql,
   type PublicProductQuery,
 } from '../catalog/products.repository.js';
-import { weekDealScoreSql } from '../catalog/hot-deals.rank.js';
+import { newestDealOrder } from '../catalog/hot-deals.rank.js';
 import { escapeLike, type NormalizedSearchQuery } from './ranking/query-normalizer.js';
 import { inStockSql, searchScoreSql } from './ranking/score.js';
 import type { SearchTsquery } from './ranking/tsquery-builder.js';
@@ -233,13 +233,7 @@ export class SearchRepository {
         products.name,
       ];
     }
-    if (query.sort === 'week_sold') {
-      return [
-        desc(weekDealScoreSql()),
-        desc(sql`coalesce(${productSalesStats.soldQty}, 0)`),
-        products.name,
-      ];
-    }
+    if (query.sort === 'newest_deal') return newestDealOrder();
     return [desc(score), desc(products.featured), products.name];
   }
 }

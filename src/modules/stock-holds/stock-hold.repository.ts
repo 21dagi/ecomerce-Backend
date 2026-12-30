@@ -162,15 +162,17 @@ export class StockHoldRepository {
     return sqlRows<{ total: number }>(result)[0]?.total ?? 0;
   }
 
+  /** Of the selected lines, like `cartLines`. */
   async cartProductIds(tx: Transaction, customerId: string) {
     const result = await tx.execute(sql`
       select distinct i.product_id
       from cart_items i join carts c on c.id = i.cart_id
-      where c.customer_id = ${customerId}
+      where c.customer_id = ${customerId} and i.selected
     `);
     return sqlRows<{ product_id: string }>(result).map((row) => row.product_id);
   }
 
+  /** Only what the customer selected. The rest of the cart is never held. */
   async cartLines(
     tx: Transaction,
     customerId: string,
@@ -196,7 +198,7 @@ export class StockHoldRepository {
       left join product_variants v on v.id = i.variant_id
       left join brands b on b.id = p.brand_id
       left join categories g on g.id = p.category_id
-      where c.customer_id = ${customerId}
+      where c.customer_id = ${customerId} and i.selected
     `);
     return sqlRows<{
       id: string;

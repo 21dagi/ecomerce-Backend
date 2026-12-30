@@ -60,7 +60,7 @@ export class StockHoldService {
   }
 
   /**
-   * Holds everything in the cart, or nothing. Safe to call again: it only
+   * Holds every selected cart item, or nothing. Safe to call again: it only
    * takes or gives back the difference and keeps the running deadline.
    */
   async begin(
@@ -146,8 +146,8 @@ export class StockHoldService {
   }
 
   /**
-   * Removing or lowering a cart line frees those units at once. It never takes
-   * more: that only happens at checkout. A failure is left to the deadline.
+   * Removing, lowering or unselecting a cart line frees those units at once. It
+   * never takes more: that only happens at checkout. A failure is left to the deadline.
    */
   async trimToCart(customerId: string): Promise<void> {
     if ((await this.holds.listForCustomer(customerId)).length === 0) return;

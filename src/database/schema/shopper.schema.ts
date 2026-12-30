@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   integer,
@@ -52,7 +53,7 @@ export const carts = table(
 /**
  * Product, optional variant and quantity. Price is never stored: the cart API
  * reads the live price. `NULLS NOT DISTINCT` makes a line without a variant
- * unique too.
+ * unique too. Checkout only takes the selected lines.
  */
 export const cartItems = table(
   'cart_items',
@@ -68,6 +69,7 @@ export const cartItems = table(
       onDelete: 'cascade',
     }),
     quantity: integer().notNull(),
+    selected: boolean().notNull().default(true),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

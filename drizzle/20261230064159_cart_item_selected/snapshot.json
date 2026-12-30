@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f4acb28a-4293-4ff8-8bc7-753e3bc35323",
+  "prevIds": [
+    "13c090e9-9612-44d3-bd97-e0ed9acfc088"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cart_items",
+        "selected"
+      ],
+      "writes": [
+        "s|col|public.cart_items.selected",
+        "n|col|public.cart_items.selected",
+        "e|col|public.cart_items.selected"
+      ],
+      "reads": [
+        "n|tbl|public.cart_items",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cart_items",
+        "name": "selected",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

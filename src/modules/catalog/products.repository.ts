@@ -48,7 +48,7 @@ import {
   type CatalogLocale,
 } from './catalog-locale.js';
 import { recordCatalogWrite, type CatalogWriteMeta } from './catalog-write.js';
-import { weekDealScoreSql } from './hot-deals.rank.js';
+import { newestDealOrder } from './hot-deals.rank.js';
 import { slugify } from './slug.js';
 
 /** Match a public spec filter against bound attributes or free-form extra specs. */
@@ -194,7 +194,7 @@ export type PublicProductSort =
   | 'price_desc'
   | 'top_rated'
   | 'popular'
-  | 'week_sold';
+  | 'newest_deal';
 
 export type PublicAttributeFilter = {
   slug: string;
@@ -1290,12 +1290,7 @@ export class ProductsRepository {
         desc(sql`coalesce(${productRatingStats.ratingCount}, 0)`),
         products.name,
       ];
-    if (query.sort === 'week_sold')
-      return [
-        desc(weekDealScoreSql()),
-        desc(sql`coalesce(${productSalesStats.soldQty}, 0)`),
-        products.name,
-      ];
+    if (query.sort === 'newest_deal') return newestDealOrder();
     if (query.sort === 'popular' || query.sort === 'recommended')
       return [
         desc(popularScoreSql()),

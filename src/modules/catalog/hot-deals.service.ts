@@ -3,12 +3,10 @@ import { createHash } from 'node:crypto';
 import { CatalogCache } from './catalog.cache.js';
 import type { HotDealsListQuery, HotDealsStripQuery } from './dto/hot-deals.query.js';
 import { discountPercent } from './hot-deals.rank.js';
-import { HotDealsRepository } from './hot-deals.repository.js';
 import { ProductsRepository, type PublicProduct, type PublicProductQuery } from './products.repository.js';
 import { parseCatalogLocale } from './catalog-locale.js';
 
 export type HotDealProduct = PublicProduct & {
-  weekSold: number;
   discountPercent: number;
 };
 
@@ -16,7 +14,6 @@ export type HotDealProduct = PublicProduct & {
 export class HotDealsService {
   constructor(
     private readonly products: ProductsRepository,
-    private readonly hotDeals: HotDealsRepository,
     private readonly cache: CatalogCache,
   ) {}
 
@@ -32,12 +29,13 @@ export class HotDealsService {
 
     const listed = await this.products.listPublic({
       locale,
-      sort: 'week_sold',
+      sort: 'newest_deal',
+      onSale: true,
       page: 1,
       limit,
       requireAvailableStock: true,
     });
-    const items = await this.decorate(listed.items);
+    const items = decorate(listed.items);
     const payload = {
       items,
       maxDiscountPercent: items.reduce(
@@ -63,27 +61,25 @@ export class HotDealsService {
 
     const listed = await this.products.listPublic(normalized);
     const payload = {
-      items: await this.decorate(listed.items),
+      items: decorate(listed.items),
       total: listed.total,
       page: normalized.page,
     };
     await this.cache.setHotDealsList(hash, payload);
     return payload;
   }
+}
 
-  private async decorate(items: PublicProduct[]): Promise<HotDealProduct[]> {
-    const weekSold = await this.hotDeals.weekSoldByIds(items.map((item) => item.id));
-    return items
-      .filter((item) => item.stockQty >= 1)
-      .map((item) => ({
-        ...item,
-        weekSold: weekSold.get(item.id) ?? 0,
-        discountPercent: discountPercent(
-          Number(item.priceEtb),
-          Number(item.originalPriceEtb),
-        ),
-      }));
-  }
+function decorate(items: PublicProduct[]): HotDealProduct[] {
+  return items
+    .filter((item) => item.stockQty >= 1)
+    .map((item) => ({
+      ...item,
+      discountPercent: discountPercent(
+        Number(item.priceEtb),
+        Number(item.originalPriceEtb),
+      ),
+    }));
 }
 
 function normalizeHotDealsQuery(query: HotDealsListQuery): PublicProductQuery {
@@ -95,7 +91,8 @@ function normalizeHotDealsQuery(query: HotDealsListQuery): PublicProductQuery {
     maxPrice: query.maxPrice,
     inStock: true,
     featured: query.featured,
-    onSale: query.onSale,
+    // Only discounted products are deals.
+    onSale: true,
     condition: query.condition,
     ids: query.ids,
     attributes: parseAttributeFilters(query.attributes),
@@ -105,7 +102,7 @@ function normalizeHotDealsQuery(query: HotDealsListQuery): PublicProductQuery {
         ? query.sort
         : query.q
           ? 'relevance'
-          : 'week_sold',
+          : 'newest_deal',
     page: query.page ?? 1,
     limit: query.limit ?? 24,
     requireAvailableStock: true,

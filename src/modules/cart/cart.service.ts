@@ -11,6 +11,7 @@ import { CartOwnerService } from './cart-owner.service.js';
 import { CartRepository } from './cart.repository.js';
 import type {
   CartOwner,
+  GuestCartRecord,
   PricedCart,
   PricedCartLine,
   SellableOffer,
@@ -19,6 +20,7 @@ import type {
 } from './cart.types.js';
 import type { AddCartItemBody } from './dto/add-cart-item.body.js';
 import type { PatchCartItemBody } from './dto/patch-cart-item.body.js';
+import type { SelectCartItemsBody } from './dto/select-cart-items.body.js';
 import { GuestCartCookie } from './guest-cart.cookie.js';
 
 const EMPTY_CART: PricedCart = {
@@ -66,14 +68,79 @@ export class CartService {
     const nextQty = (existing?.quantity ?? 0) + body.quantity;
     this.assertStock(offer, nextQty);
     if (existing) {
-      await this.writeQuantity(owner, existing.id, nextQty);
+      // Adding it again means the shopper wants it now.
+      await this.writeLine(owner, existing.id, {
+        quantity: nextQty,
+        selected: true,
+      });
     } else {
       await this.insertLine(owner, {
         id: randomUUID(),
         productId: body.productId,
         variantId: body.variantId ?? null,
         quantity: nextQty,
+        selected: true,
       });
+    }
+    return this.priceOwner(owner);
+  }
+
+  /** Sets the exact quantity, however many the cart had, and selects only it. */
+  async buyNow(
+    request: NodeRequest,
+    response: NodeResponse,
+    body: AddCartItemBody,
+  ): Promise<PricedCart> {
+    const owner = await this.requireOwner(request, response);
+    const line = {
+      productId: body.productId,
+      variantId: body.variantId ?? null,
+      quantity: body.quantity,
+    };
+    const offer = await this.requireOffer(
+      owner,
+      line.productId,
+      line.variantId,
+    );
+    this.assertStock(offer, line.quantity);
+    if (owner.kind === 'customer') {
+      const cart = await this.carts.getOrCreateCustomerCart(owner.customerId);
+      await this.carts.selectOnlyCustomerLine(cart.id, line);
+      await this.holds.trimToCart(owner.customerId);
+    } else {
+      await this.changeGuestLines(owner, (items) => {
+        const same = items.find((item) => stockKey(item) === stockKey(line));
+        return [
+          ...items
+            .filter((item) => item !== same)
+            .map((item) => ({ ...item, selected: false })),
+          { id: same?.id ?? randomUUID(), ...line, selected: true },
+        ];
+      });
+    }
+    return this.priceOwner(owner);
+  }
+
+  /** Never checks stock, so a sold-out line can always be unselected. */
+  async select(
+    request: NodeRequest,
+    response: NodeResponse,
+    body: SelectCartItemsBody,
+  ): Promise<PricedCart> {
+    const owner = await this.requireOwner(request, response);
+    const { selected, itemIds } = body;
+    if (owner.kind === 'customer') {
+      const cart = await this.carts.findCustomerCart(owner.customerId);
+      if (cart) {
+        await this.carts.selectCustomerLines(cart.id, selected, itemIds);
+        await this.holds.trimToCart(owner.customerId);
+      }
+    } else {
+      await this.changeGuestLines(owner, (items) =>
+        items.map((item) =>
+          !itemIds || itemIds.includes(item.id) ? { ...item, selected } : item,
+        ),
+      );
     }
     return this.priceOwner(owner);
   }
@@ -105,7 +172,7 @@ export class CartService {
       line.variantId,
     );
     this.assertStock(offer, body.quantity);
-    await this.writeQuantity(owner, lineId, body.quantity);
+    await this.writeLine(owner, lineId, { quantity: body.quantity });
     return this.priceOwner(owner);
   }
 
@@ -147,28 +214,25 @@ export class CartService {
     return this.owners.resolve(request, response, { createGuest: false });
   }
 
-  async storedLines(owner: CartOwner): Promise<StoredCartLine[]> {
-    return this.loadLines(owner);
+  /** What an order takes from this cart. */
+  async selectedLines(owner: CartOwner): Promise<StoredCartLine[]> {
+    return (await this.loadLines(owner)).filter((line) => line.selected);
   }
 
-  async pricedForOwner(owner: CartOwner): Promise<PricedCart> {
-    return this.priceOwner(owner);
-  }
-
-  async clearCustomer(customerId: string): Promise<void> {
-    const cart = await this.carts.findCustomerCart(customerId);
-    if (cart) await this.carts.clearCustomerCart(cart.id);
-  }
-
-  async clearOwner(owner: CartOwner): Promise<void> {
-    if (owner.kind === 'customer') {
-      await this.clearCustomer(owner.customerId);
-      return;
-    }
-    await this.cache.setGuest(owner.tokenHash, {
-      guestId: owner.guestId,
-      items: [],
-    });
+  /**
+   * After an order: its lines leave the cart, the others are selected again. A
+   * signed-in cart is handled inside the order's own transaction.
+   */
+  async removeOrderedFromGuest(
+    owner: CartOwner,
+    lineIds: string[],
+  ): Promise<void> {
+    if (owner.kind === 'customer') return;
+    await this.changeGuestLines(owner, (items) =>
+      items
+        .filter((item) => !lineIds.includes(item.id))
+        .map((item) => ({ ...item, selected: true })),
+    );
   }
 
   paymentMinutes(productIds: string[]): Promise<number> {
@@ -221,7 +285,7 @@ export class CartService {
         (match?.quantity ?? 0) + guestLine.quantity,
       );
       if (match) {
-        await this.carts.updateCustomerLine(match.id, merged);
+        await this.carts.updateCustomerLine(match.id, { quantity: merged });
         match.quantity = merged;
       } else {
         const created = await this.carts.insertCustomerLine(cart.id, {
@@ -234,6 +298,7 @@ export class CartService {
           productId: created.productId,
           variantId: created.variantId,
           quantity: created.quantity,
+          selected: created.selected,
         });
       }
     }
@@ -308,8 +373,26 @@ export class CartService {
       const cart = await this.carts.findCustomerCart(owner.customerId);
       return cart ? this.carts.listCustomerLines(cart.id) : [];
     }
+    return this.guestLines(await this.cache.getGuest(owner.tokenHash));
+  }
+
+  /** Carts saved before lines could be unselected have no `selected`. */
+  private guestLines(record: GuestCartRecord | null): StoredCartLine[] {
+    return (record?.items ?? []).map((line) => ({
+      ...line,
+      selected: line.selected ?? true,
+    }));
+  }
+
+  private async changeGuestLines(
+    owner: Extract<CartOwner, { kind: 'guest' }>,
+    change: (items: StoredCartLine[]) => StoredCartLine[],
+  ) {
     const record = await this.cache.getGuest(owner.tokenHash);
-    return record?.items ?? [];
+    await this.cache.setGuest(owner.tokenHash, {
+      guestId: owner.guestId,
+      items: change(this.guestLines(record)),
+    });
   }
 
   private async insertLine(owner: CartOwner, line: StoredCartLine) {
@@ -322,30 +405,22 @@ export class CartService {
       });
       return;
     }
-    const record = (await this.cache.getGuest(owner.tokenHash)) ?? {
-      guestId: owner.guestId,
-      items: [],
-    };
-    record.items.push(line);
-    await this.cache.setGuest(owner.tokenHash, record);
+    await this.changeGuestLines(owner, (items) => [...items, line]);
   }
 
-  private async writeQuantity(
+  private async writeLine(
     owner: CartOwner,
     lineId: string,
-    quantity: number,
+    values: { quantity: number; selected?: boolean },
   ) {
     if (owner.kind === 'customer') {
-      await this.carts.updateCustomerLine(lineId, quantity);
+      await this.carts.updateCustomerLine(lineId, values);
       await this.holds.trimToCart(owner.customerId);
       return;
     }
-    const record = await this.cache.getGuest(owner.tokenHash);
-    if (!record) return;
-    record.items = record.items.map((line) =>
-      line.id === lineId ? { ...line, quantity } : line,
+    await this.changeGuestLines(owner, (items) =>
+      items.map((line) => (line.id === lineId ? { ...line, ...values } : line)),
     );
-    await this.cache.setGuest(owner.tokenHash, record);
   }
 
   private async deleteLine(owner: CartOwner, lineId: string) {
@@ -355,10 +430,9 @@ export class CartService {
       await this.holds.trimToCart(owner.customerId);
       return;
     }
-    const record = await this.cache.getGuest(owner.tokenHash);
-    if (!record) return;
-    record.items = record.items.filter((line) => line.id !== lineId);
-    await this.cache.setGuest(owner.tokenHash, record);
+    await this.changeGuestLines(owner, (items) =>
+      items.filter((line) => line.id !== lineId),
+    );
   }
 
   private async describeMissing(
@@ -377,6 +451,7 @@ export class CartService {
           productId: line.productId,
           variantId: line.variantId,
           quantity: line.quantity,
+          selected: line.selected,
           name: product.name,
           slug: product.slug,
           image: product.image,
@@ -413,6 +488,7 @@ export class CartService {
         productId: line.productId,
         variantId: line.variantId,
         quantity,
+        selected: line.selected,
         unitPriceEtb: offer.unitPriceEtb,
         lineTotalEtb,
         availableQty: offer.availableQty,
@@ -423,14 +499,15 @@ export class CartService {
         image: offer.image,
         prepayOnly: offer.prepayOnly,
       });
-      subtotalEtb = addMoney(subtotalEtb, lineTotalEtb);
+      if (line.selected) subtotalEtb = addMoney(subtotalEtb, lineTotalEtb);
     }
+    const selected = items.filter((item) => item.selected);
     return {
       items,
       unavailable: await this.describeMissing(missing, offers),
       subtotalEtb: toMoney(subtotalEtb),
-      paymentMinutes: items.length
-        ? await this.paymentMinutes(items.map((item) => item.productId))
+      paymentMinutes: selected.length
+        ? await this.paymentMinutes(selected.map((item) => item.productId))
         : null,
     };
   }

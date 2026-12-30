@@ -1,0 +1,1 @@
+ALTER TABLE "cart_items" ADD COLUMN "selected" boolean DEFAULT true NOT NULL;

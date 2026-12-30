@@ -88,7 +88,7 @@ const METHODS = {
   mpesa: 'M-Pesa',
   test: 'Test payment',
   cod: 'Cash on delivery',
-  bank_transfer: 'Manual upload',
+  bank_transfer: 'Manual payment',
 };
 const STAGES = {
   new: 'New',

@@ -88,12 +88,12 @@ export class CheckoutService {
         );
       }
 
-      const placed = await retryOnDeadlock(() =>
+      const { lineIds, ...placed } = await retryOnDeadlock(() =>
         this.placeOnce(owner, body, key),
       );
       // The order owns these items now. Keeping them in the cart until payment
       // would let the customer order and hold the same units twice.
-      await this.carts.clearOwner(owner);
+      await this.carts.removeOrderedFromGuest(owner, lineIds);
       const result = await this.finishPlaced(placed, body);
       await this.idempotency.save(key, result);
       return result;
@@ -168,7 +168,7 @@ export class CheckoutService {
     owner: CartOwner,
     body: CheckoutBody,
     key: string,
-  ): Promise<PlacedOrder> {
+  ): Promise<PlacedOrder & { lineIds: string[] }> {
     const timing =
       body.paymentTiming ?? (body.paymentMethod === 'COD' ? 'post' : 'pre');
     const method = timing === 'post' ? 'COD' : (body.paymentMethod ?? 'CHAPA');
@@ -186,7 +186,7 @@ export class CheckoutService {
       throw new AppError(
         ErrorCode.BAD_REQUEST,
         HttpStatus.BAD_REQUEST,
-        'Choose a delivery area or pickup desk.',
+        'Choose a delivery area, or collect in person.',
       );
     }
     const address = body.address?.trim() || (zone.isPickup ? zone.name : '');
@@ -205,14 +205,15 @@ export class CheckoutService {
       );
     }
 
-    const stored = await this.carts.storedLines(owner);
+    const stored = await this.carts.selectedLines(owner);
     if (stored.length === 0) {
       throw new AppError(
         ErrorCode.BAD_REQUEST,
         HttpStatus.BAD_REQUEST,
-        'Your cart is empty.',
+        'Select at least one item to check out.',
       );
     }
+    const lineIds = stored.map((line) => line.id);
 
     const minutes = await this.carts.paymentMinutes(
       stored.map((line) => line.productId),
@@ -308,7 +309,7 @@ export class CheckoutService {
             throw new AppError(
               ErrorCode.PRICE_CHANGED,
               HttpStatus.CONFLICT,
-              'Prices or stock changed. Review your cart.',
+              'Your cart or its prices changed. Check them and confirm again.',
               {
                 cart: {
                   items: lines.map((line) => ({
@@ -452,7 +453,18 @@ export class CheckoutService {
         });
 
         if (owner.kind === 'customer') {
-          await this.checkout.clearCustomerCart(tx, owner.customerId);
+          const taken = await this.checkout.takeFromCart(
+            tx,
+            owner.customerId,
+            lineIds,
+          );
+          if (!taken) {
+            throw new AppError(
+              ErrorCode.CONFLICT,
+              HttpStatus.CONFLICT,
+              'Your cart changed while you were ordering. Check it and try again.',
+            );
+          }
         }
         if (customerId) {
           await this.checkout.touchCustomerOrder(tx, customerId, zone.name);
@@ -480,7 +492,7 @@ export class CheckoutService {
       },
     );
     this.inventory.announce(changed);
-    return placed;
+    return { ...placed, lineIds };
   }
 }
 

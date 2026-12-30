@@ -76,7 +76,8 @@ export const ListProductsQuery = z.object({
   ),
   ids: uuidList,
   sort: z.preprocess(
-    emptyToUndefined,
+    // `week_sold` was the order of the old hot deals. Saved links still send it.
+    (value) => (value === 'week_sold' ? undefined : emptyToUndefined(value)),
     z
       .enum([
         'relevance',
@@ -86,7 +87,7 @@ export const ListProductsQuery = z.object({
         'price_desc',
         'top_rated',
         'popular',
-        'week_sold',
+        'newest_deal',
       ])
       .optional(),
   ),

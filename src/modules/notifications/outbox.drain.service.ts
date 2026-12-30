@@ -182,7 +182,7 @@ export class OutboxDrainService {
     if (topic === 'payment.proof') {
       await this.notifyStaffForOrder(payload, {
         kind: 'payment',
-        title: 'Bank receipt to check',
+        title: 'Manual payment to check',
         href: '/admin/orders/payments',
       });
       return;
@@ -190,7 +190,7 @@ export class OutboxDrainService {
     if (topic === 'payment.rejected') {
       await this.notifyCustomerForOrder(orderId, {
         kind: 'payment',
-        title: 'Bank receipt not accepted, please pay again',
+        title: 'Payment receipt not accepted, please pay again',
         page: 'pay',
       });
       return;
