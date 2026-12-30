@@ -8,6 +8,8 @@ allowBuilds:
   esbuild: true
   # Analytics ping pulled in by swagger-ui-dist (@nestjs/swagger). Not needed.
   '@scarf/scarf': false
+  # Optional speed-up for BullMQ. It ships ready-made, so nothing has to be compiled.
+  msgpackr-extract: false
 
 peerDependencyRules:
   allowedVersions:
