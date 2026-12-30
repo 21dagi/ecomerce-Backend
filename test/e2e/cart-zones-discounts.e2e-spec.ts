@@ -311,7 +311,7 @@ describe('Cart, zones and discount preview (e2e)', () => {
         usageLimit: 200,
         usedCount: 18,
         startsOn: '2026-12-01',
-        endsOn: '2026-12-31',
+        endsOn: '2099-12-31',
         active: true,
       },
       {
@@ -319,7 +319,7 @@ describe('Cart, zones and discount preview (e2e)', () => {
         kind: 'percent',
         value: '10.00',
         minOrderEtb: '0.00',
-        startsOn: '2027-01-01',
+        startsOn: '2099-01-01',
         active: true,
       },
       {

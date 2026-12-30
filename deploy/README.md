@@ -90,6 +90,17 @@ Then run the frontend workflow again: `MEDIA_URL` and the Google id are built in
 
 In the Chapa dashboard, set the webhook to `https://shop.example.com/api/proxy/webhooks/chapa`, with the same secret as `CHAPA_WEBHOOK_SECRET`.
 
+## Demo data for a presentation
+
+In the API's **Terminal**, after the places are loaded and the products are there (`SEED_SAMPLE_DATA=true node dist/database/seed/seed.js`):
+
+```sh
+node dist/database/seed/demo.js            # add
+node dist/database/seed/demo.js --remove   # take away again
+```
+
+It adds made-up customers, drivers, orders in every status, chats, feedback, refunds and campaigns. It does not change stock or send messages. Remove it before the shop opens and before `SMS_MODE=live`: staff actions on demo orders would text made-up numbers.
+
 ## Afterwards
 
 - **Deploy:** push to `main`. When both repositories change, push the backend first and wait until it is online.
