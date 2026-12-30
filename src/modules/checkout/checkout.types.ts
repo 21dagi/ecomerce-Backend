@@ -24,4 +24,5 @@ export type CheckoutLine = {
   lineTotalEtb: string;
   allowBackorder: boolean;
   prepayOnly: boolean;
+  refundable: boolean;
 };

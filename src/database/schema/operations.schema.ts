@@ -55,6 +55,8 @@ export const storeSettings = table(
     maxUnpaidOrders: integer().notNull().default(3),
     /** How long a driver has to answer a delivery request. */
     driverResponseMinutes: integer().notNull().default(60),
+    /** Days after delivery in which buyers can ask for a refund. New orders keep it. */
+    refundDays: integer().notNull().default(7),
     /** Where drivers collect packages. Null: use the pickup note. */
     pickupAddress: text(),
     /** Uses `{count}`, `{date}`, `{time}` and `{link}`. */
@@ -70,6 +72,10 @@ export const storeSettings = table(
   },
   () => [
     uniqueIndex('store_settings_single_row').on(sql`(true)`),
+    check(
+      'store_settings_refund_days_check',
+      sql`refund_days between 1 and 365`,
+    ),
     check(
       'store_settings_reservation_minutes_check',
       sql`reservation_minutes > 0`,

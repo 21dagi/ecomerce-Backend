@@ -97,6 +97,9 @@ export class SettingsService {
           ...(body.maxUnpaidOrders !== undefined
             ? { maxUnpaidOrders: body.maxUnpaidOrders }
             : {}),
+          ...(body.refundDays !== undefined
+            ? { refundDays: body.refundDays }
+            : {}),
           updatedBy: meta.staffUserId,
           updatedAt: new Date(),
         })
@@ -148,5 +151,6 @@ function mapSettings(row: typeof storeSettings.$inferSelect) {
     reservationMinutes: row.reservationMinutes,
     checkoutHoldMinutes: row.checkoutHoldMinutes,
     maxUnpaidOrders: row.maxUnpaidOrders,
+    refundDays: row.refundDays,
   };
 }

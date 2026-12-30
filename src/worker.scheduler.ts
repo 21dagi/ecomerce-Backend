@@ -15,6 +15,7 @@ const SCHEDULE = [
   ['delivery-request.sweep', 15 * SECOND],
   ['reservation.sweep', 60 * SECOND],
   ['place-distance.run', 60 * SECOND],
+  ['product-views.save', 600 * SECOND],
   ['stock-hold.reconcile', HOUR],
   ['delivery-request.cleanup', HOUR],
   ['licence.sweep', HOUR],

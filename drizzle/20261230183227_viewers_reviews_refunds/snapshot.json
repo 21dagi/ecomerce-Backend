@@ -1,0 +1,1817 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ca5b19f4-2bbf-4d8c-8e9f-f528c8008314",
+  "prevIds": [
+    "64e2a33c-9acf-4ed0-9938-abddd8c391fc"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "media_kind"
+      ],
+      "writes": [
+        "s|enum|public.media_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "order_event_type"
+      ],
+      "writes": [
+        "s|enum|public.order_event_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "refund_status"
+      ],
+      "writes": [
+        "s|enum|public.refund_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "refund_items"
+      ],
+      "writes": [
+        "s|tbl|public.refund_items",
+        "n|tbl|public.refund_items",
+        "e|tbl|public.refund_items",
+        "n|rel|public.refund_items",
+        "n|type|public.refund_items",
+        "n|rel|public.refund_items_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "refund_photos"
+      ],
+      "writes": [
+        "s|tbl|public.refund_photos",
+        "n|tbl|public.refund_photos",
+        "e|tbl|public.refund_photos",
+        "n|rel|public.refund_photos",
+        "n|type|public.refund_photos",
+        "n|rel|public.refund_photos_pkey",
+        "n|rel|public.refund_photos_media_id_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_view_stats"
+      ],
+      "writes": [
+        "s|tbl|public.product_view_stats",
+        "n|tbl|public.product_view_stats",
+        "e|tbl|public.product_view_stats",
+        "n|rel|public.product_view_stats",
+        "n|type|public.product_view_stats",
+        "n|rel|public.product_view_stats_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "review_prompts"
+      ],
+      "writes": [
+        "s|tbl|public.review_prompts",
+        "n|tbl|public.review_prompts",
+        "e|tbl|public.review_prompts",
+        "n|rel|public.review_prompts",
+        "n|type|public.review_prompts",
+        "n|rel|public.review_prompts_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "show_viewers"
+      ],
+      "writes": [
+        "s|col|public.products.show_viewers",
+        "n|col|public.products.show_viewers",
+        "e|col|public.products.show_viewers"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "refundable"
+      ],
+      "writes": [
+        "s|col|public.products.refundable",
+        "n|col|public.products.refundable",
+        "e|col|public.products.refundable"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_items",
+        "refund_days"
+      ],
+      "writes": [
+        "s|col|public.order_items.refund_days",
+        "n|col|public.order_items.refund_days",
+        "e|col|public.order_items.refund_days"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "bank_receipts",
+        "bank_code"
+      ],
+      "writes": [
+        "s|col|public.bank_receipts.bank_code",
+        "n|col|public.bank_receipts.bank_code",
+        "e|col|public.bank_receipts.bank_code"
+      ],
+      "reads": [
+        "n|tbl|public.bank_receipts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "refunds",
+        "customer_id"
+      ],
+      "writes": [
+        "s|col|public.refunds.customer_id",
+        "n|col|public.refunds.customer_id",
+        "e|col|public.refunds.customer_id"
+      ],
+      "reads": [
+        "n|tbl|public.refunds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "refunds",
+        "details"
+      ],
+      "writes": [
+        "s|col|public.refunds.details",
+        "n|col|public.refunds.details",
+        "e|col|public.refunds.details"
+      ],
+      "reads": [
+        "n|tbl|public.refunds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "refunds",
+        "bank_code"
+      ],
+      "writes": [
+        "s|col|public.refunds.bank_code",
+        "n|col|public.refunds.bank_code",
+        "e|col|public.refunds.bank_code"
+      ],
+      "reads": [
+        "n|tbl|public.refunds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "refunds",
+        "bank_name"
+      ],
+      "writes": [
+        "s|col|public.refunds.bank_name",
+        "n|col|public.refunds.bank_name",
+        "e|col|public.refunds.bank_name"
+      ],
+      "reads": [
+        "n|tbl|public.refunds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "refunds",
+        "account_name"
+      ],
+      "writes": [
+        "s|col|public.refunds.account_name",
+        "n|col|public.refunds.account_name",
+        "e|col|public.refunds.account_name"
+      ],
+      "reads": [
+        "n|tbl|public.refunds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "refunds",
+        "account_number"
+      ],
+      "writes": [
+        "s|col|public.refunds.account_number",
+        "n|col|public.refunds.account_number",
+        "e|col|public.refunds.account_number"
+      ],
+      "reads": [
+        "n|tbl|public.refunds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "refunds",
+        "reviewed_by"
+      ],
+      "writes": [
+        "s|col|public.refunds.reviewed_by",
+        "n|col|public.refunds.reviewed_by",
+        "e|col|public.refunds.reviewed_by"
+      ],
+      "reads": [
+        "n|tbl|public.refunds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "refunds",
+        "reviewed_at"
+      ],
+      "writes": [
+        "s|col|public.refunds.reviewed_at",
+        "n|col|public.refunds.reviewed_at",
+        "e|col|public.refunds.reviewed_at"
+      ],
+      "reads": [
+        "n|tbl|public.refunds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "refunds",
+        "rejection_reason"
+      ],
+      "writes": [
+        "s|col|public.refunds.rejection_reason",
+        "n|col|public.refunds.rejection_reason",
+        "e|col|public.refunds.rejection_reason"
+      ],
+      "reads": [
+        "n|tbl|public.refunds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "refunds",
+        "restocked"
+      ],
+      "writes": [
+        "s|col|public.refunds.restocked",
+        "n|col|public.refunds.restocked",
+        "e|col|public.refunds.restocked"
+      ],
+      "reads": [
+        "n|tbl|public.refunds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "store_settings",
+        "refund_days"
+      ],
+      "writes": [
+        "s|col|public.store_settings.refund_days",
+        "n|col|public.store_settings.refund_days",
+        "e|col|public.store_settings.refund_days"
+      ],
+      "reads": [
+        "n|tbl|public.store_settings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "reviews",
+        "comment"
+      ],
+      "writes": [
+        "s|colprop|public.reviews.comment.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.reviews",
+        "n|sch|public",
+        "n|col|public.reviews.comment"
+      ],
+      "sqlHash": "868eb2f172bc5012"
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "refunds",
+        "refunds_one_open_per_order"
+      ],
+      "writes": [
+        "s|idx|public.refunds_one_open_per_order",
+        "n|idx|public.refunds_one_open_per_order",
+        "e|idx|public.refunds_one_open_per_order",
+        "n|rel|public.refunds_one_open_per_order"
+      ],
+      "reads": [
+        "n|tbl|public.refunds",
+        "n|sch|public",
+        "n|col|public.refunds.order_id"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "941b57c7c3e259a7"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bank_receipts",
+        "bank_receipts_reference_key"
+      ],
+      "writes": [
+        "s|idx|public.bank_receipts_reference_key",
+        "n|idx|public.bank_receipts_reference_key",
+        "e|idx|public.bank_receipts_reference_key",
+        "n|rel|public.bank_receipts_reference_key"
+      ],
+      "reads": [
+        "n|tbl|public.bank_receipts",
+        "n|sch|public",
+        "n|col|public.bank_receipts.bank_code",
+        "n|col|public.bank_receipts.transfer_reference"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "refund_items",
+        "refund_items_refund_item_key"
+      ],
+      "writes": [
+        "s|idx|public.refund_items_refund_item_key",
+        "n|idx|public.refund_items_refund_item_key",
+        "e|idx|public.refund_items_refund_item_key",
+        "n|rel|public.refund_items_refund_item_key"
+      ],
+      "reads": [
+        "n|tbl|public.refund_items",
+        "n|sch|public",
+        "n|col|public.refund_items.refund_id",
+        "n|col|public.refund_items.order_item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "refund_items",
+        "refund_items_order_item_id_index"
+      ],
+      "writes": [
+        "s|idx|public.refund_items_order_item_id_index",
+        "n|idx|public.refund_items_order_item_id_index",
+        "e|idx|public.refund_items_order_item_id_index",
+        "n|rel|public.refund_items_order_item_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.refund_items",
+        "n|sch|public",
+        "n|col|public.refund_items.order_item_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "refund_photos",
+        "refund_photos_refund_id_sort_order_index"
+      ],
+      "writes": [
+        "s|idx|public.refund_photos_refund_id_sort_order_index",
+        "n|idx|public.refund_photos_refund_id_sort_order_index",
+        "e|idx|public.refund_photos_refund_id_sort_order_index",
+        "n|rel|public.refund_photos_refund_id_sort_order_index"
+      ],
+      "reads": [
+        "n|tbl|public.refund_photos",
+        "n|sch|public",
+        "n|col|public.refund_photos.refund_id",
+        "n|col|public.refund_photos.sort_order"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "product_view_stats",
+        "product_view_stats_updated_at_index"
+      ],
+      "writes": [
+        "s|idx|public.product_view_stats_updated_at_index",
+        "n|idx|public.product_view_stats_updated_at_index",
+        "e|idx|public.product_view_stats_updated_at_index",
+        "n|rel|public.product_view_stats_updated_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.product_view_stats",
+        "n|sch|public",
+        "n|col|public.product_view_stats.updated_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "refund_items"
+      ],
+      "writes": [
+        "s|fk|public.refund_items.refund_items_refund_id_refunds_id_fkey",
+        "n|fk|public.refund_items.refund_items_refund_id_refunds_id_fkey",
+        "e|fk|public.refund_items.refund_items_refund_id_refunds_id_fkey",
+        "n|con|public.refund_items.refund_items_refund_id_refunds_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.refund_items",
+        "n|sch|public",
+        "n|tbl|public.refunds",
+        "n|sch|public",
+        "n|col|public.refund_items.refund_id",
+        "n|col|public.refunds.id",
+        "e|uniqueness|public.refunds.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "refund_items"
+      ],
+      "writes": [
+        "s|fk|public.refund_items.refund_items_order_item_id_order_items_id_fkey",
+        "n|fk|public.refund_items.refund_items_order_item_id_order_items_id_fkey",
+        "e|fk|public.refund_items.refund_items_order_item_id_order_items_id_fkey",
+        "n|con|public.refund_items.refund_items_order_item_id_order_items_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.refund_items",
+        "n|sch|public",
+        "n|tbl|public.order_items",
+        "n|sch|public",
+        "n|col|public.refund_items.order_item_id",
+        "n|col|public.order_items.id",
+        "e|uniqueness|public.order_items.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "refund_photos"
+      ],
+      "writes": [
+        "s|fk|public.refund_photos.refund_photos_refund_id_refunds_id_fkey",
+        "n|fk|public.refund_photos.refund_photos_refund_id_refunds_id_fkey",
+        "e|fk|public.refund_photos.refund_photos_refund_id_refunds_id_fkey",
+        "n|con|public.refund_photos.refund_photos_refund_id_refunds_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.refund_photos",
+        "n|sch|public",
+        "n|tbl|public.refunds",
+        "n|sch|public",
+        "n|col|public.refund_photos.refund_id",
+        "n|col|public.refunds.id",
+        "e|uniqueness|public.refunds.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "refund_photos"
+      ],
+      "writes": [
+        "s|fk|public.refund_photos.refund_photos_media_id_media_files_id_fkey",
+        "n|fk|public.refund_photos.refund_photos_media_id_media_files_id_fkey",
+        "e|fk|public.refund_photos.refund_photos_media_id_media_files_id_fkey",
+        "n|con|public.refund_photos.refund_photos_media_id_media_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.refund_photos",
+        "n|sch|public",
+        "n|tbl|public.media_files",
+        "n|sch|public",
+        "n|col|public.refund_photos.media_id",
+        "n|col|public.media_files.id",
+        "e|uniqueness|public.media_files.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "refunds"
+      ],
+      "writes": [
+        "s|fk|public.refunds.refunds_customer_id_customers_id_fkey",
+        "n|fk|public.refunds.refunds_customer_id_customers_id_fkey",
+        "e|fk|public.refunds.refunds_customer_id_customers_id_fkey",
+        "n|con|public.refunds.refunds_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.refunds",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.refunds.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "refunds"
+      ],
+      "writes": [
+        "s|fk|public.refunds.refunds_reviewed_by_staff_users_id_fkey",
+        "n|fk|public.refunds.refunds_reviewed_by_staff_users_id_fkey",
+        "e|fk|public.refunds.refunds_reviewed_by_staff_users_id_fkey",
+        "n|con|public.refunds.refunds_reviewed_by_staff_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.refunds",
+        "n|sch|public",
+        "n|tbl|public.staff_users",
+        "n|sch|public",
+        "n|col|public.refunds.reviewed_by",
+        "n|col|public.staff_users.id",
+        "e|uniqueness|public.staff_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "product_view_stats"
+      ],
+      "writes": [
+        "s|fk|public.product_view_stats.product_view_stats_product_id_products_id_fkey",
+        "n|fk|public.product_view_stats.product_view_stats_product_id_products_id_fkey",
+        "e|fk|public.product_view_stats.product_view_stats_product_id_products_id_fkey",
+        "n|con|public.product_view_stats.product_view_stats_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.product_view_stats",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.product_view_stats.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "review_prompts"
+      ],
+      "writes": [
+        "s|fk|public.review_prompts.review_prompts_order_id_orders_id_fkey",
+        "n|fk|public.review_prompts.review_prompts_order_id_orders_id_fkey",
+        "e|fk|public.review_prompts.review_prompts_order_id_orders_id_fkey",
+        "n|con|public.review_prompts.review_prompts_order_id_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.review_prompts",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.review_prompts.order_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_items"
+      ],
+      "writes": [
+        "s|ck|public.order_items.order_items_refund_days_check",
+        "n|ck|public.order_items.order_items_refund_days_check",
+        "e|ck|public.order_items.order_items_refund_days_check",
+        "n|con|public.order_items.order_items_refund_days_check"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public",
+        "n|col|public.order_items.refund_days"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "store_settings"
+      ],
+      "writes": [
+        "s|ck|public.store_settings.store_settings_refund_days_check",
+        "n|ck|public.store_settings.store_settings_refund_days_check",
+        "e|ck|public.store_settings.store_settings_refund_days_check",
+        "n|con|public.store_settings.store_settings_refund_days_check"
+      ],
+      "reads": [
+        "n|tbl|public.store_settings",
+        "n|sch|public",
+        "n|col|public.store_settings.refund_days"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "refund_events"
+      ],
+      "writes": [
+        "s|ck|public.refund_events.refund_events_type_check"
+      ],
+      "reads": [
+        "n|tbl|public.refund_events",
+        "n|sch|public",
+        "n|col|public.refund_events.type",
+        "e|col|public.refund_events.type"
+      ],
+      "sqlHash": "c2794b35e098d96b"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "refund_items",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "refund_photos",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "product_view_stats",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "review_prompts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "show_viewers",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "refundable",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_items",
+        "name": "refund_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bank_receipts",
+        "name": "bank_code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_items",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_items",
+        "name": "refund_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_items",
+        "name": "order_item_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_items",
+        "name": "quantity",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_items",
+        "name": "amount_etb",
+        "type": "numeric(12,2)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_photos",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_photos",
+        "name": "refund_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_photos",
+        "name": "media_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_photos",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refunds",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refunds",
+        "name": "details",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refunds",
+        "name": "bank_code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refunds",
+        "name": "bank_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refunds",
+        "name": "account_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refunds",
+        "name": "account_number",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refunds",
+        "name": "reviewed_by",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refunds",
+        "name": "reviewed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refunds",
+        "name": "rejection_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refunds",
+        "name": "restocked",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_view_stats",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_view_stats",
+        "name": "viewers",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_view_stats",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_prompts",
+        "name": "order_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_prompts",
+        "name": "times_closed",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_prompts",
+        "name": "next_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_prompts",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "store_settings",
+        "name": "refund_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "7",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bank_receipts",
+        "name": "bank_receipts_reference_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "bank_code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "transfer_reference",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"bank_code\" is not null and \"transfer_reference\" is not null and \"decision\" <> 'rejected'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_items",
+        "name": "refund_items_refund_item_key",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "refund_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "order_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_items",
+        "name": "refund_items_order_item_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "order_item_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_photos",
+        "name": "refund_photos_refund_id_sort_order_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "refund_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "sort_order",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_view_stats",
+        "name": "product_view_stats_updated_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "updated_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_items",
+        "name": "refund_items_refund_id_refunds_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "refund_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "refunds",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_items",
+        "name": "refund_items_order_item_id_order_items_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "order_item_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "order_items",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_photos",
+        "name": "refund_photos_refund_id_refunds_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "refund_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "refunds",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_photos",
+        "name": "refund_photos_media_id_media_files_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "media_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "media_files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refunds",
+        "name": "refunds_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refunds",
+        "name": "refunds_reviewed_by_staff_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "reviewed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "staff_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_view_stats",
+        "name": "product_view_stats_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_prompts",
+        "name": "review_prompts_order_id_orders_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_items",
+        "name": "refund_items_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_photos",
+        "name": "refund_photos_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_view_stats",
+        "name": "product_view_stats_pkey",
+        "columns": [
+          "product_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_prompts",
+        "name": "review_prompts_pkey",
+        "columns": [
+          "order_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_photos",
+        "name": "refund_photos_media_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "media_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_items",
+        "name": "order_items_refund_days_check",
+        "value": "\"refund_days\" >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_items",
+        "name": "refund_items_quantity_check",
+        "value": "\"quantity\" >= 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "refund_items",
+        "name": "refund_items_amount_check",
+        "value": "\"amount_etb\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_view_stats",
+        "name": "product_view_stats_viewers_check",
+        "value": "\"viewers\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "review_prompts",
+        "name": "review_prompts_closed_check",
+        "value": "\"times_closed\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "store_settings",
+        "name": "store_settings_refund_days_check",
+        "value": "refund_days between 1 and 365",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"media_kind\"]",
+      "set": {
+        "values": [
+          "product",
+          "brand",
+          "ad",
+          "category",
+          "receipt",
+          "staff_avatar",
+          "customer_avatar",
+          "driver_licence",
+          "feedback",
+          "refund"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"order_event_type\"]",
+      "set": {
+        "values": [
+          "placed",
+          "paid",
+          "payment-failed",
+          "confirmed",
+          "packed",
+          "dispatched",
+          "delivered",
+          "not-delivered",
+          "cancelled",
+          "refund-requested",
+          "refund-accepted",
+          "refund-rejected",
+          "refunded",
+          "edited",
+          "note",
+          "driver-requested",
+          "driver-confirmed",
+          "driver-problem",
+          "driver-cancelled"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"refund_status\"]",
+      "set": {
+        "values": [
+          "requested",
+          "accepted",
+          "refunded",
+          "rejected"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"reviews\",\"comment\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"refunds_one_open_per_order\"]",
+      "set": {
+        "where": "\"status\" not in ('refunded', 'rejected')"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"refund_events\",\"refund_events_type_check\"]",
+      "set": {
+        "value": "\"type\" in ('requested', 'accepted', 'refunded', 'rejected', 'note')"
+      }
+    }
+  ]
+}

@@ -12,6 +12,9 @@ export const GUEST_CART_COOKIE = 'gibe_guest_cart';
 /** Support chat thread. Signed thread id so a guest can resume the same chat. */
 export const SUPPORT_CHAT_COOKIE = 'gibe_support_chat';
 
+/** Random visitor number, only used to count a visitor once. */
+export const VISITOR_COOKIE = 'gibe_visitor';
+
 interface RequestWithHeaders {
   headers: { cookie?: string | undefined };
 }

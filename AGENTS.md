@@ -26,7 +26,7 @@ Nest has first-party packages for most infrastructure (throttler, terminus, swag
 | Need | Use |
 | --- | --- |
 | Config | `@Inject(ENV) env: Env` (`src/config/`). New variables go in `env.schema.ts` **and** `.env.example`. |
-| Database | `@Inject(DB) db: Database` (`src/database/`). All 110 tables exist in `schema/*.schema.ts` (one file per `../docs/db/` chapter, listed in `schema/tables.ts`); relational queries use `schema/relations.ts`. Build tables with `table()` from `schema/_table.ts` (snake_case columns) and the helpers in `schema/_columns.ts` (`id`, `createdAt`, `updatedAt`, `money`). Transactions: `db.transaction(async (tx) => …)`, typed as `Transaction`. |
+| Database | `@Inject(DB) db: Database` (`src/database/`). All 114 tables exist in `schema/*.schema.ts` (one file per `../docs/db/` chapter, listed in `schema/tables.ts`); relational queries use `schema/relations.ts`. Build tables with `table()` from `schema/_table.ts` (snake_case columns) and the helpers in `schema/_columns.ts` (`id`, `createdAt`, `updatedAt`, `money`). Transactions: `db.transaction(async (tx) => …)`, typed as `Transaction`. |
 | Passwords | `hashPassword` / `argon2Options` (`src/common/crypto/password-hash.ts`), configured by `passwordHashEnvSchema`. |
 | Staff permissions | Codes and seeded roles in `src/database/seed/permissions.data.ts`. Check codes, never role names. |
 | Redis | `@Inject(REDIS) redis: Redis` (`src/redis/`) |

@@ -50,6 +50,11 @@ const PRIVATE_UPLOADS = {
     name: 'photo',
     formats: 'JPEG, PNG or WebP photo',
   },
+  refund: {
+    folder: 'refund',
+    name: 'photo',
+    formats: 'JPEG, PNG or WebP photo',
+  },
 } as const;
 
 export type PrivateUploadKind = keyof typeof PRIVATE_UPLOADS;

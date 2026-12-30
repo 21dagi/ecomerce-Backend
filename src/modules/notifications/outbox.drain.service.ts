@@ -215,6 +215,26 @@ export class OutboxDrainService {
       });
       return;
     }
+    if (topic === 'refund.requested') {
+      await this.notifyStaffForOrder(payload, {
+        kind: 'payment',
+        title: 'New refund request',
+        href: '/admin/orders/refunds',
+      });
+      return;
+    }
+    const refundTitle = {
+      'refund.accepted': 'Refund accepted, we will send your money',
+      'refund.rejected': 'Refund not accepted, see why',
+      'refund.completed': 'Your refund was paid',
+    }[topic];
+    if (refundTitle) {
+      await this.notifyCustomerForOrder(orderId, {
+        kind: 'payment',
+        title: refundTitle,
+      });
+      return;
+    }
     if (topic === 'payment.duplicate') {
       await this.notifyStaffForOrder(payload, {
         kind: 'payment',

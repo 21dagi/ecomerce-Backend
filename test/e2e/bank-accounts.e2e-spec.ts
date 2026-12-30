@@ -80,6 +80,10 @@ describe('Bank accounts for manual payment (e2e)', () => {
         await ctx.http.get('/me/bank-accounts').set('Cookie', buyer).expect(200)
       ).body.items.map((item: { accountNumber: string }) => item.accountNumber);
     expect(await seen()).toEqual(['1000999999999', '1000123456789']);
+    const { body } = await ctx.http
+      .get('/me/bank-accounts')
+      .set('Cookie', buyer);
+    expect(body.items[0].reference.example).toBe('FT25211G11JQ');
 
     await send('put', `/admin/bank-accounts/${account.id}`, admin, {
       ...CBE,

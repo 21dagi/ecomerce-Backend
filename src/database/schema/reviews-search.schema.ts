@@ -43,7 +43,8 @@ export const reviews = table(
     phone: text(),
     rating: integer().notNull(),
     title: text(),
-    comment: text().notNull(),
+    /** Null: only stars. */
+    comment: text(),
     verifiedPurchase: boolean().notNull().default(false),
     status: reviewStatus().notNull().default('published'),
     createdAt: createdAt(),
@@ -59,6 +60,40 @@ export const reviews = table(
       .on(t.phone, t.productId)
       .where(sql`${t.customerId} is null and ${t.phone} is not null`),
     check('reviews_rating_check', sql`${t.rating} between 1 and 5`),
+  ],
+);
+
+/** When to ask a buyer again to rate a delivered order they put off. */
+export const reviewPrompts = table(
+  'review_prompts',
+  {
+    orderId: uuid()
+      .primaryKey()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    timesClosed: integer().notNull().default(0),
+    /** Null: do not ask again. */
+    nextAt: timestamptz(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [check('review_prompts_closed_check', sql`${t.timesClosed} >= 0`)],
+);
+
+/**
+ * Different people who opened the product page in the last 7 days. Counted in
+ * Redis and saved here by the worker.
+ */
+export const productViewStats = table(
+  'product_view_stats',
+  {
+    productId: uuid()
+      .primaryKey()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    viewers: integer().notNull().default(0),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index().on(t.updatedAt),
+    check('product_view_stats_viewers_check', sql`${t.viewers} >= 0`),
   ],
 );
 

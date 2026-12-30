@@ -372,8 +372,8 @@ export class DashboardRepository {
         min(dispatched_at) filter (where stage = 'dispatched') as "onTheWayOldestAt",
         (count(*) filter (where cash_due))::int as cash,
         coalesce(sum(total_etb) filter (where cash_due), 0)::text as "cashEtb",
-        (select count(*)::int from refunds where status = 'requested') as refunds,
-        (select coalesce(sum(amount_etb), 0)::text from refunds where status = 'requested') as "refundsEtb"
+        (select count(*)::int from refunds where status in ('requested', 'accepted')) as refunds,
+        (select coalesce(sum(amount_etb), 0)::text from refunds where status in ('requested', 'accepted')) as "refundsEtb"
       from w
       )
       select * from q cross join d`);

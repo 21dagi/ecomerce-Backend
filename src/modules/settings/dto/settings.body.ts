@@ -38,6 +38,8 @@ export const PatchSettingsBody = z.object({
     .nullable()
     .optional(),
   maxUnpaidOrders: z.number().int().min(1).max(50).optional(),
+  /** Days after delivery to ask for a refund. Orders already placed keep theirs. */
+  refundDays: z.number().int().min(1).max(365).optional(),
 });
 
 export type PatchSettingsBody = z.output<typeof PatchSettingsBody>;

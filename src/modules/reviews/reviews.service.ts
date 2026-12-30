@@ -1,10 +1,10 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { writeAudit } from '../../common/audit/write-audit.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { ErrorCode } from '../../common/errors/error-codes.js';
 import { isUniqueViolation } from '../../common/errors/postgres-error.js';
-import { normalizeEtPhone } from '../../common/phone/normalize-et-phone.js';
 import type { Database, Transaction } from '../../database/database.client.js';
 import { DB } from '../../database/database.tokens.js';
 import {
@@ -16,20 +16,29 @@ import {
   reviewModerationEvents,
   reviews,
 } from '../../database/schema/index.js';
+import {
+  CATALOG_CHANGED,
+  type CatalogChangedEvent,
+} from '../catalog/catalog.events.js';
 import type { StaffWriteMeta } from '../orders/orders.types.js';
 import type { CreateReviewBody } from './dto/create-review.body.js';
 import type { PatchReviewBody } from './dto/patch-review.body.js';
 
 @Injectable()
 export class ReviewsService {
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly events: EventEmitter2,
+  ) {}
 
   async listPublic(slug: string) {
     const product = await this.productBySlug(slug);
     const rows = await this.db
       .select()
       .from(reviews)
-      .where(and(eq(reviews.productId, product.id), eq(reviews.status, 'published')))
+      .where(
+        and(eq(reviews.productId, product.id), eq(reviews.status, 'published')),
+      )
       .orderBy(desc(reviews.createdAt));
     return {
       items: rows.map((row) => ({
@@ -70,45 +79,26 @@ export class ReviewsService {
     };
   }
 
-  async create(productId: string, body: CreateReviewBody, customerId: string | null) {
+  /** Only for who bought it, once it was delivered and paid. */
+  async create(productId: string, body: CreateReviewBody, customerId: string) {
     const [product] = await this.db
-      .select()
+      .select({ status: products.status })
       .from(products)
       .where(eq(products.id, productId))
       .limit(1);
-    if (!product || product.status !== 'active') {
-      throw new AppError(ErrorCode.NOT_FOUND, HttpStatus.NOT_FOUND, 'That product was not found.');
-    }
-    const phone = body.phone ? normalizeEtPhone(body.phone) : null;
-    if (body.phone && !phone) {
+    if (product?.status !== 'active') {
       throw new AppError(
-        ErrorCode.VALIDATION_FAILED,
-        HttpStatus.BAD_REQUEST,
-        'Use an Ethiopian mobile, for example 0911234567.',
+        ErrorCode.NOT_FOUND,
+        HttpStatus.NOT_FOUND,
+        'That product was not found.',
       );
     }
-    let customerName = body.customerName?.trim() || '';
-    if (customerId) {
-      const [customer] = await this.db
-        .select()
-        .from(customers)
-        .where(eq(customers.id, customerId))
-        .limit(1);
-      if (customer) customerName = customerName || customer.fullName;
-    }
-    if (!customerName) {
-      throw new AppError(ErrorCode.VALIDATION_FAILED, HttpStatus.BAD_REQUEST, 'Enter your name.');
-    }
-    const purchase = await this.findDeliveredPurchase({
-      productId,
-      customerId,
-      phone: phone ?? (customerId ? await this.customerPhone(customerId) : null),
-    });
+    const purchase = await this.findDeliveredPurchase(productId, customerId);
     if (!purchase) {
       throw new AppError(
         ErrorCode.FORBIDDEN,
         HttpStatus.FORBIDDEN,
-        'You can review a product after it has been delivered.',
+        'You can review a product after you bought it and it was delivered.',
       );
     }
     try {
@@ -120,11 +110,10 @@ export class ReviewsService {
             customerId,
             orderId: purchase.orderId,
             orderItemId: purchase.orderItemId,
-            customerName,
+            customerName: purchase.customerName,
             phone: purchase.phone,
             rating: body.rating,
-            title: body.title ?? null,
-            comment: body.comment,
+            comment: body.comment || null,
             verifiedPurchase: true,
             status: 'published',
           })
@@ -132,23 +121,47 @@ export class ReviewsService {
         await this.rebuildStats(tx, productId);
         return created!;
       });
+      this.ratingChanged(productId);
       return { review: mapPublic(row) };
     } catch (error) {
-      if (isUniqueViolation(error)) {
-        throw new AppError(
-          ErrorCode.CONFLICT,
-          HttpStatus.CONFLICT,
-          'You already reviewed this product.',
-        );
-      }
-      throw error;
+      if (!isUniqueViolation(error)) throw error;
+      throw new AppError(
+        ErrorCode.CONFLICT,
+        HttpStatus.CONFLICT,
+        'You already reviewed this product.',
+      );
     }
   }
 
+  /** Whether this customer can review the product, and what they wrote. */
+  async mine(productId: string, customerId: string) {
+    const [row] = await this.db
+      .select()
+      .from(reviews)
+      .where(
+        and(
+          eq(reviews.productId, productId),
+          eq(reviews.customerId, customerId),
+        ),
+      )
+      .limit(1);
+    if (row) return { canReview: false, review: mapPublic(row) };
+    const purchase = await this.findDeliveredPurchase(productId, customerId);
+    return { canReview: purchase !== null, review: null };
+  }
+
   async patch(id: string, body: PatchReviewBody, meta: StaffWriteMeta) {
-    const [existing] = await this.db.select().from(reviews).where(eq(reviews.id, id)).limit(1);
+    const [existing] = await this.db
+      .select()
+      .from(reviews)
+      .where(eq(reviews.id, id))
+      .limit(1);
     if (!existing) {
-      throw new AppError(ErrorCode.NOT_FOUND, HttpStatus.NOT_FOUND, 'That review was not found.');
+      throw new AppError(
+        ErrorCode.NOT_FOUND,
+        HttpStatus.NOT_FOUND,
+        'That review was not found.',
+      );
     }
     await this.db.transaction(async (tx) => {
       await tx
@@ -175,6 +188,7 @@ export class ReviewsService {
         ip: meta.ip,
       });
     });
+    this.ratingChanged(existing.productId);
     return { review: { id, status: body.status } };
   }
 
@@ -185,57 +199,51 @@ export class ReviewsService {
       .where(eq(products.slug, slug))
       .limit(1);
     if (!product) {
-      throw new AppError(ErrorCode.NOT_FOUND, HttpStatus.NOT_FOUND, 'That product was not found.');
+      throw new AppError(
+        ErrorCode.NOT_FOUND,
+        HttpStatus.NOT_FOUND,
+        'That product was not found.',
+      );
     }
     return product;
   }
 
-  private async customerPhone(customerId: string) {
+  /**
+   * By account only. A phone number is not proof: anybody can type one, or put
+   * one in their profile.
+   */
+  private async findDeliveredPurchase(productId: string, customerId: string) {
     const [row] = await this.db
-      .select({ phone: customers.phone })
-      .from(customers)
-      .where(eq(customers.id, customerId))
+      .select({
+        orderId: orders.id,
+        orderItemId: orderItems.id,
+        phone: orders.phone,
+        customerName: customers.fullName,
+      })
+      .from(orderItems)
+      .innerJoin(orders, eq(orders.id, orderItems.orderId))
+      .innerJoin(customers, eq(customers.id, orders.customerId))
+      .where(
+        and(
+          eq(orderItems.productId, productId),
+          eq(orders.customerId, customerId),
+          eq(orders.stage, 'delivered'),
+          eq(orders.paymentStatus, 'success'),
+        ),
+      )
+      .orderBy(desc(orders.deliveredAt))
       .limit(1);
-    return row?.phone ?? null;
+    return row ?? null;
   }
 
-  private async findDeliveredPurchase(input: {
-    productId: string;
-    customerId: string | null;
-    phone: string | null;
-  }) {
-    const conditions = [
-      eq(orderItems.productId, input.productId),
-      eq(orders.stage, 'delivered'),
-      eq(orders.paymentStatus, 'success'),
-    ];
-    if (input.customerId) {
-      const [row] = await this.db
-        .select({
-          orderId: orders.id,
-          orderItemId: orderItems.id,
-          phone: orders.phone,
-        })
-        .from(orderItems)
-        .innerJoin(orders, eq(orders.id, orderItems.orderId))
-        .where(and(...conditions, eq(orders.customerId, input.customerId)))
-        .limit(1);
-      if (row) return row;
-    }
-    if (input.phone) {
-      const [row] = await this.db
-        .select({
-          orderId: orders.id,
-          orderItemId: orderItems.id,
-          phone: orders.phone,
-        })
-        .from(orderItems)
-        .innerJoin(orders, eq(orders.id, orderItems.orderId))
-        .where(and(...conditions, eq(orders.phone, input.phone)))
-        .limit(1);
-      return row ?? null;
-    }
-    return null;
+  /** The stars are part of the saved product pages and lists. */
+  private ratingChanged(productId: string) {
+    const event: CatalogChangedEvent = {
+      entity: 'product',
+      id: productId,
+      action: 'updated',
+    };
+    this.events.emit(CATALOG_CHANGED, event);
   }
 
   private async rebuildStats(tx: Transaction, productId: string) {
@@ -250,7 +258,9 @@ export class ReviewsService {
         rating5: sql<number>`count(*) filter (where ${reviews.rating} = 5)::int`,
       })
       .from(reviews)
-      .where(and(eq(reviews.productId, productId), eq(reviews.status, 'published')));
+      .where(
+        and(eq(reviews.productId, productId), eq(reviews.status, 'published')),
+      );
     await tx
       .insert(productRatingStats)
       .values({

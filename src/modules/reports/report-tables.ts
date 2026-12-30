@@ -108,6 +108,7 @@ const PAYMENT_STATES = {
 };
 const REFUND_STATES = {
   requested: 'Requested',
+  accepted: 'To pay',
   refunded: 'Refunded',
   rejected: 'Rejected',
 };
@@ -520,8 +521,13 @@ export const REPORT_TABLES: Record<ReportName, ReportDefinition> = {
     query: ({ window }) => sql`
       select f.id::text as key, ${iso('f.requested_at')} as "requestedAt",
         ro.order_number as "orderNumber", ro.customer_name as customer,
-        (select string_agg(i.product_name || ' x' || i.quantity, '; ')
-          from order_items i where i.order_id = ro.id) as products,
+        coalesce(
+          (select string_agg(i.product_name || ' x' || fi.quantity, '; ')
+            from refund_items fi join order_items i on i.id = fi.order_item_id
+            where fi.refund_id = f.id),
+          (select string_agg(i.product_name || ' x' || i.quantity, '; ')
+            from order_items i where i.order_id = ro.id)
+        ) as products,
         f.reason, ${words('f.status::text', REFUND_STATES)} as state,
         ${iso('f.refunded_at')} as "refundedAt", f.amount_etb as amount
       from refunds f join orders ro on ro.id = f.order_id

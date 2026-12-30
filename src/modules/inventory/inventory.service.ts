@@ -223,6 +223,7 @@ export class InventoryService {
     orderNumber: string,
     orderId: string,
     staffUserId: string | null,
+    reason?: 'Order cancelled' | 'Returned',
   ) {
     return this.inventory.returnStock(
       tx,
@@ -230,6 +231,7 @@ export class InventoryService {
       orderNumber,
       orderId,
       staffUserId,
+      reason,
     );
   }
 

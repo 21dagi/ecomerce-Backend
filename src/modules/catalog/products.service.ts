@@ -282,6 +282,8 @@ export class ProductsService {
         lowStockAt: current.lowStockAt,
         allowBackorder: current.allowBackorder,
         prepayOnly: current.prepayOnly,
+        showViewers: current.showViewers,
+        refundable: current.refundable,
         warrantyMonths: current.warrantyMonths,
         weightKg: current.weightKg,
         lengthCm: current.lengthCm,
@@ -450,6 +452,8 @@ export class ProductsService {
       lowStockAt: body.lowStockAt ?? current?.lowStockAt ?? 3,
       allowBackorder: body.allowBackorder ?? current?.allowBackorder ?? false,
       prepayOnly: body.prepayOnly ?? current?.prepayOnly ?? false,
+      showViewers: body.showViewers ?? current?.showViewers ?? false,
+      refundable: body.refundable ?? current?.refundable ?? false,
       warrantyMonths: body.warrantyMonths ?? current?.warrantyMonths ?? 0,
       weightKg:
         body.weightKg === undefined

@@ -7,6 +7,7 @@ import {
   customerFeedback,
   drivers,
   mediaFiles,
+  refundPhotos,
   outboxEvents,
 } from '../../database/schema/index.js';
 
@@ -37,7 +38,7 @@ export class MediaRepository {
       .from(mediaFiles)
       .where(
         and(
-          inArray(mediaFiles.kind, ['driver_licence', 'feedback']),
+          inArray(mediaFiles.kind, ['driver_licence', 'feedback', 'refund']),
           lt(mediaFiles.createdAt, before),
           ...this.unused(),
         ),
@@ -83,6 +84,12 @@ export class MediaRepository {
           .select({ id: customerFeedback.id })
           .from(customerFeedback)
           .where(eq(customerFeedback.photoMediaId, mediaFiles.id)),
+      ),
+      notExists(
+        this.db
+          .select({ id: refundPhotos.id })
+          .from(refundPhotos)
+          .where(eq(refundPhotos.mediaId, mediaFiles.id)),
       ),
     ];
   }

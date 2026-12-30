@@ -33,6 +33,7 @@ import {
   productSalesStats,
   productTags,
   productVariants,
+  productViewStats,
   products,
   quoteItems,
   reviews,
@@ -103,6 +104,9 @@ export type ProductVariantAdmin = {
   active: boolean;
 };
 
+/** Fewer than this looks empty, so nothing is shown. */
+const MIN_VIEWERS_SHOWN = 5;
+
 export type ProductAdmin = {
   id: string;
   name: string;
@@ -125,6 +129,8 @@ export type ProductAdmin = {
   lowStockAt: number;
   allowBackorder: boolean;
   prepayOnly: boolean;
+  showViewers: boolean;
+  refundable: boolean;
   warrantyMonths: number;
   weightKg: string | null;
   lengthCm: string | null;
@@ -160,6 +166,8 @@ export type ProductWrite = {
   lowStockAt: number;
   allowBackorder: boolean;
   prepayOnly: boolean;
+  showViewers: boolean;
+  refundable: boolean;
   warrantyMonths: number;
   weightKg: string | null;
   lengthCm: string | null;
@@ -253,6 +261,8 @@ export type PublicProduct = {
   rating: number;
   reviewCount: number;
   soldCount: number;
+  /** People in the last 7 days. Null: not shown. */
+  viewers: number | null;
   featured: boolean;
   variants: {
     id: string;
@@ -1402,6 +1412,7 @@ export class ProductsRepository {
       variants,
       ratings,
       sales,
+      views,
       binds,
     ] = await Promise.all([
       this.db
@@ -1445,6 +1456,10 @@ export class ProductsRepository {
         .select()
         .from(productSalesStats)
         .where(inArray(productSalesStats.productId, ids)),
+      this.db
+        .select()
+        .from(productViewStats)
+        .where(inArray(productViewStats.productId, ids)),
       categoryIds.length
         ? this.db
             .select()
@@ -1472,6 +1487,8 @@ export class ProductsRepository {
       const sellable = available > 0 || row.allowBackorder;
       const rating = ratings.find((item) => item.productId === row.id);
       const sold = sales.find((item) => item.productId === row.id);
+      const viewers =
+        views.find((item) => item.productId === row.id)?.viewers ?? 0;
       const bindOrder = new Map(
         binds
           .filter((bind) => bind.categoryId === row.categoryId)
@@ -1534,6 +1551,8 @@ export class ProductsRepository {
         rating: Number(rating?.ratingAvg ?? 0),
         reviewCount: rating?.ratingCount ?? 0,
         soldCount: sold?.soldQty ?? 0,
+        viewers:
+          row.showViewers && viewers >= MIN_VIEWERS_SHOWN ? viewers : null,
         featured: row.featured,
         variants: productVariantsRows.map((variant) => ({
           id: variant.id,
@@ -1619,6 +1638,8 @@ export class ProductsRepository {
         lowStockAt: row.lowStockAt,
         allowBackorder: row.allowBackorder,
         prepayOnly: row.prepayOnly,
+        showViewers: row.showViewers,
+        refundable: row.refundable,
         warrantyMonths: row.warrantyMonths,
         weightKg: row.weightKg,
         lengthCm: row.lengthCm,

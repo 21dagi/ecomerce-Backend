@@ -79,6 +79,8 @@ export const orderEventType = pgEnum('order_event_type', [
   'not-delivered',
   'cancelled',
   'refund-requested',
+  'refund-accepted',
+  'refund-rejected',
   'refunded',
   'edited',
   'note',
@@ -127,6 +129,7 @@ export const chapaSource = pgEnum('chapa_source', [
 
 export const refundStatus = pgEnum('refund_status', [
   'requested',
+  'accepted',
   'refunded',
   'rejected',
 ]);
@@ -218,6 +221,7 @@ export const mediaKind = pgEnum('media_kind', [
   'customer_avatar',
   'driver_licence',
   'feedback',
+  'refund',
 ]);
 
 export const listingEventName = pgEnum('listing_event_name', [

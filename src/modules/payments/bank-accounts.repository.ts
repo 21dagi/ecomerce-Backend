@@ -25,6 +25,14 @@ export class BankAccountsRepository {
       );
   }
 
+  async find(id: string) {
+    const [row] = await this.db
+      .select()
+      .from(bankAccounts)
+      .where(eq(bankAccounts.id, id));
+    return row ?? null;
+  }
+
   async lock(tx: Transaction, id: string) {
     const [row] = await tx
       .select()

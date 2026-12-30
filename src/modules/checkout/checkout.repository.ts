@@ -19,6 +19,7 @@ import {
   payments,
   productVariants,
   products,
+  storeSettings,
 } from '../../database/schema/index.js';
 import type { CheckoutLine } from './checkout.types.js';
 
@@ -122,6 +123,7 @@ export class CheckoutRepository {
         lineTotalEtb: '0.00',
         allowBackorder: product.allowBackorder,
         prepayOnly: product.prepayOnly,
+        refundable: product.refundable,
       };
     }
 
@@ -138,6 +140,7 @@ export class CheckoutRepository {
       lineTotalEtb: '0.00',
       allowBackorder: product.allowBackorder,
       prepayOnly: product.prepayOnly,
+      refundable: product.refundable,
     };
   }
 
@@ -165,6 +168,11 @@ export class CheckoutRepository {
   }
 
   async insertItems(tx: Transaction, orderId: string, lines: CheckoutLine[]) {
+    // Kept with the order, so later changes do not touch what the buyer was told.
+    const [settings] = await tx
+      .select({ refundDays: storeSettings.refundDays })
+      .from(storeSettings)
+      .limit(1);
     const rows = await tx
       .insert(orderItems)
       .values(
@@ -179,6 +187,7 @@ export class CheckoutRepository {
           unitPriceEtb: line.unitPriceEtb,
           compareEtb: line.compareEtb,
           lineTotalEtb: line.lineTotalEtb,
+          refundDays: line.refundable ? (settings?.refundDays ?? null) : null,
         })),
       )
       .returning();

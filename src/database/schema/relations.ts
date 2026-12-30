@@ -633,6 +633,38 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.refunds.id,
       to: r.refundEvents.refundId,
     }),
+    items: r.many.refundItems({
+      from: r.refunds.id,
+      to: r.refundItems.refundId,
+    }),
+    photos: r.many.refundPhotos({
+      from: r.refunds.id,
+      to: r.refundPhotos.refundId,
+    }),
+  },
+  refundItems: {
+    refund: r.one.refunds({
+      from: r.refundItems.refundId,
+      to: r.refunds.id,
+      optional: false,
+    }),
+    orderItem: r.one.orderItems({
+      from: r.refundItems.orderItemId,
+      to: r.orderItems.id,
+      optional: false,
+    }),
+  },
+  refundPhotos: {
+    refund: r.one.refunds({
+      from: r.refundPhotos.refundId,
+      to: r.refunds.id,
+      optional: false,
+    }),
+    media: r.one.mediaFiles({
+      from: r.refundPhotos.mediaId,
+      to: r.mediaFiles.id,
+      optional: false,
+    }),
   },
   refundEvents: {
     refund: r.one.refunds({

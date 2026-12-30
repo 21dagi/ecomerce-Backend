@@ -232,6 +232,10 @@ export const products = table(
     allowBackorder: boolean().notNull().default(false),
     /** True: checkout refuses pay on delivery for any order with this product. */
     prepayOnly: boolean().notNull().default(false),
+    /** Show on the product card how many people looked at it. */
+    showViewers: boolean().notNull().default(false),
+    /** Buyers can ask for a refund after delivery. */
+    refundable: boolean().notNull().default(false),
     warrantyMonths: integer().notNull().default(0),
     weightKg: numeric({ precision: 8, scale: 3, mode: 'string' }),
     lengthCm: numeric({ precision: 8, scale: 2, mode: 'string' }),

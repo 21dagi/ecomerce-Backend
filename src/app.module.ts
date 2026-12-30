@@ -27,6 +27,7 @@ import { OrdersModule } from './modules/orders/orders.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { QuotesModule } from './modules/quotes/quotes.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
+import { ProductViewsModule } from './modules/product-views/product-views.module.js';
 import { ReviewsModule } from './modules/reviews/reviews.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
@@ -78,6 +79,7 @@ import { StorageModule } from './storage/storage.module.js';
     CustomersModule,
     CustomerPlacesModule,
     ReviewsModule,
+    ProductViewsModule,
     QuotesModule,
     FeedbackModule,
     SupportChatModule,

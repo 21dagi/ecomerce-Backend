@@ -8,6 +8,7 @@ import { DistanceCalculatorService } from '../locations/distance-calculator.serv
 import { MissedSearchesService } from '../locations/missed-searches.service.js';
 import { MediaService } from '../media/media.service.js';
 import { PaymentSessionService } from '../payments/payment-session.service.js';
+import { ProductViewsService } from '../product-views/product-views.service.js';
 import { StockHoldService } from '../stock-holds/stock-hold.service.js';
 import { JOBS_QUEUE } from './jobs.constants.js';
 import { OutboxDrainService } from './outbox.drain.service.js';
@@ -27,6 +28,7 @@ export class JobsProcessor extends WorkerHost {
     private readonly media: MediaService,
     private readonly distances: DistanceCalculatorService,
     private readonly misses: MissedSearchesService,
+    private readonly views: ProductViewsService,
   ) {
     super();
   }
@@ -91,6 +93,10 @@ export class JobsProcessor extends WorkerHost {
     }
     if (job.name === 'place-search.cleanup') {
       await this.misses.clean();
+      return;
+    }
+    if (job.name === 'product-views.save') {
+      await this.views.saveTotals();
       return;
     }
     if (job.name === 'reservation.expire') {

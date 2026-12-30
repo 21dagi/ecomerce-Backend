@@ -411,6 +411,7 @@ export class InventoryRepository {
     orderNumber: string,
     orderId: string,
     staffUserId: string | null,
+    reason: 'Order cancelled' | 'Returned' = 'Order cancelled',
   ): Promise<LockedStock | null> {
     if (input.quantity <= 0) return null;
     const locked = await this.lockProduct(tx, input.productId, input.variantId);
@@ -434,7 +435,7 @@ export class InventoryRepository {
       sku: locked.sku,
       delta: input.quantity,
       quantityAfter: nextStock,
-      reason: 'Order cancelled',
+      reason,
       note: orderNumber,
       orderId,
       staffUserId,

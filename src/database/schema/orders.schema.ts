@@ -164,12 +164,18 @@ export const orderItems = table(
     compareEtb: money().notNull().default('0'),
     lineTotalEtb: money().notNull(),
     stockTaken: integer().notNull().default(0),
+    /**
+     * Days after delivery in which the buyer can ask for a refund, as it was
+     * when they ordered. Null: no refunds.
+     */
+    refundDays: integer(),
     createdAt: createdAt(),
   },
   (t) => [
     index().on(t.orderId),
     index().on(t.productId),
     index().on(t.variantId),
+    check('order_items_refund_days_check', sql`${t.refundDays} >= 1`),
     check('order_items_quantity_check', sql`${t.quantity} >= 1`),
     check('order_items_unit_price_check', sql`${t.unitPriceEtb} >= 0`),
     check(

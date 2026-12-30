@@ -6,6 +6,7 @@ import { isUniqueViolation } from '../../common/errors/postgres-error.js';
 import type { bankAccounts } from '../../database/schema/index.js';
 import type { StaffWriteMeta } from '../orders/orders.types.js';
 import { BankAccountsRepository } from './bank-accounts.repository.js';
+import { referenceRule } from './bank-reference.js';
 import type { BankAccountBody } from './dto/bank-account.body.js';
 
 type BankAccountRow = typeof bankAccounts.$inferSelect;
@@ -31,8 +32,21 @@ export class BankAccountsService {
         bankName: row.bankName,
         accountName: row.accountName,
         accountNumber: row.accountNumber,
+        /** What a transaction code of this bank looks like. */
+        reference: referenceRule(row.bankCode),
       })),
     };
+  }
+
+  /** An account that customers can pay into right now. */
+  async requireActive(id: string): Promise<BankAccountRow> {
+    const row = await this.accounts.find(id);
+    if (row?.active) return row;
+    throw new AppError(
+      ErrorCode.NOT_FOUND,
+      HttpStatus.NOT_FOUND,
+      'This bank account is not used any more. Reload the page and choose again.',
+    );
   }
 
   async create(body: BankAccountBody, meta: StaffWriteMeta) {

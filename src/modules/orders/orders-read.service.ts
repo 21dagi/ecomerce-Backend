@@ -5,10 +5,10 @@ import { normalizeEtPhone } from '../../common/phone/normalize-et-phone.js';
 import { orders } from '../../database/schema/index.js';
 import { DeliveryRequestsRepository } from '../delivery-requests/delivery-requests.repository.js';
 import { mapOrderDelivery } from '../delivery-requests/request.mapper.js';
+import { refundOptions } from '../payments/refund-options.js';
 import { isTrackable } from './order-stage.js';
 import {
   currentShipment,
-  latestRefund,
   mapOrder,
   type MappedOrder,
 } from './orders.mapper.js';
@@ -41,7 +41,7 @@ export class OrdersReadService {
 
   async listCustomer(customerId: string): Promise<{ items: MappedOrder[] }> {
     const rows = await this.orders.listCustomerOrders(customerId);
-    return { items: await this.hydrate(rows, false) };
+    return { items: await this.hydrate(rows, false, customerId) };
   }
 
   async getCustomer(
@@ -50,7 +50,7 @@ export class OrdersReadService {
   ): Promise<MappedOrder> {
     const order = await this.orders.findByNumber(orderNumber);
     if (!order || order.customerId !== customerId) throw notFound();
-    const [mapped] = await this.hydrate([order], false);
+    const [mapped] = await this.hydrate([order], false, customerId);
     return mapped!;
   }
 
@@ -98,6 +98,8 @@ export class OrdersReadService {
   private async hydrate(
     rows: Array<typeof orders.$inferSelect>,
     includePrivate: boolean,
+    /** Set when the signed-in owner looks at their orders. */
+    customerId?: string,
   ): Promise<MappedOrder[]> {
     const orderIds = rows.map((row) => row.id);
     const [items, events, paymentRows, shipmentRows, refundRows] =
@@ -112,6 +114,12 @@ export class OrdersReadService {
     const snapshots = await this.orders.snapshotsFor(paymentIds);
     const productIds = [...new Set(items.map((item) => item.productId))];
     const images = await this.orders.imagesFor(productIds);
+    const unreviewed = customerId
+      ? await this.orders.unreviewedProducts(customerId, productIds)
+      : new Set<string>();
+    const refundItems = customerId
+      ? await this.orders.refundItemsFor(refundRows.map((row) => row.id))
+      : [];
     // Customers do not see how a driver was found.
     const requests = await this.requests.requestsFor(
       includePrivate
@@ -131,11 +139,15 @@ export class OrdersReadService {
     }
 
     return rows.map((order) => {
-      const orderPayments = paymentRows.filter((row) => row.orderId === order.id);
+      const orderPayments = paymentRows.filter(
+        (row) => row.orderId === order.id,
+      );
       const payment =
         orderPayments.find((row) => row.status === 'success') ??
         orderPayments[0] ??
         null;
+      const orderItems = items.filter((item) => item.orderId === order.id);
+      const orderRefunds = refundRows.filter((row) => row.orderId === order.id);
       const snapshot = payment
         ? (snapshots.find(
             (row) => row.paymentId === payment.id && row.status === 'success',
@@ -145,21 +157,31 @@ export class OrdersReadService {
         : null;
       return mapOrder({
         order,
-        items: items.filter((item) => item.orderId === order.id),
+        items: orderItems,
         events: events.filter((event) => event.orderId === order.id),
         payment,
         snapshot,
         shipment: currentShipment(
           shipmentRows.filter((row) => row.orderId === order.id),
         ),
-        refund: latestRefund(
-          refundRows.filter((row) => row.orderId === order.id),
-        ),
+        refunds: orderRefunds,
+        refundable: customerId
+          ? refundOptions({
+              order,
+              items: orderItems,
+              refunds: orderRefunds,
+              refundItems,
+              paidEtb: payment?.status === 'success' ? payment.amountEtb : null,
+            })
+          : new Map(),
         images: imageMap,
+        unreviewed,
         delivery: includePrivate
           ? mapOrderDelivery({
               order,
-              requests: requests.filter(({ link }) => link.orderId === order.id),
+              requests: requests.filter(
+                ({ link }) => link.orderId === order.id,
+              ),
               sms,
               editedAt:
                 events.findLast(

@@ -4,6 +4,10 @@ import {
   paymentDeadline,
   paymentSessionState,
 } from '../payments/payment-session.js';
+import {
+  isOpenRefund,
+  type ItemRefundOption,
+} from '../payments/refund-options.js';
 import type { mapOrderDelivery } from '../delivery-requests/request.mapper.js';
 import type {
   chapaTransactions,
@@ -32,13 +36,19 @@ export function mapOrder(input: {
   payment: PaymentRow | null;
   snapshot: SnapshotRow | null;
   shipment: ShipmentRow | null;
-  refund: RefundRow | null;
+  /** Newest first. */
+  refunds: RefundRow[];
+  /** What the owner can ask a refund for, by order item. Empty for others. */
+  refundable: Map<string, ItemRefundOption>;
   images: Map<string, string>;
   /** Finding a driver. Null for customers and pickup orders. */
   delivery: ReturnType<typeof mapOrderDelivery>;
+  /** Products the customer can still review. Empty for staff. */
+  unreviewed: Set<string>;
   includePrivate: boolean;
 }) {
   const { order, payment, snapshot } = input;
+  const refund = latestRefund(input.refunds);
   const [first = '', ...rest] = order.customerName.trim().split(/\s+/);
   const paymentStatus = payment?.status ?? order.paymentStatus;
   const chapaStatus =
@@ -75,6 +85,7 @@ export function mapOrder(input: {
         : null,
     fulfillmentType: order.fulfillmentType,
     items: input.items.map((item) => ({
+      id: item.id,
       productId: item.productId,
       variantId: item.variantId,
       productName: item.productName,
@@ -85,6 +96,11 @@ export function mapOrder(input: {
       lineTotalEtb: moneyNumber(item.lineTotalEtb),
       stockTaken: item.stockTaken,
       image: input.images.get(item.productId) ?? '',
+      canReview:
+        order.stage === 'delivered' &&
+        order.paymentStatus === 'success' &&
+        input.unreviewed.has(item.productId),
+      refund: mapOption(input.refundable.get(item.id)),
     })),
     subtotalEtb: moneyNumber(order.subtotalEtb),
     deliveryFeeEtb: moneyNumber(order.deliveryFeeEtb),
@@ -93,20 +109,33 @@ export function mapOrder(input: {
     totalEtb: moneyNumber(order.totalEtb),
     txRef: payment?.txRef ?? '',
     payment: {
-      event: snapshot?.event ?? (paymentStatus === 'success' ? 'charge.success' : null),
+      event:
+        snapshot?.event ??
+        (paymentStatus === 'success' ? 'charge.success' : null),
       first_name: snapshot?.firstName ?? first,
       last_name: snapshot?.lastName ?? rest.join(' '),
       email: snapshot?.email ?? order.email,
       mobile: snapshot?.mobile ?? order.phone.replace(/^\+/, ''),
       currency: snapshot?.currency ?? payment?.currency ?? 'ETB',
-      amount: snapshot?.amount ?? (payment ? toMoney(payment.amountEtb) : toMoney(order.totalEtb)),
+      amount:
+        snapshot?.amount ??
+        (payment ? toMoney(payment.amountEtb) : toMoney(order.totalEtb)),
       charge: snapshot?.charge ?? '0.00',
       status: chapaStatus,
       mode: snapshot?.mode ?? payment?.mode ?? 'test',
       reference: snapshot?.reference ?? payment?.gatewayReference ?? '',
-      failure_reason: snapshot?.failureReason ?? payment?.failureReason ?? undefined,
-      created_at: (snapshot?.chapaCreatedAt ?? payment?.createdAt ?? order.placedAt).toISOString(),
-      updated_at: (snapshot?.chapaUpdatedAt ?? payment?.updatedAt ?? order.updatedAt).toISOString(),
+      failure_reason:
+        snapshot?.failureReason ?? payment?.failureReason ?? undefined,
+      created_at: (
+        snapshot?.chapaCreatedAt ??
+        payment?.createdAt ??
+        order.placedAt
+      ).toISOString(),
+      updated_at: (
+        snapshot?.chapaUpdatedAt ??
+        payment?.updatedAt ??
+        order.updatedAt
+      ).toISOString(),
       type: snapshot?.type ?? 'API',
       tx_ref: snapshot?.txRef ?? payment?.txRef ?? '',
       payment_method:
@@ -134,15 +163,9 @@ export function mapOrder(input: {
         }
       : null,
     delivery: input.delivery,
-    refund: input.refund
-      ? {
-          id: input.refund.id,
-          amountEtb: moneyNumber(input.refund.amountEtb),
-          reason: input.refund.reason,
-          status: input.refund.status === 'refunded' ? 'refunded' : 'requested',
-          chapaRefundId: input.refund.gatewayRefundId ?? '',
-        }
-      : null,
+    /** The open one, or the last that was paid. */
+    refund: refund && mapRefund(refund),
+    refunds: input.refunds.map(mapRefund),
     stockTaken: Object.fromEntries(
       input.items.map((item) => [item.productId, item.stockTaken]),
     ),
@@ -165,10 +188,30 @@ export function currentShipment(rows: ShipmentRow[]): ShipmentRow | null {
   return rows.find((row) => row.isCurrent) ?? null;
 }
 
-export function latestRefund(rows: RefundRow[]): RefundRow | null {
+function latestRefund(rows: RefundRow[]): RefundRow | null {
   return (
-    rows.find((row) => row.status === 'requested') ??
+    rows.find((row) => isOpenRefund(row.status)) ??
     rows.find((row) => row.status === 'refunded') ??
     null
   );
+}
+
+function mapOption(option: ItemRefundOption | undefined) {
+  return option
+    ? { quantity: option.quantity, until: option.until.toISOString() }
+    : null;
+}
+
+/** Without the bank account: only the refund list has it. */
+function mapRefund(refund: RefundRow) {
+  return {
+    id: refund.id,
+    amountEtb: moneyNumber(refund.amountEtb),
+    reason: refund.reason,
+    status: refund.status,
+    byCustomer: refund.customerId !== null,
+    rejectionReason: refund.rejectionReason ?? '',
+    chapaRefundId: refund.gatewayRefundId ?? '',
+    requestedAt: refund.requestedAt.toISOString(),
+  };
 }

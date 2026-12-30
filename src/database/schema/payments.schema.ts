@@ -19,9 +19,9 @@ import {
   paymentStatus,
   refundStatus,
 } from './enums.js';
-import { staffUsers } from './identity.schema.js';
+import { customers, staffUsers } from './identity.schema.js';
 import { mediaFiles } from './operations.schema.js';
-import { orders } from './orders.schema.js';
+import { orderItems, orders } from './orders.schema.js';
 
 // docs/db/06-payments-and-chapa.md. Gateway snapshots are append-only: a
 // refund or a later verify writes a new row, never edits an old one.
@@ -251,6 +251,8 @@ export const bankReceipts = table(
     mediaId: uuid().references(() => mediaFiles.id),
     payerName: text(),
     bankName: text(),
+    /** The bank in the storefront's list: `cbe`, `awash`. */
+    bankCode: text(),
     transferReference: text(),
     /** Claimed amount. */
     amountEtb: money().notNull(),
@@ -264,6 +266,12 @@ export const bankReceipts = table(
     index().on(t.paymentId),
     index().on(t.orderId),
     index().on(t.decision),
+    // One transfer pays one order. A rejected one can be sent again.
+    uniqueIndex('bank_receipts_reference_key')
+      .on(t.bankCode, t.transferReference)
+      .where(
+        sql`${t.bankCode} is not null and ${t.transferReference} is not null and ${t.decision} <> 'rejected'`,
+      ),
     check(
       'bank_receipts_decision_check',
       sql`${t.decision} in ('pending', 'approved', 'rejected')`,
@@ -299,8 +307,12 @@ export const bankAccounts = table(
 
 /**
  * What was returned to the customer. Chapa fees are not refunded by Chapa.
- * At most one open (`requested`) refund per order. The API checks the amount
- * against the paid amount.
+ * At most one open refund per order. The API checks the amount against the paid
+ * amount.
+ *
+ * A buyer's request starts as `requested` and staff accept or reject it. A
+ * refund that staff or the system made has no `customer_id` and needs no
+ * decision: it is ready to be paid.
  */
 export const refunds = table(
   'refunds',
@@ -315,7 +327,21 @@ export const refunds = table(
     amountEtb: money().notNull(),
     reason: text().notNull(),
     status: refundStatus().notNull().default('requested'),
-    /** Chapa refund reference (`chapaRefundId` in the admin type). */
+    /** The buyer who asked for it. Null: staff or the system. */
+    customerId: uuid().references(() => customers.id),
+    details: text(),
+    /** Where the buyer wants the money. */
+    bankCode: text(),
+    bankName: text(),
+    accountName: text(),
+    accountNumber: text(),
+    reviewedBy: uuid().references(() => staffUsers.id),
+    reviewedAt: timestamptz(),
+    /** Shown to the buyer. */
+    rejectionReason: text(),
+    /** The returned units went back on sale. */
+    restocked: boolean().notNull().default(false),
+    /** The bank or Chapa refund reference (`chapaRefundId` in the admin type). */
     gatewayRefundId: text(),
     requestedBy: uuid().references(() => staffUsers.id),
     requestedAt: timestamptz().notNull().defaultNow(),
@@ -327,12 +353,51 @@ export const refunds = table(
   (t) => [
     uniqueIndex('refunds_one_open_per_order')
       .on(t.orderId)
-      .where(sql`${t.status} = 'requested'`),
+      .where(sql`${t.status} not in ('refunded', 'rejected')`),
     index().on(t.status),
     index().on(t.orderId),
     index().on(t.paymentId),
     check('refunds_amount_check', sql`${t.amountEtb} > 0`),
   ],
+);
+
+/** What a buyer sends back. A refund made by staff has no items. */
+export const refundItems = table(
+  'refund_items',
+  {
+    id: id(),
+    refundId: uuid()
+      .notNull()
+      .references(() => refunds.id, { onDelete: 'cascade' }),
+    orderItemId: uuid()
+      .notNull()
+      .references(() => orderItems.id),
+    quantity: integer().notNull(),
+    amountEtb: money().notNull(),
+  },
+  (t) => [
+    uniqueIndex('refund_items_refund_item_key').on(t.refundId, t.orderItemId),
+    index().on(t.orderItemId),
+    check('refund_items_quantity_check', sql`${t.quantity} >= 1`),
+    check('refund_items_amount_check', sql`${t.amountEtb} >= 0`),
+  ],
+);
+
+/** Private files. Staff open them through a signed link. */
+export const refundPhotos = table(
+  'refund_photos',
+  {
+    id: id(),
+    refundId: uuid()
+      .notNull()
+      .references(() => refunds.id, { onDelete: 'cascade' }),
+    mediaId: uuid()
+      .notNull()
+      .unique()
+      .references(() => mediaFiles.id),
+    sortOrder: integer().notNull().default(0),
+  },
+  (t) => [index().on(t.refundId, t.sortOrder)],
 );
 
 export const refundEvents = table(
@@ -351,7 +416,7 @@ export const refundEvents = table(
     index().on(t.refundId, t.createdAt),
     check(
       'refund_events_type_check',
-      sql`${t.type} in ('requested', 'refunded', 'rejected', 'note')`,
+      sql`${t.type} in ('requested', 'accepted', 'refunded', 'rejected', 'note')`,
     ),
   ],
 );

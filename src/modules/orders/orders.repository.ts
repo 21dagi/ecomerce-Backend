@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { sqlRows } from '../../common/http/sql-rows.js';
 import type { Database, Transaction } from '../../database/database.client.js';
 import { DB } from '../../database/database.tokens.js';
@@ -14,7 +14,10 @@ import {
   paymentChecks,
   payments,
   productImages,
+  products,
+  refundItems,
   refunds,
+  reviews,
   shipmentEvents,
   shipments,
 } from '../../database/schema/index.js';
@@ -70,6 +73,29 @@ export class OrdersRepository {
       .where(inArray(orderItems.orderId, orderIds));
   }
 
+  /** Which of these products the customer has not reviewed yet. */
+  async unreviewedProducts(customerId: string, productIds: string[]) {
+    if (productIds.length === 0) return new Set<string>();
+    const rows = await this.db
+      .select({ id: products.id })
+      .from(products)
+      .leftJoin(
+        reviews,
+        and(
+          eq(reviews.productId, products.id),
+          eq(reviews.customerId, customerId),
+        ),
+      )
+      .where(
+        and(
+          inArray(products.id, productIds),
+          eq(products.status, 'active'),
+          isNull(reviews.id),
+        ),
+      );
+    return new Set(rows.map((row) => row.id));
+  }
+
   eventsFor(orderIds: string[], includePrivate: boolean) {
     if (orderIds.length === 0) return Promise.resolve([]);
     const filter = includePrivate
@@ -119,6 +145,14 @@ export class OrdersRepository {
       .from(refunds)
       .where(inArray(refunds.orderId, orderIds))
       .orderBy(desc(refunds.createdAt));
+  }
+
+  refundItemsFor(refundIds: string[]) {
+    if (refundIds.length === 0) return Promise.resolve([]);
+    return this.db
+      .select()
+      .from(refundItems)
+      .where(inArray(refundItems.refundId, refundIds));
   }
 
   async imagesFor(productIds: string[]) {

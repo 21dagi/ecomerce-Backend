@@ -3,6 +3,8 @@ import { desc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addisToday } from '../../src/common/time/addis-today.js';
 import {
+  bankAccounts,
+  bankReceipts,
   categories,
   orders,
   outboxEvents,
@@ -124,6 +126,19 @@ describe('Payment before or after delivery (e2e)', () => {
 
   const pay = (cookie: string, orderNumber: string, paymentMethod: string) =>
     post(cookie, `/me/orders/${orderNumber}/pay`, { paymentMethod });
+
+  async function addBankAccount(): Promise<string> {
+    const [row] = await ctx.db
+      .insert(bankAccounts)
+      .values({
+        bankCode: 'cbe',
+        bankName: 'Commercial Bank of Ethiopia',
+        accountName: 'Gibe Market PLC',
+        accountNumber: '1000123456789',
+      })
+      .returning();
+    return row!.id;
+  }
 
   async function localPay(orderNumber: string, txRef: string) {
     return ctx.http
@@ -434,8 +449,8 @@ describe('Payment before or after delivery (e2e)', () => {
       await pay(cookie, orderNumber, 'BANK_TRANSFER');
       const proof = {
         phone: '0911234567',
-        bankName: 'CBE',
-        transferReference: 'FT26363ABC',
+        bankAccountId: await addBankAccount(),
+        transferReference: 'FT26363ABC12',
       };
       const sent = await post(
         cookie,
@@ -443,6 +458,12 @@ describe('Payment before or after delivery (e2e)', () => {
         proof,
       );
       expect(sent.status, JSON.stringify(sent.body)).toBe(201);
+      const [saved] = await ctx.db.select().from(bankReceipts);
+      expect(saved).toMatchObject({
+        bankCode: 'cbe',
+        bankName: 'Commercial Bank of Ethiopia, 1000123456789',
+        transferReference: 'FT26363ABC12',
+      });
 
       await ctx.db
         .update(orders)
@@ -469,7 +490,8 @@ describe('Payment before or after delivery (e2e)', () => {
       await pay(cookie, orderNumber, 'BANK_TRANSFER');
       await post(cookie, `/orders/${orderNumber}/receipt/reference`, {
         ...proof,
-        transferReference: 'FT26363XYZ',
+        // A rejected code can be sent again.
+        transferReference: 'ft26363-abc12',
       }).expect(201);
       const [second] = await ctx.db
         .select()
@@ -480,6 +502,34 @@ describe('Payment before or after delivery (e2e)', () => {
       );
       expect((await order(orderNumber)).paymentStatus).toBe('success');
       expect(await stock(productId)).toEqual({ stock: 1, reserved: 0 });
+    });
+
+    it('refuses a wrong transaction ID, and one that paid another order', async () => {
+      const bankAccountId = await addBankAccount();
+      const zone = await addZone();
+      const send = async (
+        transferReference: string,
+        account = bankAccountId,
+      ) => {
+        const cookie = await shopper(await addProduct());
+        const { orderNumber } = (
+          await place(cookie, zone, { paymentTiming: 'pre' })
+        ).body;
+        await pay(cookie, orderNumber, 'BANK_TRANSFER');
+        return post(cookie, `/orders/${orderNumber}/receipt/reference`, {
+          phone: '0911234567',
+          bankAccountId: account,
+          transferReference,
+        });
+      };
+      const wrong = await send('FT26363');
+      expect(wrong.status).toBe(400);
+      expect(wrong.body.error.code).toBe('PAYMENT_REFERENCE_INVALID');
+      expect((await send('FT26363ABC12', randomUUID())).status).toBe(404);
+      expect((await send('FT26363ABC12')).status).toBe(201);
+      const again = await send('ft26363 abc12');
+      expect(again.status).toBe(409);
+      expect(again.body.error.code).toBe('PAYMENT_REFERENCE_USED');
     });
 
     it('uses the payment time staff set in settings', async () => {

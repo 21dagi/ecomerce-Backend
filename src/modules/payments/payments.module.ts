@@ -12,7 +12,9 @@ import { PaymentSessionController } from './payment-session.controller.js';
 import { PaymentSessionService } from './payment-session.service.js';
 import { PaymentsRepository } from './payments.repository.js';
 import { PaymentsService } from './payments.service.js';
+import { RefundRequestsService } from './refund-requests.service.js';
 import { RefundsAdminController } from './refunds.admin.controller.js';
+import { RefundsCustomerController } from './refunds.customer.controller.js';
 import { RefundsRepository } from './refunds.repository.js';
 import { RefundsService } from './refunds.service.js';
 
@@ -22,6 +24,7 @@ import { RefundsService } from './refunds.service.js';
   controllers: [
     ChapaWebhookController,
     RefundsAdminController,
+    RefundsCustomerController,
     BankAccountsAdminController,
     BankPaymentsController,
     PaymentSessionController,
@@ -36,6 +39,7 @@ import { RefundsService } from './refunds.service.js';
     PaymentSessionService,
     RefundsRepository,
     RefundsService,
+    RefundRequestsService,
   ],
   exports: [
     PaymentsService,
