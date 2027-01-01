@@ -34,12 +34,18 @@ export class OrdersAdminController {
     private readonly refunds: RefundsService,
   ) {}
 
+  /**
+   * List orders.
+   *
+   * All of them, newest first, with payment and delivery.
+   */
   @Get()
   @StaffAuth('orders.read')
   list() {
     return this.reads.listAdmin();
   }
 
+  /** Download orders as CSV. */
   @Get('export')
   @StaffAuth('reports.export')
   @Header('Content-Type', 'text/csv; charset=utf-8')
@@ -104,6 +110,12 @@ export class OrdersAdminController {
     return new StreamableFile(Buffer.from(csv, 'utf8'));
   }
 
+  /**
+   * Pack orders.
+   *
+   * One or several confirmed orders. Orders to collect in person become ready
+   * to collect.
+   */
   @Post('pack')
   @StaffAuth('orders.pack')
   pack(
@@ -114,7 +126,11 @@ export class OrdersAdminController {
     return this.orders.pack(body.orderNumbers, metaOf(staff, request));
   }
 
-  /** Packages leave with the drivers who confirmed them. */
+  /**
+   * Hand packages to their drivers.
+   *
+   * The drivers must have confirmed. The customers get an SMS.
+   */
   @Post('hand-over')
   @StaffAuth('orders.dispatch')
   handOver(
@@ -125,12 +141,24 @@ export class OrdersAdminController {
     return this.orders.handOver(body.orderNumbers, metaOf(staff, request));
   }
 
+  /**
+   * Read one order.
+   *
+   * With payment checks, delivery, refunds and history.
+   */
   @Get(':orderNumber')
   @StaffAuth('orders.read')
   get(@Param('orderNumber', { schema: OrderNumberParam }) orderNumber: string) {
     return this.reads.getAdmin(orderNumber);
   }
 
+  /**
+   * Confirm an order.
+   *
+   * A paid order is checked against the gateway first: 409
+   * `PAYMENT_CHECK_FAILED` when something differs. For pay on delivery,
+   * confirming takes the stock.
+   */
   @Post(':orderNumber/confirm')
   @StaffAuth('orders.confirm')
   confirm(
@@ -141,6 +169,11 @@ export class OrdersAdminController {
     return this.orders.confirm(orderNumber, metaOf(staff, request));
   }
 
+  /**
+   * Mark delivered or collected.
+   *
+   * `receivedBy` is who took it. For cash orders send `cashCollected`.
+   */
   @Post(':orderNumber/deliver')
   @StaffAuth('orders.deliver')
   deliver(
@@ -152,6 +185,7 @@ export class OrdersAdminController {
     return this.orders.deliver(orderNumber, body, metaOf(staff, request));
   }
 
+  /** Record collected cash. */
   @Post(':orderNumber/collect')
   @StaffAuth('payments.approve')
   collect(
@@ -162,6 +196,11 @@ export class OrdersAdminController {
     return this.orders.collect(orderNumber, metaOf(staff, request));
   }
 
+  /**
+   * The delivery failed.
+   *
+   * The order goes back to packed, so another driver can be asked.
+   */
   @Post(':orderNumber/not-delivered')
   @StaffAuth('orders.dispatch')
   notDelivered(
@@ -177,6 +216,12 @@ export class OrdersAdminController {
     );
   }
 
+  /**
+   * Cancel an order.
+   *
+   * The stock goes back. A paid order gets a refund request for the full
+   * amount.
+   */
   @Post(':orderNumber/cancel')
   @StaffAuth('orders.cancel')
   cancel(
@@ -188,6 +233,11 @@ export class OrdersAdminController {
     return this.orders.cancel(orderNumber, body.reason, metaOf(staff, request));
   }
 
+  /**
+   * Change who receives it.
+   *
+   * Name, phone and address. The price stays.
+   */
   @Patch(':orderNumber/delivery')
   @StaffAuth('orders.edit')
   edit(
@@ -199,6 +249,11 @@ export class OrdersAdminController {
     return this.orders.editDelivery(orderNumber, body, metaOf(staff, request));
   }
 
+  /**
+   * Add a private note.
+   *
+   * The customer never sees it.
+   */
   @Post(':orderNumber/notes')
   @StaffAuth('orders.read')
   note(
@@ -210,6 +265,12 @@ export class OrdersAdminController {
     return this.orders.addNote(orderNumber, body.text, metaOf(staff, request));
   }
 
+  /**
+   * Open a refund for an order.
+   *
+   * By staff. Customers ask through `POST /me/orders/{orderNumber}/refunds`.
+   * 409 `REFUND_INVALID` when more is asked than was paid, or one is open.
+   */
   @Post(':orderNumber/refunds')
   @StaffAuth('refunds.request')
   refund(

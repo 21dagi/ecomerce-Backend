@@ -11,13 +11,22 @@ import { StockHoldService } from './stock-hold.service.js';
 export class StockHoldAdminController {
   constructor(private readonly holds: StockHoldService) {}
 
+  /**
+   * Who holds which units.
+   *
+   * Units kept for customers in checkout and for unpaid orders.
+   */
   @Get()
   @StaffAuth('products.read')
   list() {
     return this.holds.listActive();
   }
 
-  /** Only checkout holds. Units of an order are freed by cancelling the order. */
+  /**
+   * Free the units of a checkout.
+   *
+   * Units of an order are freed by cancelling the order.
+   */
   @Delete(':customerId')
   @StaffAuth('inventory.adjust')
   async release(

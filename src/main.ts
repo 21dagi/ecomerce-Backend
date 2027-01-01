@@ -1,9 +1,9 @@
 import { NestFactory } from '@nestjs/core';
 import { NodeAdapter, type NestNodeApplication } from '@nestjs/platform-node';
 import { Logger } from 'nestjs-pino';
+import { setupApiDocs } from './api-docs/api-docs.js';
 import { AppModule } from './app.module.js';
 import { EnvValidationError, loadEnv } from './config/env.js';
-import { setupSwagger } from './swagger.js';
 
 async function bootstrap(): Promise<void> {
   // Validate the environment before anything connects. Bad config stops startup.
@@ -32,7 +32,7 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   if (env.SWAGGER_ENABLED) {
-    setupSwagger(app);
+    setupApiDocs(app, env);
   }
 
   await app.listen(env.PORT, env.HOST);

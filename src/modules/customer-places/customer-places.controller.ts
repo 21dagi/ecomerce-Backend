@@ -23,11 +23,22 @@ const WRITES = { default: { limit: 30, ttl: 60_000 } };
 export class CustomerPlacesController {
   constructor(private readonly places: CustomerPlacesService) {}
 
+  /**
+   * List saved places.
+   *
+   * With today's delivery prices, and the last places from orders. Every
+   * answer here is the whole list.
+   */
   @Get()
   list(@CurrentCustomer() customer: CustomerPrincipal) {
     return this.places.list(customer.customerId);
   }
 
+  /**
+   * Save a place.
+   *
+   * 10 at most. Send `placeId` or `point`, not both.
+   */
   @Post()
   @Throttle(WRITES)
   create(
@@ -37,6 +48,11 @@ export class CustomerPlacesController {
     return this.places.create(customer.customerId, body);
   }
 
+  /**
+   * Change a saved place.
+   *
+   * The whole form is sent each time.
+   */
   @Put(':id')
   @Throttle(WRITES)
   update(
@@ -47,6 +63,7 @@ export class CustomerPlacesController {
     return this.places.update(customer.customerId, id, body);
   }
 
+  /** Delete a saved place. */
   @Delete(':id')
   @Throttle(WRITES)
   remove(

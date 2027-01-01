@@ -21,18 +21,34 @@ import { RefundsService } from './refunds.service.js';
 export class RefundsAdminController {
   constructor(private readonly refunds: RefundsService) {}
 
+  /**
+   * List refunds.
+   *
+   * With counts per step. The bank account is masked for staff who cannot
+   * complete refunds.
+   */
   @Get()
   @StaffAuth('orders.read')
   list(@CurrentStaff() staff: StaffPrincipal) {
     return this.refunds.list(staff.permissions.has('refunds.complete'));
   }
 
+  /**
+   * See the photos of a refund.
+   *
+   * Links that work for two minutes.
+   */
   @Get(':id/photos')
   @StaffAuth('orders.read')
   photos(@Param('id', { schema: UuidParam }) id: string) {
     return this.refunds.photos(id);
   }
 
+  /**
+   * Accept a refund.
+   *
+   * Next, send the money and mark it as paid.
+   */
   @Post(':id/accept')
   @StaffAuth('refunds.complete')
   @HttpCode(HttpStatus.OK)
@@ -44,6 +60,11 @@ export class RefundsAdminController {
     return this.refunds.accept(id, meta(staff, request));
   }
 
+  /**
+   * Reject a refund.
+   *
+   * The customer sees the reason and can ask once more.
+   */
   @Post(':id/reject')
   @StaffAuth('refunds.complete')
   @HttpCode(HttpStatus.OK)
@@ -56,6 +77,12 @@ export class RefundsAdminController {
     return this.refunds.reject(id, body.reason, meta(staff, request));
   }
 
+  /**
+   * Mark a refund as paid.
+   *
+   * After sending the money. `chapaRefundId` is the reference of the bank or
+   * Chapa. `restock` puts the units back on sale.
+   */
   @Post(':id/complete')
   @StaffAuth('refunds.complete')
   complete(

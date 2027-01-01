@@ -29,6 +29,8 @@
     "places:load": "tsx src/modules/locations/load-places.ts",
     "buckets:create:prod": "node --enable-source-maps dist/storage/create-buckets.js",
     "places:load:prod": "node --enable-source-maps dist/modules/locations/load-places.js",
+    "docs:generate": "tsx tools/api-docs/generate.ts",
+    "docs:check": "tsx tools/api-docs/generate.ts --check",
     "db:studio": "drizzle-kit studio",
     "test": "vitest run",
     "test:watch": "vitest",

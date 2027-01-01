@@ -24,12 +24,22 @@ import { CreateBrandBody, PatchBrandBody } from './dto/upsert-brand.body.js';
 export class BrandsAdminController {
   constructor(private readonly brands: BrandsService) {}
 
+  /**
+   * List brands.
+   *
+   * With their number of products, hidden ones too.
+   */
   @Get()
   @StaffAuth('products.read')
   list() {
     return this.brands.listAdmin();
   }
 
+  /**
+   * Create a brand.
+   *
+   * For a logo, upload it under Images first and send its id as `logoMediaId`.
+   */
   @Post()
   @StaffAuth('brands.write')
   create(
@@ -40,6 +50,11 @@ export class BrandsAdminController {
     return this.brands.create(body, metaOf(staff, request));
   }
 
+  /**
+   * Change a brand.
+   *
+   * Only the fields you send are changed.
+   */
   @Patch(':id')
   @StaffAuth('brands.write')
   patch(
@@ -51,6 +66,11 @@ export class BrandsAdminController {
     return this.brands.patch(id, body, metaOf(staff, request));
   }
 
+  /**
+   * Delete a brand.
+   *
+   * Its products move to the brand in `replacementId`, or have no brand.
+   */
   @Delete(':id')
   @StaffAuth('brands.write')
   @HttpCode(HttpStatus.NO_CONTENT)

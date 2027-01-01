@@ -23,12 +23,22 @@ import { PatchCampaignBody, UpsertCampaignBody } from './dto/campaign.body.js';
 export class CampaignsAdminController {
   constructor(private readonly campaigns: CampaignsService) {}
 
+  /**
+   * List campaigns.
+   *
+   * With visits, orders and sales.
+   */
   @Get()
   @StaffAuth('campaigns.write')
   list() {
     return this.campaigns.listAdmin();
   }
 
+  /**
+   * Create a campaign.
+   *
+   * 409 when the code exists.
+   */
   @Post()
   @StaffAuth('campaigns.write')
   create(
@@ -42,6 +52,11 @@ export class CampaignsAdminController {
     });
   }
 
+  /**
+   * Change a campaign.
+   *
+   * Only the fields you send are changed.
+   */
   @Patch(':id')
   @StaffAuth('campaigns.write')
   patch(
@@ -56,6 +71,7 @@ export class CampaignsAdminController {
     });
   }
 
+  /** Delete a campaign. */
   @Delete(':id')
   @StaffAuth('campaigns.write')
   @HttpCode(HttpStatus.NO_CONTENT)

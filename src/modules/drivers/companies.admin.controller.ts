@@ -29,18 +29,33 @@ import { ListCompaniesQuery } from './dto/list.query.js';
 export class CompaniesAdminController {
   constructor(private readonly companies: CompaniesService) {}
 
+  /**
+   * List delivery companies.
+   *
+   * `status` is `approved` unless you ask for `pending` or `rejected`.
+   */
   @Get()
   @StaffAuth('drivers.read')
   list(@Query({ schema: ListCompaniesQuery }) query: ListCompaniesQuery) {
     return this.companies.list(query);
   }
 
+  /**
+   * Read one company.
+   *
+   * With its drivers.
+   */
   @Get(':id')
   @StaffAuth('drivers.read')
   get(@Param('id', { schema: UuidParam }) id: string) {
     return this.companies.get(id);
   }
 
+  /**
+   * Register a company.
+   *
+   * Drivers can be added in the same form. All are saved, or nothing is.
+   */
   @Post()
   @StaffAuth('drivers.write')
   create(
@@ -51,6 +66,11 @@ export class CompaniesAdminController {
     return this.companies.create(body, writeMeta(staff, request));
   }
 
+  /**
+   * Change a company.
+   *
+   * Only the fields you send are changed.
+   */
   @Patch(':id')
   @StaffAuth('drivers.write')
   patch(
@@ -62,6 +82,11 @@ export class CompaniesAdminController {
     return this.companies.patch(id, body, writeMeta(staff, request));
   }
 
+  /**
+   * Approve a company.
+   *
+   * With `approveDrivers: false` its drivers are approved one by one.
+   */
   @Post(':id/approve')
   @StaffAuth('drivers.approve')
   @HttpCode(HttpStatus.OK)
@@ -74,6 +99,11 @@ export class CompaniesAdminController {
     return this.companies.approve(id, body, writeMeta(staff, request));
   }
 
+  /**
+   * Reject a company.
+   *
+   * The applicant sees the reason.
+   */
   @Post(':id/reject')
   @StaffAuth('drivers.approve')
   @HttpCode(HttpStatus.OK)

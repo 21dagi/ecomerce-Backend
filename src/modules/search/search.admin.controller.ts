@@ -9,7 +9,11 @@ import { StaffSearchService } from './staff-search.service.js';
 export class SearchAdminController {
   constructor(private readonly search: StaffSearchService) {}
 
-  /** Any staff member may search. Each list needs its own permission. */
+  /**
+   * Search the admin.
+   *
+   * Orders, products and customers, each only with permission to see them.
+   */
   @Get()
   @StaffAuth()
   find(

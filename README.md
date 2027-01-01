@@ -30,7 +30,7 @@ The API validates `.env` at startup and exits with a list of problems if anythin
 | `GET /health/ready` | Readiness: Postgres, Redis and both MinIO buckets. `503` with per-dependency status otherwise. |
 | `POST /auth/register`, `/auth/login`, `/auth/google`, `/auth/logout`, `GET /auth/me` | Customer auth. Session in the `gibe_customer_session` cookie (HttpOnly, 14 days sliding). |
 | `POST /admin/auth/login`, `/admin/auth/logout`, `GET /admin/auth/me`, `/admin/auth/permissions` | Staff auth. `gibe_staff_session` cookie (12 h sliding, 24 h maximum). |
-| `/docs` | OpenAPI UI (`/docs-json` for the document). Off in production unless `SWAGGER_ENABLED=true`. |
+| `/docs` | API documentation by section, with test accounts. Files for Postman: `/docs/all.json`, `/docs/shop.json`, `/docs/payments.json`, `/docs/admin.json`. In production only with `SWAGGER_PASSWORD`. |
 | `http://localhost:9001` | MinIO console (user `gibe`, password `gibe-minio-secret`) |
 
 ### Local services

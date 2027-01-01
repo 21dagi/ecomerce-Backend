@@ -17,6 +17,13 @@ import { PaymentsService } from './payments.service.js';
 export class ChapaWebhookController {
   constructor(private readonly payments: PaymentsService) {}
 
+  /**
+   * Chapa reports a payment.
+   *
+   * Called by Chapa, not by people. It must be signed with the webhook secret
+   * in `x-chapa-signature` or `chapa-signature`, otherwise it is refused. The
+   * payment is then checked with Chapa itself before an order becomes paid.
+   */
   @Post('chapa')
   @Public()
   @HttpCode(HttpStatus.OK)

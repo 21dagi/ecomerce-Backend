@@ -25,12 +25,15 @@ const EXEMPT_PATH_PREFIXES = ['/webhooks/'];
  * Requests with no browser headers at all, such as server-side proxies or
  * CLI tools, pass. They cannot carry a victim's cookies. A proxy in front
  * of the API, such as the Next.js `/api/proxy`, must forward `Origin`.
+ *
+ * While the documentation is on, its page may write too. It has the address of
+ * the API itself, so this is never another site.
  */
 @Injectable()
 export class OriginCheckGuard implements CanActivate {
   private readonly allowedOrigins: ReadonlySet<string>;
 
-  constructor(@Inject(ENV) env: Env) {
+  constructor(@Inject(ENV) private readonly env: Env) {
     this.allowedOrigins = new Set(env.ALLOWED_ORIGINS);
   }
 
@@ -48,7 +51,7 @@ export class OriginCheckGuard implements CanActivate {
 
     const origin = headerValue(request, 'origin') ?? refererOrigin(request);
     if (origin !== undefined) {
-      if (this.allowedOrigins.has(origin)) {
+      if (this.allowedOrigins.has(origin) || this.isOwnPage(origin, request)) {
         return true;
       }
       throw rejected();
@@ -57,6 +60,15 @@ export class OriginCheckGuard implements CanActivate {
       throw rejected();
     }
     return true;
+  }
+
+  private isOwnPage(origin: string, request: NodeRequest): boolean {
+    const host = headerValue(request, 'host');
+    if (!this.env.SWAGGER_ENABLED || !host) return false;
+    return (
+      origin === `https://${host}` ||
+      (this.env.NODE_ENV !== 'production' && origin === `http://${host}`)
+    );
   }
 }
 

@@ -6,6 +6,12 @@ import { DeliveryService } from './delivery.service.js';
 export class DeliveryPublicController {
   constructor(private readonly delivery: DeliveryService) {}
 
+  /**
+   * Collection points.
+   *
+   * Where customers can collect orders themselves. Use an `id` as `zoneId` at
+   * checkout.
+   */
   @Get()
   @Public()
   list() {

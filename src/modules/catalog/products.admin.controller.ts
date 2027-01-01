@@ -35,12 +35,24 @@ export class ProductsAdminController {
     private readonly bind: CatalogBindService,
   ) {}
 
+  /**
+   * List products.
+   *
+   * All of them, with drafts, hidden ones and costs.
+   */
   @Get()
   @StaffAuth('products.read')
   list() {
     return this.products.listAdmin();
   }
 
+  /**
+   * Create a product.
+   *
+   * A product can be `active` only with a name, SKU, price and at least one
+   * picture. Upload pictures under Images first. 409 `SKU_IN_USE` or
+   * `PRODUCT_NOT_PUBLISHABLE` otherwise.
+   */
   @Post()
   @StaffAuth('products.write')
   create(
@@ -51,6 +63,11 @@ export class ProductsAdminController {
     return this.products.create(body, metaOf(staff, request));
   }
 
+  /**
+   * Put products in a brand or category.
+   *
+   * `field` says which, `termId` is the brand or category.
+   */
   @Post('bind')
   @StaffAuth('products.write')
   bindProducts(
@@ -61,6 +78,12 @@ export class ProductsAdminController {
     return this.bind.bind(body, metaOf(staff, request));
   }
 
+  /**
+   * Change or delete several products.
+   *
+   * `action` is `status` or `delete`. Deleting archives a product that has
+   * orders, reviews or sales.
+   */
   @Post('bulk')
   @StaffAuth('products.write')
   bulk(
@@ -71,6 +94,12 @@ export class ProductsAdminController {
     return this.products.bulk(body, metaOf(staff, request));
   }
 
+  /**
+   * Change prices.
+   *
+   * Up to 500 products at once. `compareEtb` is the old price shown crossed
+   * out, 0 for none.
+   */
   @Patch('prices')
   @StaffAuth('pricing.write')
   updatePrices(
@@ -81,12 +110,23 @@ export class ProductsAdminController {
     return this.pricing.update(body, metaOf(staff, request));
   }
 
+  /**
+   * Read one product.
+   *
+   * Everything the product editor shows.
+   */
   @Get(':id')
   @StaffAuth('products.read')
   get(@Param('id', { schema: UuidParam }) id: UuidParam) {
     return this.products.getAdmin(id);
   }
 
+  /**
+   * Change a product.
+   *
+   * Only the fields you send are changed. Lists such as `images` and
+   * `variants` are replaced as a whole.
+   */
   @Patch(':id')
   @StaffAuth('products.write')
   patch(
@@ -98,6 +138,11 @@ export class ProductsAdminController {
     return this.products.patch(id, body, metaOf(staff, request));
   }
 
+  /**
+   * Copy a product.
+   *
+   * The copy is a draft.
+   */
   @Post(':id/duplicate')
   @StaffAuth('products.write')
   duplicate(
@@ -108,6 +153,11 @@ export class ProductsAdminController {
     return this.products.duplicate(id, metaOf(staff, request));
   }
 
+  /**
+   * Delete a product.
+   *
+   * A product that has orders, reviews or sales is archived instead.
+   */
   @Delete(':id')
   @StaffAuth('products.write')
   @HttpCode(HttpStatus.NO_CONTENT)

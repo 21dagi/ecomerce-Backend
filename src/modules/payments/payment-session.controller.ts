@@ -24,18 +24,33 @@ export class PaymentSessionController {
     private readonly accounts: BankAccountsService,
   ) {}
 
-  /** Where to send a manual payment. */
+  /**
+   * Where to send a manual payment.
+   *
+   * Active accounts, each with how its transaction codes look.
+   */
   @Get('bank-accounts')
   bankAccounts() {
     return this.accounts.listForCustomers();
   }
 
-  /** Orders this customer can still pay for, soonest deadline first. */
+  /**
+   * Orders I can still pay.
+   *
+   * The soonest deadline first.
+   */
   @Get('pending-payments')
   pending(@CurrentCustomer() customer: CustomerPrincipal) {
     return this.sessions.listPayable(customer.customerId);
   }
 
+  /**
+   * Choose how to pay.
+   *
+   * For `CHAPA`, `TELEBIRR` and `CBE`, open the returned `checkoutUrl`. For
+   * `BANK_TRANSFER`, continue under **Manual bank payment**. 409
+   * `PAYMENT_SESSION_EXPIRED` when the time is over.
+   */
   @Post('orders/:orderNumber/pay')
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   pay(
@@ -50,6 +65,11 @@ export class PaymentSessionController {
     );
   }
 
+  /**
+   * Cancel my unpaid order.
+   *
+   * Frees the held units.
+   */
   @Post('orders/:orderNumber/cancel')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 20, ttl: 60_000 } })

@@ -12,12 +12,14 @@ import { QuotesService } from './quotes.service.js';
 export class QuotesAdminController {
   constructor(private readonly quotes: QuotesService) {}
 
+  /** List quote requests. */
   @Get()
   @StaffAuth('quotes.manage')
   list() {
     return this.quotes.list();
   }
 
+  /** Set status, note or total. */
   @Patch(':id')
   @StaffAuth('quotes.manage')
   patch(

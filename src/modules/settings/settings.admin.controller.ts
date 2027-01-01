@@ -11,12 +11,18 @@ import { SettingsService } from './settings.service.js';
 export class SettingsAdminController {
   constructor(private readonly settings: SettingsService) {}
 
+  /** Read the store settings. */
   @Get()
   @StaffAuth('settings.write')
   get() {
     return this.settings.get();
   }
 
+  /**
+   * Change the store settings.
+   *
+   * Only the fields you send are changed. `driverSms` must contain `{link}`.
+   */
   @Patch()
   @StaffAuth('settings.write')
   patch(

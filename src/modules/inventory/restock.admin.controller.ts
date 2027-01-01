@@ -23,12 +23,18 @@ export class RestockAdminController {
     private readonly history: ProductHistoryService,
   ) {}
 
+  /**
+   * Brands to restock.
+   *
+   * The brands of one category.
+   */
   @Get('restock/brands')
   @StaffAuth('inventory.adjust')
   brands(@Query({ schema: RestockBrandsQuery }) query: RestockBrandsQuery) {
     return this.restocks.brands(query.categoryId);
   }
 
+  /** Products to restock. */
   @Get('restock/products')
   @StaffAuth('inventory.adjust')
   products(
@@ -37,12 +43,19 @@ export class RestockAdminController {
     return this.restocks.products(query);
   }
 
+  /** Past deliveries from suppliers. */
   @Get('receipts')
   @StaffAuth('products.read')
   receipts() {
     return this.restocks.receipts();
   }
 
+  /**
+   * Receive goods.
+   *
+   * Adds units to several products. Sending the same `requestId` again adds
+   * nothing.
+   */
   @Post('receipts')
   @StaffAuth('inventory.adjust')
   restock(
@@ -56,6 +69,7 @@ export class RestockAdminController {
     });
   }
 
+  /** Stock history of one product. */
   @Get('products/:id/history')
   @StaffAuth('products.read')
   productHistory(

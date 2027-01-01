@@ -9,12 +9,19 @@ import { OrdersReadService } from './orders-read.service.js';
 export class OrdersCustomerController {
   constructor(private readonly reads: OrdersReadService) {}
 
+  /** List my orders. */
   @Get()
   @CustomerAuth()
   list(@CurrentCustomer() customer: CustomerPrincipal) {
     return this.reads.listCustomer(customer.customerId);
   }
 
+  /**
+   * Read one of my orders.
+   *
+   * With timeline, driver, and for each item whether it can still be refunded
+   * or reviewed.
+   */
   @Get(':orderNumber')
   @CustomerAuth()
   get(

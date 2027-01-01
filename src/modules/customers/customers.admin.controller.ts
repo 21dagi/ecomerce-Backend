@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Patch, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Query,
+  Req,
+} from '@nestjs/common';
 import type { NodeRequest } from '@nestjs/platform-node';
 import { z } from 'zod';
 import { getClientInfo } from '../../common/http/client-info.js';
@@ -14,18 +22,34 @@ const CustomerKey = z.string().trim().min(1).max(80);
 export class CustomersAdminController {
   constructor(private readonly customers: CustomersService) {}
 
+  /**
+   * List customers.
+   *
+   * `q` searches names, phones and emails.
+   */
   @Get()
   @StaffAuth('customers.read')
   list(@Query('q') q?: string) {
     return this.customers.list(q);
   }
 
+  /**
+   * Read one customer.
+   *
+   * With orders, tags and the private note. `id` is the customer's id or
+   * phone.
+   */
   @Get(':id')
   @StaffAuth('customers.read')
   get(@Param('id', { schema: CustomerKey }) id: string) {
     return this.customers.get(id);
   }
 
+  /**
+   * Tag, note or block a customer.
+   *
+   * A blocked customer cannot place orders.
+   */
   @Patch(':id')
   @StaffAuth('customers.write')
   patch(

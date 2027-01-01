@@ -6,6 +6,11 @@ import { AdsService } from './ads.service.js';
 export class AdsPublicController {
   constructor(private readonly ads: AdsService) {}
 
+  /**
+   * Homepage ads.
+   *
+   * Only live ones whose dates include today.
+   */
   @Get('hero')
   @Public()
   hero() {

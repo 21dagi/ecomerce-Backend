@@ -12,12 +12,18 @@ import { ReviewsService } from './reviews.service.js';
 export class ReviewsAdminController {
   constructor(private readonly reviews: ReviewsService) {}
 
+  /**
+   * List reviews.
+   *
+   * Hidden ones too.
+   */
   @Get()
   @StaffAuth('reviews.moderate')
   list() {
     return this.reviews.listAdmin();
   }
 
+  /** Publish or hide a review. */
   @Patch(':id')
   @StaffAuth('reviews.moderate')
   patch(

@@ -26,18 +26,26 @@ import {
 export class DiscountsAdminController {
   constructor(private readonly discounts: DiscountsAdminService) {}
 
+  /** List discount codes. */
   @Get()
   @StaffAuth('discounts.write')
   list() {
     return this.discounts.list();
   }
 
+  /** Who used a code. */
   @Get(':id/redemptions')
   @StaffAuth('discounts.write')
   redemptions(@Param('id', { schema: UuidParam }) id: string) {
     return this.discounts.listRedemptions(id);
   }
 
+  /**
+   * Create a discount code.
+   *
+   * `value` is a percentage or an amount in birr, by `kind`. A `usageLimit` of
+   * 0 has no limit.
+   */
   @Post()
   @StaffAuth('discounts.write')
   create(
@@ -51,6 +59,11 @@ export class DiscountsAdminController {
     });
   }
 
+  /**
+   * Change a discount code.
+   *
+   * Only the fields you send are changed.
+   */
   @Patch(':id')
   @StaffAuth('discounts.write')
   patch(
@@ -65,6 +78,7 @@ export class DiscountsAdminController {
     });
   }
 
+  /** Delete a discount code. */
   @Delete(':id')
   @StaffAuth('discounts.write')
   @HttpCode(HttpStatus.NO_CONTENT)

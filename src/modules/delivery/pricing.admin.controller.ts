@@ -20,12 +20,22 @@ import { PricingService } from './pricing.service.js';
 export class PricingAdminController {
   constructor(private readonly pricing: PricingService) {}
 
+  /**
+   * Read delivery prices.
+   *
+   * With the starting point and example places.
+   */
   @Get('pricing')
   @StaffAuth('zones.write')
   get() {
     return this.pricing.get();
   }
 
+  /**
+   * Save delivery prices.
+   *
+   * Orders that were already placed keep their fee.
+   */
   @Put('pricing')
   @StaffAuth('zones.write')
   save(
@@ -39,6 +49,11 @@ export class PricingAdminController {
     });
   }
 
+  /**
+   * Try delivery prices.
+   *
+   * What places would cost with these prices. Saves nothing.
+   */
   @Post('pricing/preview')
   @StaffAuth('zones.write')
   @HttpCode(HttpStatus.OK)
@@ -46,6 +61,12 @@ export class PricingAdminController {
     return this.pricing.preview(body);
   }
 
+  /**
+   * Move the starting point.
+   *
+   * The distances to all places are measured again in the background. 400 when
+   * no road is near.
+   */
   @Put('origin')
   @StaffAuth('zones.write')
   changeOrigin(

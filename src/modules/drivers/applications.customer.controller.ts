@@ -26,19 +26,34 @@ export class ApplicationsCustomerController {
     private readonly vehicles: VehicleFormService,
   ) {}
 
+  /**
+   * Read my application.
+   *
+   * The open one, or the last rejected one, or null.
+   */
   @Get()
   @CustomerAuth()
   get(@CurrentCustomer() customer: CustomerPrincipal) {
     return this.applications.get(customer.customerId);
   }
 
+  /**
+   * Choices for the vehicle form.
+   *
+   * Vehicle types, brands, models and colours.
+   */
   @Get('vehicle-options')
   @CustomerAuth()
   vehicleOptions() {
     return this.vehicles.options();
   }
 
-  /** Signed PUT URL. Send the returned id as `licenceId` with the driver. */
+  /**
+   * Upload a driver licence.
+   *
+   * Answers a signed address. Send the file there with PUT, then send the
+   * returned id as `licenceId` with the driver.
+   */
   @Post('licences')
   @CustomerAuth()
   @Throttle({ default: { limit: 20, ttl: MINUTE } })
@@ -49,6 +64,11 @@ export class ApplicationsCustomerController {
     return this.applications.startLicence(body, customer.customerId);
   }
 
+  /**
+   * Apply as a driver or company.
+   *
+   * `kind` is `self` or `company`. 409 while another application is open.
+   */
   @Post()
   @CustomerAuth()
   @Throttle({ default: { limit: 10, ttl: MINUTE } })
@@ -59,6 +79,7 @@ export class ApplicationsCustomerController {
     return this.applications.apply(body, customer.customerId);
   }
 
+  /** Withdraw my application. */
   @Delete()
   @CustomerAuth()
   @HttpCode(HttpStatus.OK)

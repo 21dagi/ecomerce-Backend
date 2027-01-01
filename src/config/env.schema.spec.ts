@@ -86,17 +86,25 @@ describe('envSchema', () => {
       }).success,
     ).toBe(false);
 
-    const prod = envSchema.parse({
-      ...validBase,
+    const production = {
       NODE_ENV: 'production',
       STOREFRONT_ORIGIN: 'https://gibe.et',
       ADMIN_ORIGIN: 'https://admin.gibe.et',
       CHAPA_SECRET_KEY: 'CHASECK_TEST-production-alias-key',
       CHAPA_WEBHOOK_SECRET: 'production-webhook-secret',
-    });
+    };
+    const prod = envSchema.parse({ ...validBase, ...production });
     expect(prod.COOKIE_SECURE).toBe(true);
     expect(prod.SWAGGER_ENABLED).toBe(false);
     expect(prod.CHAPA_SECRET).toBe('CHASECK_TEST-production-alias-key');
     expect(prod.CHAPA_LOCAL).toBe(false);
+
+    const docs = { ...validBase, ...production };
+    expect(
+      envSchema.parse({ ...docs, SWAGGER_PASSWORD: 'a-long-password' }),
+    ).toMatchObject({ SWAGGER_ENABLED: true });
+    expect(
+      envSchema.safeParse({ ...docs, SWAGGER_ENABLED: 'true' }).success,
+    ).toBe(false);
   });
 });

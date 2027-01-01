@@ -72,6 +72,11 @@ export const envSchema = z
       .default('info'),
     TRUST_PROXY: trustProxy,
     SWAGGER_ENABLED: z.stringbool().optional(),
+    /**
+     * Protects /docs. Also the password of the test accounts for reviewers,
+     * which exist only while it is set.
+     */
+    SWAGGER_PASSWORD: z.string().min(12).max(256).optional(),
 
     ...databaseEnvSchema.shape,
 
@@ -184,6 +189,13 @@ export const envSchema = z
           });
         }
       }
+      if (env.SWAGGER_ENABLED && !env.SWAGGER_PASSWORD) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['SWAGGER_PASSWORD'],
+          message: 'must be set when SWAGGER_ENABLED is true in production',
+        });
+      }
       if (!env.CHAPA_SECRET && !env.CHAPA_SECRET_KEY) {
         ctx.addIssue({
           code: 'custom',
@@ -203,7 +215,9 @@ export const envSchema = z
   .transform((env) => ({
     ...env,
     COOKIE_SECURE: env.COOKIE_SECURE ?? env.NODE_ENV === 'production',
-    SWAGGER_ENABLED: env.SWAGGER_ENABLED ?? env.NODE_ENV !== 'production',
+    SWAGGER_ENABLED:
+      env.SWAGGER_ENABLED ??
+      (env.NODE_ENV !== 'production' || env.SWAGGER_PASSWORD !== undefined),
     CHAPA_SECRET: env.CHAPA_SECRET ?? env.CHAPA_SECRET_KEY,
     /** Local test gateway when Chapa keys are missing outside production. */
     CHAPA_LOCAL:

@@ -23,12 +23,14 @@ import { WarrantyService } from './warranty.service.js';
 export class WarrantyAdminController {
   constructor(private readonly warranty: WarrantyService) {}
 
+  /** List warranties. */
   @Get()
   @StaffAuth('warranty.manage')
   list() {
     return this.warranty.list();
   }
 
+  /** Register a serial number. */
   @Post()
   @StaffAuth('warranty.manage')
   create(
@@ -42,6 +44,11 @@ export class WarrantyAdminController {
     });
   }
 
+  /**
+   * Change a warranty.
+   *
+   * Only the fields you send are changed.
+   */
   @Patch(':id')
   @StaffAuth('warranty.manage')
   patch(
@@ -56,6 +63,7 @@ export class WarrantyAdminController {
     });
   }
 
+  /** Delete a warranty. */
   @Delete(':id')
   @StaffAuth('warranty.manage')
   @HttpCode(HttpStatus.NO_CONTENT)

@@ -30,6 +30,12 @@ export class ReportsAdminController {
     private readonly center: ReportCenterService,
   ) {}
 
+  /**
+   * Dashboard.
+   *
+   * Waiting work, sales, charts, stock that is running out and the latest
+   * orders. Parts the staff member may not see are null.
+   */
   @Get('admin/dashboard')
   @StaffAuth('dashboard.read')
   dashboard(
@@ -39,26 +45,38 @@ export class ReportsAdminController {
     return this.dashboards.get(query.range, staff.permissions);
   }
 
-  /** The counters beside the admin menu. */
+  /** Counters beside the admin menu. */
   @Get('admin/work')
   @StaffAuth()
   work(@CurrentStaff() staff: StaffPrincipal) {
     return this.dashboards.work(staff.permissions);
   }
 
+  /**
+   * Activity log.
+   *
+   * What happened to orders, newest first. `q` searches order number, name and
+   * phone.
+   */
   @Get('admin/activity')
   @StaffAuth('activity.read')
   activity(@Query('q') q?: string) {
     return this.reports.activity(q);
   }
 
-  /** Categories and brands to filter by, and the reports this person may open. */
+  /** Filters and reports I may open. */
   @Get('admin/reports/options')
   @StaffAuth('reports.read')
   reportOptions(@CurrentStaff() staff: StaffPrincipal) {
     return this.center.options(staff.permissions);
   }
 
+  /**
+   * Report overview.
+   *
+   * Key figures, trend, order outcomes, best sellers and products that do not
+   * sell.
+   */
   @Get('admin/reports/overview')
   @StaffAuth('reports.read')
   reportOverview(
@@ -68,6 +86,11 @@ export class ReportsAdminController {
     return this.center.overview(query, staff.permissions);
   }
 
+  /**
+   * Download reports as Excel.
+   *
+   * One report or all of them, with the same filters.
+   */
   @Get('admin/reports/export')
   @StaffAuth('reports.read', 'reports.export')
   async reportExport(
@@ -87,6 +110,12 @@ export class ReportsAdminController {
     });
   }
 
+  /**
+   * Read one report.
+   *
+   * As a table with search, sorting, pages and totals. The names are in `GET
+   * /admin/reports/options`.
+   */
   @Get('admin/reports/:report')
   @StaffAuth('reports.read')
   report(

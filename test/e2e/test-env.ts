@@ -9,6 +9,7 @@ export function applyTestEnv(): void {
   process.env.NODE_ENV = 'test';
   process.env.LOG_LEVEL = 'silent';
   process.env.SWAGGER_ENABLED = 'false';
+  process.env.SWAGGER_PASSWORD = '';
 
   const baseDb =
     process.env.DATABASE_URL ?? 'postgres://gibe:gibe@localhost:5432/gibe';
@@ -36,7 +37,8 @@ export function applyTestEnv(): void {
 
   process.env.STOREFRONT_ORIGIN ??= 'http://localhost:3001';
   process.env.ADMIN_ORIGIN ??= 'http://localhost:3001';
-  process.env.SESSION_SECRET ??= 'e2e-session-secret-change-me-0123456789abcdef';
+  process.env.SESSION_SECRET ??=
+    'e2e-session-secret-change-me-0123456789abcdef';
   process.env.MINIO_ENDPOINT ??= 'http://localhost:9000';
   process.env.MINIO_ACCESS_KEY ??= 'gibe';
   process.env.MINIO_SECRET_KEY ??= 'gibe-minio-secret';

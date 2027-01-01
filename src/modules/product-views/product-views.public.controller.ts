@@ -21,6 +21,11 @@ export class ProductViewsPublicController {
     private readonly visitors: VisitorCookie,
   ) {}
 
+  /**
+   * Count a product view.
+   *
+   * One visitor counts once. Behind the "viewers" number on product cards.
+   */
   @Post('products/:id/view')
   @Public()
   @Throttle({ default: { limit: 60, ttl: 60_000 } })

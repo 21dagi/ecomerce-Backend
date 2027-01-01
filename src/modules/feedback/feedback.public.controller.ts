@@ -25,6 +25,12 @@ export class FeedbackPublicController {
     private readonly cookies: SessionCookie,
   ) {}
 
+  /**
+   * Send feedback.
+   *
+   * Works without an account. Leave `website` out: people cannot see that
+   * field, so only bots fill it in.
+   */
   @Post()
   @Public()
   @HttpCode(HttpStatus.CREATED)

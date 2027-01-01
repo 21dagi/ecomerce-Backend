@@ -11,12 +11,22 @@ import { InventoryService } from './inventory.service.js';
 export class InventoryAdminController {
   constructor(private readonly inventory: InventoryService) {}
 
+  /**
+   * Stock history.
+   *
+   * The latest changes of all products.
+   */
   @Get('movements')
   @StaffAuth('products.read')
   listMovements() {
     return this.inventory.listMovements();
   }
 
+  /**
+   * Set the stock of a product.
+   *
+   * `quantity` is the new total, not the difference.
+   */
   @Post('adjust')
   @StaffAuth('inventory.adjust')
   adjust(

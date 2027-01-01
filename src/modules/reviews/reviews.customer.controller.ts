@@ -24,6 +24,12 @@ export class ReviewsCustomerController {
     private readonly prompts: ReviewPromptsService,
   ) {}
 
+  /**
+   * Review a product.
+   *
+   * Stars, and a comment if you like. Only after a paid and delivered order
+   * with this product, once per product.
+   */
   @Post('products/:id/reviews')
   create(
     @Param('id', { schema: UuidParam }) id: string,
@@ -33,6 +39,11 @@ export class ReviewsCustomerController {
     return this.reviews.create(id, body, customer.customerId);
   }
 
+  /**
+   * Can I review this product.
+   *
+   * And my review, if there is one.
+   */
   @Get('me/products/:id/review')
   mine(
     @Param('id', { schema: UuidParam }) id: string,
@@ -41,12 +52,22 @@ export class ReviewsCustomerController {
     return this.reviews.mine(id, customer.customerId);
   }
 
-  /** The delivered order to ask about now, or null. */
+  /**
+   * The order to ask about now.
+   *
+   * A delivered order without reviews for the "rate your order" window, or
+   * null.
+   */
   @Get('me/review-prompt')
   prompt(@CurrentCustomer() customer: CustomerPrincipal) {
     return this.prompts.next(customer.customerId);
   }
 
+  /**
+   * Not now.
+   *
+   * Asks again after 1, 3 and 7 days, then never.
+   */
   @Post('me/review-prompt/:orderNumber/close')
   @HttpCode(HttpStatus.NO_CONTENT)
   close(

@@ -15,7 +15,12 @@ const MINUTE = 60_000;
 export class RefundsCustomerController {
   constructor(private readonly requests: RefundRequestsService) {}
 
-  /** Signed PUT URL. Send the returned id in `photoIds` with the request. */
+  /**
+   * Upload a photo for a refund.
+   *
+   * Answers a signed address. Send the file there with PUT, then send the
+   * returned id in `photoIds`. 3 at most.
+   */
   @Post('refunds/photos')
   @Throttle({ default: { limit: 12, ttl: 10 * MINUTE } })
   startPhoto(
@@ -25,6 +30,13 @@ export class RefundsCustomerController {
     return this.requests.startPhoto(body, customer.customerId);
   }
 
+  /**
+   * Ask for a refund.
+   *
+   * For a delivered order, within the refund days, for products that allow it.
+   * `orderItemId` is an item's `id` in `GET /me/orders/{orderNumber}`. The
+   * server works out the amount.
+   */
   @Post('orders/:orderNumber/refunds')
   @Throttle({ default: { limit: 10, ttl: 10 * MINUTE } })
   request(
@@ -35,6 +47,11 @@ export class RefundsCustomerController {
     return this.requests.request(customer.customerId, orderNumber, body);
   }
 
+  /**
+   * Can I get a refund for this product.
+   *
+   * The newest order that still can be refunded, or null.
+   */
   @Get('products/:id/refund')
   forProduct(
     @Param('id', { schema: UuidParam }) id: string,

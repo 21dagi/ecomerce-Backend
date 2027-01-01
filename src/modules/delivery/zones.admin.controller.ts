@@ -23,12 +23,14 @@ import { ZonesAdminService } from './zones.admin.service.js';
 export class ZonesAdminController {
   constructor(private readonly zones: ZonesAdminService) {}
 
+  /** List collection points. */
   @Get()
   @StaffAuth('zones.write')
   list() {
     return this.zones.list();
   }
 
+  /** Create a collection point. */
   @Post()
   @StaffAuth('zones.write')
   create(
@@ -42,6 +44,11 @@ export class ZonesAdminController {
     });
   }
 
+  /**
+   * Change a collection point.
+   *
+   * Only the fields you send are changed.
+   */
   @Patch(':id')
   @StaffAuth('zones.write')
   patch(
@@ -56,6 +63,7 @@ export class ZonesAdminController {
     });
   }
 
+  /** Delete a collection point. */
   @Delete(':id')
   @StaffAuth('zones.write')
   @HttpCode(HttpStatus.NO_CONTENT)

@@ -9,12 +9,14 @@ import { NotificationsService } from './notifications.service.js';
 export class NotificationsCustomerController {
   constructor(private readonly notifications: NotificationsService) {}
 
+  /** List my notices. */
   @Get()
   @CustomerAuth()
   list(@CurrentCustomer() customer: CustomerPrincipal) {
     return this.notifications.listCustomer(customer.customerId);
   }
 
+  /** Mark a notice as read. */
   @Post(':id/read')
   @CustomerAuth()
   read(

@@ -10,6 +10,12 @@ import { WarrantyService } from './warranty.service.js';
 export class WarrantyPublicController {
   constructor(private readonly warranty: WarrantyService) {}
 
+  /**
+   * Check a warranty.
+   *
+   * Product, cover dates and order number of a serial number. No customer
+   * details.
+   */
   @Get(':serial')
   @Public()
   @Throttle({ default: { limit: 20, ttl: 60_000 } })

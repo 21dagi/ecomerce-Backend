@@ -27,12 +27,23 @@ import {
 export class CategoriesAdminController {
   constructor(private readonly categories: CategoriesService) {}
 
+  /**
+   * List categories.
+   *
+   * Hidden ones too.
+   */
   @Get()
   @StaffAuth('products.read')
   list() {
     return this.categories.listAdmin();
   }
 
+  /**
+   * Create a category.
+   *
+   * `paymentMinutes` is the time customers have to pay for orders from this
+   * category. Left out: the store setting.
+   */
   @Post()
   @StaffAuth('categories.write')
   create(
@@ -43,6 +54,11 @@ export class CategoriesAdminController {
     return this.categories.create(body, metaOf(staff, request));
   }
 
+  /**
+   * Change a category.
+   *
+   * Only the fields you send are changed.
+   */
   @Patch(':id')
   @StaffAuth('categories.write')
   patch(
@@ -54,6 +70,11 @@ export class CategoriesAdminController {
     return this.categories.patch(id, body, metaOf(staff, request));
   }
 
+  /**
+   * Delete a category.
+   *
+   * Its products move to the category in `replacementId`, or have no category.
+   */
   @Delete(':id')
   @StaffAuth('categories.write')
   @HttpCode(HttpStatus.NO_CONTENT)

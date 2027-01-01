@@ -26,12 +26,18 @@ import {
 export class CategoryNavAdminController {
   constructor(private readonly nav: CategoryNavService) {}
 
+  /**
+   * List menu items of a category.
+   *
+   * What the shop's menu shows when the category is open.
+   */
   @Get('categories/:id/nav-items')
   @StaffAuth('products.read')
   list(@Param('id', { schema: UuidParam }) id: UuidParam) {
     return this.nav.listAdmin(id);
   }
 
+  /** Add a menu item. */
   @Post('categories/:id/nav-items')
   @StaffAuth('categories.write')
   create(
@@ -43,6 +49,11 @@ export class CategoryNavAdminController {
     return this.nav.create(id, body, metaOf(staff, request));
   }
 
+  /**
+   * Change a menu item.
+   *
+   * Only the fields you send are changed.
+   */
   @Patch('category-nav-items/:id')
   @StaffAuth('categories.write')
   patch(
@@ -54,6 +65,7 @@ export class CategoryNavAdminController {
     return this.nav.patch(id, body, metaOf(staff, request));
   }
 
+  /** Delete a menu item. */
   @Delete('category-nav-items/:id')
   @StaffAuth('categories.write')
   @HttpCode(HttpStatus.NO_CONTENT)

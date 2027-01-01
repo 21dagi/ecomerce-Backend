@@ -23,7 +23,12 @@ export class DeliveryPlacesPublicController {
     private readonly misses: MissedSearchesService,
   ) {}
 
-  /** Ten places at a time, each with its distance and delivery fee. */
+  /**
+   * Search delivery places.
+   *
+   * Ten at a time, each with its road distance in km, the delivery fee and the
+   * days it takes.
+   */
   @Get()
   @Public()
   search(@Query({ schema: SearchPlacesQuery }) query: SearchPlacesQuery) {
@@ -31,8 +36,10 @@ export class DeliveryPlacesPublicController {
   }
 
   /**
-   * The customer's current location, with its price. A POST, so that where
-   * people live does not end up in addresses and logs.
+   * Delivery price for an exact point.
+   *
+   * For "Use my current location". A POST, so that where people live does not
+   * end up in addresses and logs.
    */
   @Post('at')
   @Public()
@@ -42,7 +49,11 @@ export class DeliveryPlacesPublicController {
     return this.pricing.priceAt(body);
   }
 
-  /** Sent when a customer stops typing and nothing was found. */
+  /**
+   * Report a search without results.
+   *
+   * The admin sees these and can add the place.
+   */
   @Post('not-found')
   @Public()
   @HttpCode(HttpStatus.NO_CONTENT)

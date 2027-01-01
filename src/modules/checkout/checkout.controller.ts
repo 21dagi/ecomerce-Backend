@@ -27,7 +27,12 @@ export class CheckoutController {
     private readonly carts: CartService,
   ) {}
 
-  /** What "Buy now" costs, in the shape of a cart. It saves nothing. */
+  /**
+   * What "Buy now" costs.
+   *
+   * One product in the shape of a cart. Saves nothing and leaves the cart
+   * alone.
+   */
   @Get('buy-now')
   buyNow(
     @Query({ schema: BuyNowItem }) item: BuyNowItem,
@@ -36,6 +41,20 @@ export class CheckoutController {
     return this.carts.priceBuyNow(customer.customerId, item);
   }
 
+  /**
+   * Place the order.
+   *
+   * Send exactly one of `placeId` (delivery to a place), `point` (delivery to
+   * an exact location) or `zoneId` (collect in person). Without `buyNow` the
+   * ticked cart lines are ordered. The server works out every price:
+   * `expectedDeliveryFeeEtb` and `expectedItems` only say what the customer
+   * saw, and 409 `DELIVERY_FEE_CHANGED` or `PRICE_CHANGED` says when that is
+   * out of date.
+   *
+   * An order paid beforehand can be placed without `paymentMethod` and paid
+   * from its own page, see **Payments**. With the same `Idempotency-Key`,
+   * sending it twice makes one order.
+   */
   @Post()
   @HttpCode(HttpStatus.CREATED)
   place(

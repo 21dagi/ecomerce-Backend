@@ -7,6 +7,11 @@ import { ReviewsService } from './reviews.service.js';
 export class ReviewsPublicController {
   constructor(private readonly reviews: ReviewsService) {}
 
+  /**
+   * Read reviews of a product.
+   *
+   * Only published ones.
+   */
   @Get('products/:slug/reviews')
   @Public()
   list(@Param('slug', { schema: ProductSlugParam }) slug: string) {

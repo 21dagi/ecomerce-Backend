@@ -7,7 +7,11 @@ import {
 } from '@nestjs/common';
 import type { NodeResponse } from '@nestjs/platform-node';
 import { SkipThrottle } from '@nestjs/throttler';
-import { HealthCheck, HealthCheckService } from '@nestjs/terminus';
+import {
+  HealthCheck,
+  type HealthCheckResult,
+  HealthCheckService,
+} from '@nestjs/terminus';
 import { Public } from '../identity/access/access.decorators.js';
 import { MinioHealthIndicator } from './indicators/minio.indicator.js';
 import { PostgresHealthIndicator } from './indicators/postgres.indicator.js';
@@ -24,16 +28,26 @@ export class HealthController {
     private readonly minio: MinioHealthIndicator,
   ) {}
 
-  /** Liveness: the process answers. Touches no dependency, so a database outage never restarts the API. */
+  /**
+   * Is the API running.
+   *
+   * Touches nothing else, so a database outage does not change the answer.
+   */
   @Get('live')
   live(): { status: 'ok' } {
     return { status: 'ok' };
   }
 
-  /** Readiness: Postgres, Redis and MinIO are reachable. `503` with per-dependency status otherwise. */
+  /**
+   * Are Postgres, Redis and storage reachable.
+   *
+   * 503 with the state of each when one is down.
+   */
   @Get('ready')
   @HealthCheck()
-  async ready(@Res({ passthrough: true }) response: NodeResponse) {
+  async ready(
+    @Res({ passthrough: true }) response: NodeResponse,
+  ): Promise<HealthCheckResult> {
     try {
       return await this.health.check([
         () => this.postgres.isHealthy(),
@@ -45,7 +59,7 @@ export class HealthController {
       // result. Return that result as the body instead of the generic error shape.
       if (error instanceof ServiceUnavailableException) {
         response.status(HttpStatus.SERVICE_UNAVAILABLE);
-        return error.getResponse();
+        return error.getResponse() as HealthCheckResult;
       }
       throw error;
     }

@@ -33,12 +33,22 @@ export class PlacesAdminController {
     private readonly misses: MissedSearchesService,
   ) {}
 
+  /**
+   * List places.
+   *
+   * `state` can be `all`, `hidden` or `edited`.
+   */
   @Get()
   @StaffAuth('zones.write')
   list(@Query({ schema: ListPlacesQuery }) query: ListPlacesQuery) {
     return this.places.list(query);
   }
 
+  /**
+   * Add a place.
+   *
+   * Its road distance is measured in the background.
+   */
   @Post()
   @StaffAuth('zones.write')
   create(
@@ -49,12 +59,18 @@ export class PlacesAdminController {
     return this.places.create(body, meta(staff, request));
   }
 
+  /** Searches that found nothing. */
   @Get('not-found')
   @StaffAuth('zones.write')
   listMisses(@Query({ schema: ListMissesQuery }) query: ListMissesQuery) {
     return this.misses.list(query);
   }
 
+  /**
+   * Give a place this name too.
+   *
+   * Customers who search it again find the place.
+   */
   @Post('not-found/:id/link')
   @StaffAuth('zones.write')
   @HttpCode(HttpStatus.OK)
@@ -67,6 +83,7 @@ export class PlacesAdminController {
     return this.misses.link(id, body.placeId, meta(staff, request));
   }
 
+  /** Forget a search. */
   @Delete('not-found/:id')
   @StaffAuth('zones.write')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -74,6 +91,11 @@ export class PlacesAdminController {
     return this.misses.dismiss(id);
   }
 
+  /**
+   * Change or hide a place.
+   *
+   * Only the fields you send are changed.
+   */
   @Patch(':id')
   @StaffAuth('zones.write')
   patch(
@@ -85,6 +107,11 @@ export class PlacesAdminController {
     return this.places.patch(id, body, meta(staff, request));
   }
 
+  /**
+   * Delete a place.
+   *
+   * 409 for places that came from the map. Hide those instead.
+   */
   @Delete(':id')
   @StaffAuth('zones.write')
   @HttpCode(HttpStatus.NO_CONTENT)

@@ -21,19 +21,29 @@ import { FeedbackService } from './feedback.service.js';
 export class FeedbackAdminController {
   constructor(private readonly feedback: FeedbackService) {}
 
+  /**
+   * List customer feedback.
+   *
+   * With counts per status and the average rating.
+   */
   @Get()
   @StaffAuth('feedback.manage')
   list(@Query({ schema: ListFeedbackQuery }) query: ListFeedbackQuery) {
     return this.feedback.list(query);
   }
 
-  /** A signed link that works for two minutes. */
+  /**
+   * See the photo of a feedback.
+   *
+   * A link that works for two minutes.
+   */
   @Get(':id/photo')
   @StaffAuth('feedback.manage')
   photo(@Param('id', { schema: UuidParam }) id: string) {
     return this.feedback.photo(id);
   }
 
+  /** Set status or note. */
   @Patch(':id')
   @StaffAuth('feedback.manage')
   patch(

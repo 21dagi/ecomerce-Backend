@@ -424,7 +424,7 @@ describe('Checkout, stock and Chapa (e2e)', () => {
       usageLimit: 200,
       usedCount: 18,
       startsOn: '2026-12-01',
-      endsOn: '2026-12-31',
+      endsOn: '2099-12-31',
       active: true,
     });
     const guest = await guestWithItem(product.id);

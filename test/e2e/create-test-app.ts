@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import { sql } from 'drizzle-orm';
 import type { Redis } from 'ioredis';
 import request from 'supertest';
+import { setupApiDocs } from '../../src/api-docs/api-docs.js';
 import { AppModule } from '../../src/app.module.js';
 import type { Env } from '../../src/config/env.schema.js';
 import { ENV } from '../../src/config/env.js';
@@ -20,6 +21,8 @@ export interface TestAppOptions {
   googleVerifier?: Pick<GoogleIdTokenVerifier, 'verifyCode'>;
   /** Stands in for the osrm container. */
   roads?: Pick<RoadDistanceClient, 'distances' | 'isNearRoad'>;
+  /** Serves /docs with this password. */
+  docsPassword?: string;
 }
 
 export interface TestAppContext {
@@ -36,6 +39,10 @@ export async function createTestApp(
   options: TestAppOptions = {},
 ): Promise<TestAppContext> {
   applyTestEnv();
+  if (options.docsPassword) {
+    process.env.SWAGGER_ENABLED = 'true';
+    process.env.SWAGGER_PASSWORD = options.docsPassword;
+  }
 
   const builder = Test.createTestingModule({
     imports: [AppModule],
@@ -70,6 +77,7 @@ export async function createTestApp(
     },
   );
   app.useBodyParser('json', { limit: '1mb' });
+  if (env.SWAGGER_ENABLED) setupApiDocs(app, env);
   await app.init();
 
   const db = app.get<Database>(DB);

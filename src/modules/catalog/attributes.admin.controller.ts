@@ -26,12 +26,22 @@ import {
 export class AttributesAdminController {
   constructor(private readonly attributes: AttributesService) {}
 
+  /**
+   * List attributes.
+   *
+   * With their options and the categories that use them.
+   */
   @Get()
   @StaffAuth('products.read')
   list() {
     return this.attributes.listAdmin();
   }
 
+  /**
+   * Create an attribute.
+   *
+   * A `select` attribute needs at least one option.
+   */
   @Post()
   @StaffAuth('attributes.write')
   create(
@@ -42,6 +52,11 @@ export class AttributesAdminController {
     return this.attributes.create(body, metaOf(staff, request));
   }
 
+  /**
+   * Change an attribute.
+   *
+   * Only the fields you send are changed.
+   */
   @Patch(':id')
   @StaffAuth('attributes.write')
   patch(
@@ -53,6 +68,7 @@ export class AttributesAdminController {
     return this.attributes.patch(id, body, metaOf(staff, request));
   }
 
+  /** Delete an attribute. */
   @Delete(':id')
   @StaffAuth('attributes.write')
   @HttpCode(HttpStatus.NO_CONTENT)

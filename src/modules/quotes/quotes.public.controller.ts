@@ -1,4 +1,11 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+} from '@nestjs/common';
 import type { NodeRequest } from '@nestjs/platform-node';
 import { Public } from '../identity/access/access.decorators.js';
 import { SessionCookie } from '../identity/session/session-cookie.js';
@@ -14,6 +21,11 @@ export class QuotesPublicController {
     private readonly cookies: SessionCookie,
   ) {}
 
+  /**
+   * Ask for a quote.
+   *
+   * For companies and large orders. Works without an account.
+   */
   @Post()
   @Public()
   @HttpCode(HttpStatus.CREATED)

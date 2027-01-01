@@ -27,16 +27,23 @@ import { SupportChatService } from './support-chat.service.js';
 export class SupportChatAdminController {
   constructor(private readonly chat: SupportChatService) {}
 
+  /**
+   * List chats.
+   *
+   * `view` is `inbox` or `blocked`.
+   */
   @Get()
   list(@Query({ schema: SupportChatListQuery }) query: SupportChatListQuery) {
     return this.chat.list(query);
   }
 
+  /** Number of unread messages. */
   @Get('unread')
   unread() {
     return this.chat.staffUnread();
   }
 
+  /** Read one chat. */
   @Get(':id')
   get(
     @Param('id', { schema: UuidParam }) id: string,
@@ -45,6 +52,7 @@ export class SupportChatAdminController {
     return this.chat.forStaff(id, staff.permissions.has('orders.read'));
   }
 
+  /** Reply to a customer. */
   @Post(':id/messages')
   @HttpCode(HttpStatus.CREATED)
   reply(
@@ -55,6 +63,11 @@ export class SupportChatAdminController {
     return this.chat.reply(id, body.body, staff.staffId);
   }
 
+  /**
+   * Mark a chat as read.
+   *
+   * Up to the message `messageId`.
+   */
   @Post(':id/read')
   @HttpCode(HttpStatus.NO_CONTENT)
   read(
@@ -64,6 +77,11 @@ export class SupportChatAdminController {
     return this.chat.readAsStaff(id, body.messageId);
   }
 
+  /**
+   * Block a customer from support.
+   *
+   * They can still shop.
+   */
   @Post(':id/block')
   @HttpCode(HttpStatus.NO_CONTENT)
   block(
@@ -79,6 +97,7 @@ export class SupportChatAdminController {
     );
   }
 
+  /** Unblock a customer. */
   @Post(':id/unblock')
   @HttpCode(HttpStatus.NO_CONTENT)
   unblock(

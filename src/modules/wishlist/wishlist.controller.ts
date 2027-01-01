@@ -9,12 +9,14 @@ import { WishlistService } from './wishlist.service.js';
 export class WishlistController {
   constructor(private readonly wishlist: WishlistService) {}
 
+  /** List my wishlist. */
   @Get()
   @CustomerAuth()
   list(@CurrentCustomer() customer: CustomerPrincipal) {
     return this.wishlist.list(customer.customerId);
   }
 
+  /** Save a product. */
   @Put(':productId')
   @CustomerAuth()
   add(
@@ -24,6 +26,7 @@ export class WishlistController {
     return this.wishlist.add(customer.customerId, productId);
   }
 
+  /** Remove a product. */
   @Delete(':productId')
   @CustomerAuth()
   remove(

@@ -12,7 +12,12 @@ const MINUTE = 60_000;
 export class FeedbackCustomerController {
   constructor(private readonly feedback: FeedbackService) {}
 
-  /** Signed PUT URL. Send the returned id as `photoId` with the feedback. */
+  /**
+   * Upload a photo for feedback.
+   *
+   * Answers a signed address. Send the file there with PUT, then send the
+   * returned id as `photoId`.
+   */
   @Post('photos')
   @CustomerAuth()
   @Throttle({ default: { limit: 10, ttl: 10 * MINUTE } })

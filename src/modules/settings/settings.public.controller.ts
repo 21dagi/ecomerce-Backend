@@ -6,6 +6,11 @@ import { SettingsService } from './settings.service.js';
 export class SettingsPublicController {
   constructor(private readonly settings: SettingsService) {}
 
+  /**
+   * Shop name, contacts and links.
+   *
+   * The public part of the store settings.
+   */
   @Get()
   @Public()
   get() {

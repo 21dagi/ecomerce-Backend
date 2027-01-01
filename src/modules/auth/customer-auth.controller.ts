@@ -37,6 +37,13 @@ export class CustomerAuthController {
     private readonly carts: CartService,
   ) {}
 
+  /**
+   * Create a customer account.
+   *
+   * Signs the customer in right away: the answer sets the
+   * `gibe_customer_session` cookie. The phone is added later, on the profile
+   * or at checkout. 409 `EMAIL_IN_USE` when the email has an account.
+   */
   @Post('register')
   @Public()
   @Throttle({ default: { limit: 5, ttl: MINUTE } })
@@ -52,6 +59,13 @@ export class CustomerAuthController {
     );
   }
 
+  /**
+   * Sign in as a customer.
+   *
+   * Sets the `gibe_customer_session` cookie, which your browser then sends by
+   * itself. 401 `INVALID_CREDENTIALS` for a wrong email or password. Repeated
+   * failures are slowed down.
+   */
   @Post('login')
   @Public()
   @HttpCode(HttpStatus.OK)
@@ -68,6 +82,13 @@ export class CustomerAuthController {
     );
   }
 
+  /**
+   * Sign in with Google.
+   *
+   * `code` comes from Google's sign-in window in the storefront, so it cannot
+   * be tried from this page. 503 `GOOGLE_NOT_CONFIGURED` when the shop has no
+   * Google keys.
+   */
   @Post('google')
   @Public()
   @HttpCode(HttpStatus.OK)
@@ -84,7 +105,11 @@ export class CustomerAuthController {
     );
   }
 
-  /** Idempotent: always clears the cookie, even without a valid session. */
+  /**
+   * Sign out.
+   *
+   * Works without a session too. It always clears the cookie.
+   */
   @Post('logout')
   @Public()
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -96,6 +121,11 @@ export class CustomerAuthController {
     this.cookies.clear(response, 'customer');
   }
 
+  /**
+   * Who is signed in.
+   *
+   * 401 `AUTH_REQUIRED` when nobody is.
+   */
   @Get('me')
   @CustomerAuth()
   async me(
@@ -104,7 +134,12 @@ export class CustomerAuthController {
     return { customer: await this.auth.me(customer.customerId) };
   }
 
-  /** The email is how they sign in, so it cannot be changed here. */
+  /**
+   * Change name and phone.
+   *
+   * The email is how customers sign in, so it cannot be changed here. An empty
+   * `phone` removes it.
+   */
   @Patch('me')
   @CustomerAuth()
   @Throttle({ default: { limit: 20, ttl: MINUTE } })

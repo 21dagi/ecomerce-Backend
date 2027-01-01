@@ -36,6 +36,7 @@ Nest has first-party packages for most infrastructure (throttler, terminus, swag
 | Rate limits | Global `ThrottlerGuard` with Redis storage. Tighten per route with `@Throttle({ default: { limit, ttl } })`, opt out with `@SkipThrottle()`. |
 | CSRF | Global `OriginCheckGuard` on POST/PUT/PATCH/DELETE (`/webhooks/*` exempt). |
 | Cookies | `readCookie(req, name)` and `SESSION_COOKIE_NAMES` (`src/common/http/cookies.ts`) |
+| API docs | `/docs`, built by `src/api-docs/`. Write a comment above every route handler (first line: what it does), run `pnpm docs:generate` after changing a route, and add a new controller to `sections.ts`. A body that is not obvious gets an example in `examples.ts`, a header goes in `ROUTE_HEADERS`. CI checks it. |
 | Signing and hashing | `signValue`/`unsignValue`, `randomToken`, `sha256Hex`, `safeEqual` (`src/common/crypto/`) |
 | Access control | Every route declares `@Public()`, `@CustomerAuth()` or `@StaffAuth('code', …)` (`src/modules/identity/access/`), or it gets `403 ACCESS_POLICY_MISSING`. Read the caller with `@CurrentCustomer()` / `@CurrentStaff()`. |
 | Sessions | `SessionService` (create, load, destroy, `revokeAllForUser`) and `SessionCookie` (`src/modules/identity/session/`). Call `revokeAllForUser('staff', id)` when a staff account is disabled or its password changes, and `RolePermissionsService.invalidate()` after editing roles. |

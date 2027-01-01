@@ -12,7 +12,12 @@ import { MediaService } from './media.service.js';
 export class MediaAdminController {
   constructor(private readonly media: MediaService) {}
 
-  /** Signed PUT URL. Image bytes go from the browser to MinIO. */
+  /**
+   * 1. Ask for an upload address.
+   *
+   * Send the picture to the returned address with PUT, then confirm it. The
+   * file goes straight to storage and not through this API.
+   */
   @Post('uploads')
   @StaffAuth('media.upload')
   start(
@@ -22,7 +27,11 @@ export class MediaAdminController {
     return this.media.startUpload(body, staff);
   }
 
-  /** Product API alias for the same signed-upload start. */
+  /**
+   * 1. Ask for an upload address (old path).
+   *
+   * The same as `POST /admin/media/uploads`.
+   */
   @Post()
   @StaffAuth('media.upload')
   startAlias(
@@ -32,6 +41,12 @@ export class MediaAdminController {
     return this.media.startUpload(body, staff);
   }
 
+  /**
+   * 2. Confirm the upload.
+   *
+   * Checks the file. Then its id can be used as `mediaId`, `logoMediaId` or
+   * `imageMediaId`.
+   */
   @Post(':id/confirm')
   @StaffAuth('media.upload')
   confirm(

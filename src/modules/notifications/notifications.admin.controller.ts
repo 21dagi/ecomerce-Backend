@@ -9,12 +9,14 @@ import { NotificationsService } from './notifications.service.js';
 export class NotificationsAdminController {
   constructor(private readonly notifications: NotificationsService) {}
 
+  /** List my staff notices. */
   @Get()
   @StaffAuth()
   list(@CurrentStaff() staff: StaffPrincipal) {
     return this.notifications.listStaff(staff.staffId);
   }
 
+  /** Mark a notice as read. */
   @Post(':id/read')
   @StaffAuth()
   read(

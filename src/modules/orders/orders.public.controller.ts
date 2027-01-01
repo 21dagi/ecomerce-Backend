@@ -23,6 +23,11 @@ export class OrdersPublicController {
     private readonly cookies: SessionCookie,
   ) {}
 
+  /**
+   * Find an order by number and phone.
+   *
+   * Both must match.
+   */
   @Get('lookup')
   @CustomerAuth()
   @Throttle({ default: { limit: 10, ttl: MINUTE } })
@@ -30,18 +35,37 @@ export class OrdersPublicController {
     return this.reads.lookup(query.orderNumber, query.phone);
   }
 
+  /**
+   * Payment status by transaction.
+   *
+   * For the page the payment gateway sends customers back to.
+   */
   @Get('tx/:txRef/payment')
   @Public()
   paymentByTx(@Param('txRef', { schema: TxRefParam }) txRef: string) {
     return this.payments.receiptByTxRef(txRef);
   }
 
+  /**
+   * Payment status of an order.
+   *
+   * Asks the gateway when the payment is still open. Holds no personal
+   * details.
+   */
   @Get(':orderNumber/payment')
   @Public()
-  payment(@Param('orderNumber', { schema: OrderNumberParam }) orderNumber: string) {
+  payment(
+    @Param('orderNumber', { schema: OrderNumberParam }) orderNumber: string,
+  ) {
     return this.payments.receipt(orderNumber);
   }
 
+  /**
+   * Pretend to pay (development only).
+   *
+   * Works only on a developer's computer without Chapa keys. Refused on the
+   * live shop.
+   */
   @Post(':orderNumber/local-pay')
   @Public()
   localPay(
@@ -51,6 +75,11 @@ export class OrdersPublicController {
     return this.payments.completeLocalPay(orderNumber, body.txRef);
   }
 
+  /**
+   * Track an order.
+   *
+   * Your own order, or any order with the right `phone`.
+   */
   @Get(':orderNumber')
   @CustomerAuth()
   @Throttle({ default: { limit: 20, ttl: MINUTE } })

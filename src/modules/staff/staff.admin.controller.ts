@@ -23,12 +23,19 @@ import { StaffAdminService } from './staff.service.js';
 export class StaffAdminController {
   constructor(private readonly staff: StaffAdminService) {}
 
+  /** List staff. */
   @Get()
   @StaffAuth('staff.manage')
   list() {
     return this.staff.list();
   }
 
+  /**
+   * Create a staff account.
+   *
+   * Roles: `SUPER_ADMIN` everything, `CATALOG` products and ads, `FINANCE`
+   * payments and reports, `DISPATCH` packing, drivers and delivery.
+   */
   @Post()
   @StaffAuth('staff.manage')
   create(
@@ -42,6 +49,12 @@ export class StaffAdminController {
     });
   }
 
+  /**
+   * Change a staff account.
+   *
+   * Only the fields you send are changed. A new password or `active: false`
+   * signs them out everywhere.
+   */
   @Patch(':id')
   @StaffAuth('staff.manage')
   patch(
@@ -56,6 +69,12 @@ export class StaffAdminController {
     });
   }
 
+  /**
+   * Disable a staff account.
+   *
+   * Signs them out everywhere. The account stays, so the history keeps its
+   * name. You cannot disable your own.
+   */
   @Delete(':id')
   @StaffAuth('staff.manage')
   @HttpCode(HttpStatus.NO_CONTENT)

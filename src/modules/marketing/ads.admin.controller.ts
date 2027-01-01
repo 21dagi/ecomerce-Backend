@@ -27,12 +27,18 @@ import {
 export class AdsAdminController {
   constructor(private readonly ads: AdsService) {}
 
+  /** List homepage ads. */
   @Get()
   @StaffAuth('ads.write')
   list() {
     return this.ads.listAdmin();
   }
 
+  /**
+   * Create an ad.
+   *
+   * The picture must be PNG or WebP. Without `status` it is a draft.
+   */
   @Post()
   @StaffAuth('ads.write')
   create(
@@ -43,6 +49,11 @@ export class AdsAdminController {
     return this.ads.create(body, meta(staff, request));
   }
 
+  /**
+   * Sort the ads.
+   *
+   * Send all ids in the new order.
+   */
   @Post('reorder')
   @StaffAuth('ads.write')
   reorder(
@@ -53,6 +64,11 @@ export class AdsAdminController {
     return this.ads.reorder(body.ids, meta(staff, request));
   }
 
+  /**
+   * Copy an ad.
+   *
+   * The copy is a draft.
+   */
   @Post(':id/duplicate')
   @StaffAuth('ads.write')
   duplicate(
@@ -63,6 +79,11 @@ export class AdsAdminController {
     return this.ads.duplicate(id, meta(staff, request));
   }
 
+  /**
+   * Change an ad.
+   *
+   * Only the fields you send are changed.
+   */
   @Patch(':id')
   @StaffAuth('ads.write')
   patch(
@@ -74,6 +95,7 @@ export class AdsAdminController {
     return this.ads.patch(id, body, meta(staff, request));
   }
 
+  /** Delete an ad. */
   @Delete(':id')
   @StaffAuth('ads.write')
   @HttpCode(HttpStatus.NO_CONTENT)

@@ -51,6 +51,10 @@ curl localhost:4000/health/ready
 
 They create the storage buckets, then your admin account, categories and settings, then the delivery places. Sample products stay out unless you add `SEED_SAMPLE_DATA=true`. The last one shows whether Postgres, Redis and MinIO are all `up`.
 
+**API documentation for reviewers.** Set `SWAGGER_PASSWORD` (12 characters or more), give this resource a domain such as `https://api.example.com`, and redeploy. Reviewers open `https://api.example.com/docs` with user name `reviewer` and that password. The page lists a customer and four staff accounts that were created for them, with the same password.
+
+They work on the real shop, and one of them can do everything. When the review is over, remove the variable and redeploy: the page closes, and the accounts are disabled and signed out.
+
 ### 4. Worker
 
 The same image again. Domains empty, Ports Exposes `4000`, Healthcheck **off**. The same variables as the API, plus `GIBE_ROLE=worker`.

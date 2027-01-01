@@ -29,6 +29,13 @@ export class StaffAuthController {
     private readonly cookies: SessionCookie,
   ) {}
 
+  /**
+   * Sign in as staff.
+   *
+   * Sets the `gibe_staff_session` cookie, which your browser then sends by
+   * itself. It can be used next to a customer session. What you can do depends
+   * on the role. 401 `INVALID_CREDENTIALS` for a wrong email or password.
+   */
   @Post('login')
   @Public()
   @HttpCode(HttpStatus.OK)
@@ -54,7 +61,11 @@ export class StaffAuthController {
     };
   }
 
-  /** Idempotent: always clears the cookie, even without a valid session. */
+  /**
+   * Sign out.
+   *
+   * Works without a session too. It always clears the cookie.
+   */
   @Post('logout')
   @Public()
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -66,6 +77,7 @@ export class StaffAuthController {
     this.cookies.clear(response, 'staff');
   }
 
+  /** Who is signed in. */
   @Get('me')
   @StaffAuth()
   async me(
@@ -74,7 +86,11 @@ export class StaffAuthController {
     return { staff: await this.auth.me(staff.staffId) };
   }
 
-  /** Permission codes of the signed-in staff member, for the dynamic admin UI. */
+  /**
+   * What I may do.
+   *
+   * The permission codes of the signed-in staff member.
+   */
   @Get('permissions')
   @StaffAuth()
   permissions(@CurrentStaff() staff: StaffPrincipal): {

@@ -22,6 +22,12 @@ const MINUTE = 60_000;
 export class DriverLinkPublicController {
   constructor(private readonly links: DriverLinkService) {}
 
+  /**
+   * What the driver sees.
+   *
+   * Customer details appear only after accepting, and go away when the order
+   * is finished.
+   */
   @Get()
   @Public()
   @Header('Cache-Control', 'no-store')
@@ -29,6 +35,11 @@ export class DriverLinkPublicController {
     return this.links.view(code);
   }
 
+  /**
+   * Accept the delivery.
+   *
+   * 409 `DELIVERY_REQUEST_CLOSED` when it is too late.
+   */
   @Post('accept')
   @Public()
   @HttpCode(HttpStatus.OK)
@@ -37,6 +48,7 @@ export class DriverLinkPublicController {
     return this.links.accept(code);
   }
 
+  /** Decline the delivery. */
   @Post('decline')
   @Public()
   @HttpCode(HttpStatus.OK)
@@ -48,7 +60,11 @@ export class DriverLinkPublicController {
     return this.links.decline(code, body.reason ?? null);
   }
 
-  /** "I can't make it", after accepting. */
+  /**
+   * "I can't make it", after accepting.
+   *
+   * Works until the first package is handed over.
+   */
   @Post('withdraw')
   @Public()
   @HttpCode(HttpStatus.OK)

@@ -21,11 +21,23 @@ const MINUTE = 60_000;
 export class StockHoldController {
   constructor(private readonly holds: StockHoldService) {}
 
+  /**
+   * Read my hold.
+   *
+   * And how long it lasts.
+   */
   @Get()
   get(@CurrentCustomer() customer: CustomerPrincipal) {
     return this.holds.get(customer.customerId);
   }
 
+  /**
+   * Hold the units while checking out.
+   *
+   * Keeps the ticked lines, or `buyNow`, for some minutes. 409
+   * `STOCK_UNAVAILABLE` lists what is short. Send `acceptAvailable: true` to
+   * take what is left.
+   */
   @Post()
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 30, ttl: MINUTE } })
@@ -36,6 +48,7 @@ export class StockHoldController {
     return this.holds.begin(customer.customerId, body);
   }
 
+  /** Let go of my hold. */
   @Delete()
   async release(@CurrentCustomer() customer: CustomerPrincipal) {
     await this.holds.release(customer.customerId);
